@@ -47,7 +47,7 @@ jobject dvb_utils_getDvbtFrontendSettingsObject(JNIEnv *env, Dvbt_Frontend_Setti
 
     if (ANDROID_SDK_R < Am_tuner_getAndroidVersion()) {
         dvbtSettingInit = env->GetMethodID(dvbtSettingClass, "<init>", "(JIIIIIIIZIZIII)V");
-        dvbtSettingObject = env->NewObject(dvbtSettingClass, dvbtSettingInit, (jlong)frequency, transmissionMode, bandwidth, constellation,
+        dvbtSettingObject = env->NewObject(dvbtSettingClass, dvbtSettingInit, (jlong)dvbtFrontendSettings.frequency, transmissionMode, bandwidth, constellation,
                                                hierarchy, hpCodeRate, lpCodeRate, guardInterval, isHighPriority, standard, isMiso,
                                                plpMode, plpId, plpGroupId);
 
@@ -89,7 +89,7 @@ jobject dvb_utils_getDvbcFrontendSettingsObject(JNIEnv *env, Dvbc_Frontend_Setti
 
     if (ANDROID_SDK_R < Am_tuner_getAndroidVersion()) {
         dvbcSettingInit = env->GetMethodID(dvbcSettingClass, "<init>", "(JIJIIIIII)V");
-        dvbcSettingObject = env->NewObject(dvbcSettingClass, dvbcSettingInit, (jlong)frequency, modulation, (jlong)innerFec, symbolRate,
+        dvbcSettingObject = env->NewObject(dvbcSettingClass, dvbcSettingInit, (jlong)dvbcFrontendSettings.frequency, modulation, (jlong)innerFec, symbolRate,
                                                outerFec, annex, spectralInversion, 0, 0);
 
     } else {
