@@ -27,8 +27,12 @@ LOCAL_STATIC_JAVA_LIBRARIES += \
    companionlibrary \
    android-support-v17-leanback \
    amlogic-hbbtv-client \
-   guava-android-31 \
-   org.orbtv.orblibrary
+   guava-android-31
+
+ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
+    LOCAL_STATIC_JAVA_LIBRARIES += \
+        org.orbtv.orblibrary
+endif
 
 ifeq ($(PRODUCT_SUPPORT_TUNER_FRAMEWORK), true)
     LOCAL_REQUIRED_MODULES += droidlogic.dtvkit.atf.wrapper
@@ -67,10 +71,11 @@ LOCAL_FULL_LIBS_MANIFEST_FILES := \
   $(LOCAL_PATH)/AndroidManifest-alarm-permissions.xml
 endif
 
-LOCAL_JNI_SHARED_LIBRARIES += liborg.orbtv.orblibrary.native
-ifeq ($(shell test $(PLATFORM_SDK_VERSION) -eq 30 && echo OK),OK)
-    LOCAL_REQUIRED_MODULES += TrichromeWebView
+ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
+    LOCAL_JNI_SHARED_LIBRARIES += liborg.orbtv.orblibrary.native
+    LOCAL_REQUIRED_MODULES += AmlogicWebView
 endif
+
 LOCAL_DEX_PREOPT := false
 LOCAL_VENDOR_MODULE := true
 
