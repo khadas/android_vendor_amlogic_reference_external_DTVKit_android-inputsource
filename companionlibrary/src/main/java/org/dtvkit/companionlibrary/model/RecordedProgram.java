@@ -18,19 +18,20 @@
 package com.droidlogic.dtvkit.companionlibrary.model;
 
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
 import android.content.ContentValues;
 import android.database.Cursor;
 import android.media.tv.TvContentRating;
 import android.media.tv.TvContract;
-import android.media.tv.TvInputService;
-import android.os.Build;
 import android.text.TextUtils;
+import android.util.Log;
 
 import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
 import com.droidlogic.dtvkit.companionlibrary.model.Program;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 
+import org.json.JSONObject;
+
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -43,144 +44,67 @@ public class RecordedProgram {
      */
     public static final String[] PROJECTION = new String[] {
             TvContract.RecordedPrograms._ID,
-            TvContract.RecordedPrograms.COLUMN_AUDIO_LANGUAGE,
-            TvContract.RecordedPrograms.COLUMN_BROADCAST_GENRE,
-            TvContract.RecordedPrograms.COLUMN_CANONICAL_GENRE,
-            TvContract.RecordedPrograms.COLUMN_CHANNEL_ID,
-            TvContract.RecordedPrograms.COLUMN_CONTENT_RATING,
-            TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS,
-            TvContract.RecordedPrograms.COLUMN_EPISODE_DISPLAY_NUMBER,
-            TvContract.RecordedPrograms.COLUMN_EPISODE_TITLE,
             TvContract.RecordedPrograms.COLUMN_INPUT_ID,
-            TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA,
-            TvContract.RecordedPrograms.COLUMN_LONG_DESCRIPTION,
-            TvContract.RecordedPrograms.COLUMN_POSTER_ART_URI,
-            TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES,
-            TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI,
-            TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS,
-            TvContract.RecordedPrograms.COLUMN_RECORDING_EXPIRE_TIME_UTC_MILLIS,
-            TvContract.RecordedPrograms.COLUMN_SEARCHABLE,
-            TvContract.RecordedPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
-            TvContract.RecordedPrograms.COLUMN_SEASON_TITLE,
-            TvContract.RecordedPrograms.COLUMN_SHORT_DESCRIPTION,
-            TvContract.RecordedPrograms.COLUMN_START_TIME_UTC_MILLIS,
-            TvContract.RecordedPrograms.COLUMN_THUMBNAIL_URI,
+            TvContract.RecordedPrograms.COLUMN_CHANNEL_ID,
             TvContract.RecordedPrograms.COLUMN_TITLE,
-            TvContract.RecordedPrograms.COLUMN_VERSION_NUMBER,
-            TvContract.RecordedPrograms.COLUMN_VIDEO_HEIGHT,
-            TvContract.RecordedPrograms.COLUMN_VIDEO_WIDTH
+            TvContract.RecordedPrograms.COLUMN_START_TIME_UTC_MILLIS,
+            TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS,
+            TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI,
+            TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES,
+            TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS,
+            TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA,
     };
 
     private static final String TAG = "RecordedProgram";
-    private static final boolean DEBUG = true;
-    private static final int INVALID_INT_VALUE = -1;
-    private static final int IS_SEARCHABLE = 1;
 
-    private String mAudioLanguages;
-    private String[] mBroadcastGenres;
-    private String[] mCanonicalGenres;
-    private long mChannelId;
-    private TvContentRating[] mContentRatings;
-    private String mEpisodeDisplayNumber;
-    private String mEpisodeTitle;
-    private int mId;
+    private static final int INVALID_INT_VALUE = -1;
+
+    private long mId;
     private String mInputId;
-    private byte[] mInternalProviderData;
-    private String mLongDescription;
-    private String mPosterArtUri;
-    private long mRecordingDataBytes;
-    private String mRecordingDataUri;
-    private long mRecordingDurationMillis;
-    private long mRecordingExpireTimeUtcMillis;
-    private int mSearchable;
-    private String mSeasonDisplayNumber;
-    private String mSeasonTitle;
-    private String mShortDescription;
+    private long mChannelId;
+    private String mTitle;
     private long mStartTimeUtcMillis;
     private long mEndTimeUtcMillis;
-    private String mThumbnailUri;
-    private String mTitle;
-    private int mVersionNumber;
-    private int mVideoHeight;
-    private int mVideoWidth;
-
-    private String mRecordFilePath = null;
-    private boolean mIsStorageRemoved;
+    private String mRecordingDataUri;
+    private long mRecordingDataBytes;
+    private long mRecordingDurationMillis;
+    private byte[] mInternalProviderData;
 
     //define key
     public static final String RECORD_FILE_PATH = "record_file_path";
+    public static final String RECORD_DISK_ID = "disk_id";
+    public static final String RECORD_SERVICE_URI = "serviceuri";
     public static final String RECORD_STORAGE_EXIST = "record_storage_exist";
     public static final String RECORD_SERVICE_TYPE = "record_service_type";
 
     private RecordedProgram() {
         this.mChannelId = INVALID_INT_VALUE;
         this.mId = INVALID_INT_VALUE;
-        this.mSearchable = IS_SEARCHABLE;
         this.mStartTimeUtcMillis = INVALID_INT_VALUE;
         this.mEndTimeUtcMillis = INVALID_INT_VALUE;
-        this.mRecordingDataBytes = INVALID_INT_VALUE;
         this.mRecordingDurationMillis = INVALID_INT_VALUE;
-        this.mRecordingExpireTimeUtcMillis = INVALID_INT_VALUE;
-        this.mVideoHeight = INVALID_INT_VALUE;
-        this.mVideoWidth = INVALID_INT_VALUE;
     }
 
     private void copyFrom(RecordedProgram other) {
         if (this == other) {
             return;
         }
-
-        mAudioLanguages = other.mAudioLanguages;
-        mBroadcastGenres = other.mBroadcastGenres;
-        mCanonicalGenres = other.mCanonicalGenres;
-        mChannelId = other.mChannelId;
-        mContentRatings = other.mContentRatings;
-        mEpisodeDisplayNumber = other.mEpisodeDisplayNumber;
-        mEpisodeTitle = other.mEpisodeTitle;
         mId = other.mId;
         mInputId = other.mInputId;
-        mInternalProviderData = other.mInternalProviderData;
-        mLongDescription = other.mLongDescription;
-        mPosterArtUri = other.mPosterArtUri;
-        mRecordingDataBytes = other.mRecordingDataBytes;
-        mRecordingDataUri = other.mRecordingDataUri;
-        mRecordingDurationMillis = other.mRecordingDurationMillis;
-        mRecordingExpireTimeUtcMillis = other.mRecordingExpireTimeUtcMillis;
-        mSearchable = other.mSearchable;
-        mSeasonDisplayNumber = other.mSeasonDisplayNumber;
-        mSeasonTitle = other.mSeasonTitle;
-        mShortDescription = other.mShortDescription;
+        mChannelId = other.mChannelId;
+        mTitle = other.mTitle;
         mStartTimeUtcMillis = other.mStartTimeUtcMillis;
         mEndTimeUtcMillis = other.mEndTimeUtcMillis;
-        mThumbnailUri = other.mThumbnailUri;
-        mTitle = other.mTitle;
-        mVersionNumber = other.mVersionNumber;
-        mVideoHeight = other.mVideoHeight;
-        mVideoWidth = other.mVideoWidth;
+        mRecordingDataUri = other.mRecordingDataUri;
+        mRecordingDurationMillis = other.mRecordingDurationMillis;
+        mInternalProviderData = other.mInternalProviderData;
+        mRecordingDataBytes = other.mRecordingDataBytes;
     }
 
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_AUDIO_LANGUAGE} for the
-     * RecordedProgram.
-     */
-    public String getAudioLanguages() {
-        return mAudioLanguages;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_BROADCAST_GENRE} for the
-     * RecordedProgram.
-     */
-    public String[] getBroadcastGenres() {
-        return mBroadcastGenres;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_CANONICAL_GENRE} for the
-     * RecordedProgram.
-     */
-    public String[] getCanonicalGenres() {
-        return mCanonicalGenres;
+    @Override
+    public String toString() {
+        return "id=" + mId + ", title=" + mTitle + ", startTime=" + mStartTimeUtcMillis
+                + ", endTime=" + mEndTimeUtcMillis + ", data=" + getInternalProviderData();
     }
 
     /**
@@ -191,34 +115,13 @@ public class RecordedProgram {
         return mChannelId;
     }
 
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_CONTENT_RATING} for the
-     * RecordedProgram.
-     */
-    public TvContentRating[] getContentRatings() {
-        return mContentRatings;
+    public void setId(long id) {
+        mId = id;
     }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_EPISODE_DISPLAY_NUMBER} for
-     * the RecordedProgram.
-     */
-    public String getEpisodeDisplayNumber() {
-        return mEpisodeDisplayNumber;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_EPISODE_TITLE} for the
-     * RecordedProgram.
-     */
-    public String getEpisodeTitle() {
-        return mEpisodeTitle;
-    }
-
     /**
      * @return The value of {@link TvContract.RecordedPrograms#_ID} for the RecordedProgram.
      */
-    public int getId() {
+    public long getId() {
         return mId;
     }
 
@@ -245,37 +148,13 @@ public class RecordedProgram {
         return null;
     }
 
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_LONG_DESCRIPTION} for the
-     * RecordedProgram.
-     */
-    public String getLongDescription() {
-        return mLongDescription;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_POSTER_ART_URI} for the
-     * RecordedProgram.
-     */
-    public String getPosterArtUri() {
-        return mPosterArtUri;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_SEARCHABLE} for the
-     * RecordedProgram.
-     */
-    public boolean isSearchable() {
-        return mSearchable == IS_SEARCHABLE;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_RECORDING_DATA_BYTES} for
-     * the RecordedProgram.
-     */
-    public long getRecordingDataBytes() {
-        return mRecordingDataBytes;
-    }
+     /**
+      * @return The value of {@link TvContract.RecordedPrograms#COLUMN_RECORDING_DATA_BYTES} for
+      * the RecordedProgram.
+      */
+     public long getRecordingDataBytes() {
+         return mRecordingDataBytes;
+     }
 
     /**
      * @return The value of {@link TvContract.RecordedPrograms#COLUMN_RECORDING_DATA_URI} for the
@@ -291,39 +170,6 @@ public class RecordedProgram {
      */
     public long getRecordingDurationMillis() {
         return mRecordingDurationMillis;
-    }
-
-    /**
-     * @return The value of
-     * {@link TvContract.RecordedPrograms#COLUMN_RECORDING_EXPIRE_TIME_UTC_MILLIS} for the
-     * RecordedProgram.
-     */
-    public long getRecordingExpireTimeUtcMillis() {
-        return mRecordingExpireTimeUtcMillis;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_SEASON_DISPLAY_NUMBER} for the
-     * RecordedProgram.
-     */
-    public String getSeasonDisplayNumber() {
-        return mSeasonDisplayNumber;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_SEASON_TITLE} for the
-     * RecordedProgram.
-     */
-    public String getSeasonTitle() {
-        return mSeasonTitle;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_SHORT_DESCRIPTION} for the
-     * RecordedProgram.
-     */
-    public String getShortDescription() {
-        return mShortDescription;
     }
 
     /**
@@ -343,14 +189,6 @@ public class RecordedProgram {
     }
 
     /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_THUMBNAIL_URI} for the
-     * RecordedProgram.
-     */
-    public String getThumbnailUri() {
-        return mThumbnailUri;
-    }
-
-    /**
      * @return The value of {@link TvContract.RecordedPrograms#COLUMN_TITLE} for the
      * RecordedProgram.
      */
@@ -358,75 +196,20 @@ public class RecordedProgram {
         return mTitle;
     }
 
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_VERSION_NUMBER} for the
-     * RecordedProgram.
-     */
-    public int getVersionNumber() {
-        return mVersionNumber;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_VIDEO_HEIGHT} for the
-     * RecordedProgram.
-     */
-    public int getVideoHeight() {
-        return mVideoHeight;
-    }
-
-    /**
-     * @return The value of {@link TvContract.RecordedPrograms#COLUMN_VIDEO_WIDTH} for the
-     * RecordedProgram.
-     */
-    public int getVideoWidth() {
-        return mVideoWidth;
-    }
-
     @Override
     public boolean equals(Object obj) {
-        if (obj != null && obj instanceof RecordedProgram) {
-            return Objects.equals(getAudioLanguages(), ((RecordedProgram) obj).getAudioLanguages());
+        if (obj instanceof RecordedProgram) {
+            RecordedProgram program = (RecordedProgram) obj;
+            return program.mRecordingDataUri.equals(mRecordingDataUri);
         }
         return false;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getAudioLanguages());
+        return Objects.hash(mRecordingDataUri);
     }
 
-    /**
-     * Converts a RecordedProgram to a Program by linking equivalent fields
-     * @return Program with the same properties as this object
-     */
-    public Program toProgram() {
-        Program.Builder builder = new Program.Builder()
-                .setAudioLanguages(getAudioLanguages())
-                .setBroadcastGenres(getBroadcastGenres())
-                .setCanonicalGenres(getCanonicalGenres())
-                .setChannelId(getChannelId())
-                .setContentRatings(getContentRatings())
-                .setDescription(getShortDescription())
-                .setEpisodeTitle(getEpisodeTitle())
-                .setLongDescription(getLongDescription())
-                .setPosterArtUri(getPosterArtUri())
-                .setVideoHeight(getVideoHeight())
-                .setVideoWidth(getVideoWidth())
-                .setSearchable(isSearchable())
-                .setSeasonTitle(getSeasonTitle())
-                .setStartTimeUtcMillis(getStartTimeUtcMillis())
-                .setEndTimeUtcMillis(getStartTimeUtcMillis() + getRecordingDurationMillis())
-                .setThumbnailUri(getThumbnailUri())
-                .setTitle(getTitle())
-                .setInternalProviderData(getInternalProviderData());
-        if (getEpisodeDisplayNumber() != null && TextUtils.isDigitsOnly(getEpisodeDisplayNumber())) {
-            builder.setEpisodeNumber(Integer.parseInt(getEpisodeDisplayNumber()));
-        }
-        if (getSeasonDisplayNumber() != null && TextUtils.isDigitsOnly(getSeasonDisplayNumber())) {
-            builder.setSeasonNumber(Integer.parseInt(getSeasonDisplayNumber()));
-        }
-        return builder.build();
-    }
 
     /**
      * @return The fields of the RecordedProgram in the ContentValues format to be easily inserted
@@ -441,113 +224,20 @@ public class RecordedProgram {
         } else {
             values.putNull(TvContract.RecordedPrograms._ID);
         }
-        if (!TextUtils.isEmpty(mAudioLanguages)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_AUDIO_LANGUAGE, mAudioLanguages);
+        if (!TextUtils.isEmpty(mInputId)) {
+            values.put(TvContract.RecordedPrograms.COLUMN_INPUT_ID, mInputId);
         } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_AUDIO_LANGUAGE);
-        }
-        if (mBroadcastGenres != null && mBroadcastGenres.length > 0) {
-            values.put(TvContract.RecordedPrograms.COLUMN_BROADCAST_GENRE,
-                    TvContract.Programs.Genres.encode(mBroadcastGenres));
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_BROADCAST_GENRE);
-        }
-        if (mCanonicalGenres != null && mCanonicalGenres.length > 0) {
-            values.put(TvContract.RecordedPrograms.COLUMN_CANONICAL_GENRE,
-                    TvContract.Programs.Genres.encode(mCanonicalGenres));
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_CANONICAL_GENRE);
-        }
-        if (mContentRatings != null && mContentRatings.length > 0) {
-            values.put(TvContract.RecordedPrograms.COLUMN_CONTENT_RATING,
-                    TvContractUtils.contentRatingsToString(mContentRatings));
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_BROADCAST_GENRE);
+            values.putNull(TvContract.RecordedPrograms.COLUMN_INPUT_ID);
         }
         if (mChannelId != INVALID_INT_VALUE) {
             values.put(TvContract.RecordedPrograms.COLUMN_CHANNEL_ID, mChannelId);
         } else {
             values.putNull(TvContract.RecordedPrograms.COLUMN_CHANNEL_ID);
         }
-        if (mEndTimeUtcMillis > -1) {
-            values.put(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS, mEndTimeUtcMillis);
+        if (!TextUtils.isEmpty(mTitle)) {
+            values.put(TvContract.RecordedPrograms.COLUMN_TITLE, mTitle);
         } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS);
-        }
-        if (!TextUtils.isEmpty(mEpisodeDisplayNumber)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_EPISODE_DISPLAY_NUMBER, mEpisodeDisplayNumber);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_EPISODE_DISPLAY_NUMBER);
-        }
-        if (!TextUtils.isEmpty(mEpisodeTitle)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_EPISODE_TITLE, mEpisodeTitle);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_EPISODE_TITLE);
-        }
-        if (!TextUtils.isEmpty(mInputId)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_INPUT_ID, mInputId);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_INPUT_ID);
-        }
-        if (mInternalProviderData != null && mInternalProviderData.length > 0) {
-            values.put(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA,
-                    mInternalProviderData);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA);
-        }
-        values.putNull(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_FLAG1);
-        values.putNull(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_FLAG2);
-        values.putNull(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_FLAG3);
-        values.putNull(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_FLAG4);
-        if (!TextUtils.isEmpty(mLongDescription)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_LONG_DESCRIPTION, mLongDescription);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_LONG_DESCRIPTION);
-        }
-        if (!TextUtils.isEmpty(mPosterArtUri)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_POSTER_ART_URI, mPosterArtUri);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_POSTER_ART_URI);
-        }
-        if (mRecordingDataBytes > -1) {
-            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES,
-                    mRecordingDataBytes);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES);
-        }
-        if (!TextUtils.isEmpty(mRecordingDataUri)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI, mRecordingDataUri);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI);
-        }
-        if (mRecordingDurationMillis > -1) {
-            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS,
-                    mRecordingDurationMillis);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS);
-        }
-        if (mRecordingExpireTimeUtcMillis > -1) {
-            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_EXPIRE_TIME_UTC_MILLIS,
-                    mRecordingExpireTimeUtcMillis);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_EXPIRE_TIME_UTC_MILLIS);
-        }
-        values.put(TvContract.RecordedPrograms.COLUMN_SEARCHABLE, mSearchable);
-        if (!TextUtils.isEmpty(mSeasonDisplayNumber)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_SEASON_DISPLAY_NUMBER,
-                    mSeasonDisplayNumber);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_SEASON_DISPLAY_NUMBER);
-        }
-        if (!TextUtils.isEmpty(mSeasonTitle)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_SEASON_TITLE, mSeasonTitle);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_SEASON_TITLE);
-        }
-        if (!TextUtils.isEmpty(mShortDescription)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_SHORT_DESCRIPTION, mShortDescription);
-        } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_SHORT_DESCRIPTION);
+            values.putNull(TvContract.RecordedPrograms.COLUMN_TITLE);
         }
         if (mStartTimeUtcMillis > -1) {
             values.put(TvContract.RecordedPrograms.COLUMN_START_TIME_UTC_MILLIS,
@@ -555,28 +245,70 @@ public class RecordedProgram {
         } else {
             values.putNull(TvContract.RecordedPrograms.COLUMN_START_TIME_UTC_MILLIS);
         }
-        if (!TextUtils.isEmpty(mThumbnailUri)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_THUMBNAIL_URI, mThumbnailUri);
+        if (mEndTimeUtcMillis > -1) {
+            values.put(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS, mEndTimeUtcMillis);
         } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_THUMBNAIL_URI);
+            values.putNull(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS);
         }
-        if (!TextUtils.isEmpty(mTitle)) {
-            values.put(TvContract.RecordedPrograms.COLUMN_TITLE, mTitle);
+        values.put(TvContract.RecordedPrograms.COLUMN_SEARCHABLE, 1);
+        if (!TextUtils.isEmpty(mRecordingDataUri)) {
+            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI, mRecordingDataUri);
         } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_TITLE);
+            values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI);
         }
-        values.put(TvContract.RecordedPrograms.COLUMN_VERSION_NUMBER, mVersionNumber);
-        if (mVideoHeight != INVALID_INT_VALUE) {
-            values.put(TvContract.RecordedPrograms.COLUMN_VIDEO_HEIGHT, mVideoHeight);
+        if (mRecordingDataBytes > -1) {
+            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES, mRecordingDataBytes);
         } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_VIDEO_HEIGHT);
+            values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES);
         }
-        if (mVideoWidth != INVALID_INT_VALUE) {
-            values.put(TvContract.RecordedPrograms.COLUMN_VIDEO_WIDTH, mVideoWidth);
+        if (mRecordingDurationMillis > -1) {
+            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS,
+                    mRecordingDurationMillis);
         } else {
-            values.putNull(TvContract.RecordedPrograms.COLUMN_VIDEO_WIDTH);
+            values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS);
+        }
+                if (mInternalProviderData != null && mInternalProviderData.length > 0) {
+            values.put(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA,
+                    mInternalProviderData);
+        } else {
+            values.putNull(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA);
         }
         return values;
+    }
+
+    public static RecordedProgram fromJson(JSONObject object, int diskId, String mountPath, String inputId, long id) {
+        if (object.optLong("length") == 0) {
+            Log.w(TAG, "skip invalid length," + object);
+            return null;
+        }
+        String title = object.optString("name");
+        if (TextUtils.isEmpty(title)) {
+            title = object.optString("service");
+        }
+        InternalProviderData data = new InternalProviderData();
+        try {
+            data.put(RECORD_FILE_PATH, mountPath);
+            data.put(RECORD_DISK_ID, diskId);
+            data.put(RECORD_SERVICE_URI, object.optString(RECORD_SERVICE_URI));
+            data.put(RECORD_SERVICE_TYPE,
+                    object.optBoolean("audio_only")
+                            ? TvContract.Channels.SERVICE_TYPE_AUDIO
+                            : TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO);
+        } catch (InternalProviderData.ParseException ignored) {
+        }
+
+        return new Builder()
+                .setId(id)
+                .setInputId(inputId)
+                .setRecordingDataUri(object.optString("uri"))
+                .setRecordingDataBytes(object.optLong("size"))
+                .setTitle(title)
+                .setStartTimeUtcMillis(object.optLong("date") * 1000)
+                .setEndTimeUtcMillis(object.optLong("date") * 1000
+                        + object.optLong("length") * 1000)
+                .setRecordingDurationMillis(object.optLong("length") * 1000)
+                .setInternalProviderData(data)
+                .build();
     }
 
     /**
@@ -594,85 +326,31 @@ public class RecordedProgram {
             builder.setId(cursor.getInt(index));
         }
         if (!cursor.isNull(++index)) {
-            builder.setAudioLanguages(cursor.getString(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setBroadcastGenres(TvContract.Programs.Genres.decode(cursor.getString(index)));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setCanonicalGenres(TvContract.Programs.Genres.decode(cursor.getString(index)));
+            builder.setInputId(cursor.getString(index));
         }
         if (!cursor.isNull(++index)) {
             builder.setChannelId(cursor.getInt(index));
         }
         if (!cursor.isNull(++index)) {
-            builder.setContentRatings(
-                    TvContractUtils.stringToContentRatings(cursor.getString(index)));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setEndTimeUtcMillis(cursor.getLong(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setEpisodeDisplayNumber(cursor.getString(index),
-                    Integer.parseInt(cursor.getString(index)));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setEpisodeTitle(cursor.getString(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setInputId(cursor.getString(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setInternalProviderData(cursor.getBlob(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setLongDescription(cursor.getString(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setPosterArtUri(cursor.getString(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setRecordingDataBytes(cursor.getLong(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setRecordingDataUri(cursor.getString(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setRecordingDurationMillis(cursor.getLong(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setRecordingExpireTimeUtcMillis(cursor.getLong(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setSearchable(cursor.getInt(index) == IS_SEARCHABLE);
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setSeasonDisplayNumber(cursor.getString(index),
-                    Integer.parseInt(cursor.getString(index)));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setSeasonTitle(cursor.getString(index));
-        }
-        if (!cursor.isNull(++index)) {
-            builder.setShortDescription(cursor.getString(index));
+            builder.setTitle(cursor.getString(index));
         }
         if (!cursor.isNull(++index)) {
             builder.setStartTimeUtcMillis(cursor.getLong(index));
         }
         if (!cursor.isNull(++index)) {
-            builder.setThumbnailUri(cursor.getString(index));
+            builder.setEndTimeUtcMillis(cursor.getLong(index));
         }
         if (!cursor.isNull(++index)) {
-            builder.setTitle(cursor.getString(index));
+            builder.setRecordingDataUri(cursor.getString(index));
         }
         if (!cursor.isNull(++index)) {
-            builder.setVersionNumber(cursor.getInt(index));
+            builder.setRecordingDataBytes(cursor.getLong(index));
         }
         if (!cursor.isNull(++index)) {
-            builder.setVideoHeight(cursor.getInt(index));
+            builder.setRecordingDurationMillis(cursor.getLong(index));
         }
         if (!cursor.isNull(++index)) {
-            builder.setVideoWidth(cursor.getInt(index));
+            builder.setInternalProviderData(cursor.getBlob(index));
         }
         return builder.build();
     }
@@ -681,7 +359,7 @@ public class RecordedProgram {
      * This Builder class simplifies the creation of a {@link RecordedProgram} object.
      */
     public static class Builder {
-        private RecordedProgram mRecordedProgram;
+        private final RecordedProgram mRecordedProgram;
 
         /**
          * Creates a new Builder object.
@@ -741,7 +419,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setAudioLanguages(String audioLanguages) {
-            mRecordedProgram.mAudioLanguages = audioLanguages;
             return this;
         }
 
@@ -754,7 +431,6 @@ public class RecordedProgram {
          * @see TvContract.RecordedPrograms#COLUMN_BROADCAST_GENRE
          */
         public Builder setBroadcastGenres(String[] genres) {
-            mRecordedProgram.mBroadcastGenres = genres;
             return this;
         }
 
@@ -767,7 +443,6 @@ public class RecordedProgram {
          * @see TvContract.RecordedPrograms#COLUMN_CANONICAL_GENRE
          */
         public Builder setCanonicalGenres(String[] genres) {
-            mRecordedProgram.mCanonicalGenres = genres;
             return this;
         }
 
@@ -792,7 +467,6 @@ public class RecordedProgram {
          * @see TvContract.RecordedPrograms#COLUMN_CONTENT_RATING
          */
         public Builder setContentRatings(TvContentRating[] contentRatings) {
-            mRecordedProgram.mContentRatings = contentRatings;
             return this;
         }
 
@@ -817,11 +491,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setEpisodeDisplayNumber(String episodeDisplayNumber, int episodeNumber) {
-            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                mRecordedProgram.mEpisodeDisplayNumber = episodeDisplayNumber;
-            } else {
-                mRecordedProgram.mEpisodeDisplayNumber = String.valueOf(episodeNumber);
-            }
             return this;
         }
 
@@ -833,17 +502,15 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setEpisodeTitle(String episodeTitle) {
-            mRecordedProgram.mEpisodeTitle = episodeTitle;
             return this;
         }
 
-        private Builder setId(int id) {
+        public Builder setId(long id) {
             mRecordedProgram.mId = id;
             return this;
         }
 
         /**
-         * Sets the input id for the {@link TvInputService} that recorded this RecordedProgram.
          *
          * @param inputId The value of {@link TvContract.RecordedPrograms#COLUMN_INPUT_ID} for the
          * RecordedProgram.
@@ -890,7 +557,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setLongDescription(String longDescription) {
-            mRecordedProgram.mLongDescription = longDescription;
             return this;
         }
 
@@ -902,7 +568,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setPosterArtUri(String posterArtUri) {
-            mRecordedProgram.mPosterArtUri = posterArtUri;
             return this;
         }
 
@@ -945,20 +610,6 @@ public class RecordedProgram {
         }
 
         /**
-         * Sets a time after which the RecordedProgram will not longer be available. By default
-         * the RecordedProgram has no expiration time.
-         *
-         * @param expireTimeUtcMillis The value of
-         * {@link TvContract.RecordedPrograms#COLUMN_RECORDING_EXPIRE_TIME_UTC_MILLIS} for the
-         * RecordedProgram.
-         * @return This Builder object to allow for chaining of calls to builder methods.
-         */
-        public Builder setRecordingExpireTimeUtcMillis(long expireTimeUtcMillis) {
-            mRecordedProgram.mRecordingExpireTimeUtcMillis = expireTimeUtcMillis;
-            return this;
-        }
-
-        /**
          * Sets whether this RecordedProgram can be searched for in other applications.
          *
          * @param searchable The value of {@link TvContract.RecordedPrograms#COLUMN_SEARCHABLE}
@@ -966,7 +617,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setSearchable(boolean searchable) {
-            mRecordedProgram.mSearchable = searchable ? IS_SEARCHABLE : 0;
             return this;
         }
 
@@ -979,11 +629,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setSeasonDisplayNumber(String seasonDisplayNumber, int seasonNumber) {
-            if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                mRecordedProgram.mSeasonDisplayNumber = seasonDisplayNumber;
-            } else {
-                mRecordedProgram.mSeasonDisplayNumber = String.valueOf(seasonNumber);
-            }
             return this;
         }
 
@@ -995,7 +640,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setSeasonTitle(String seasonTitle) {
-            mRecordedProgram.mSeasonTitle = seasonTitle;
             return this;
         }
 
@@ -1007,7 +651,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setShortDescription(String shortDescription) {
-            mRecordedProgram.mShortDescription = shortDescription;
             return this;
         }
 
@@ -1031,7 +674,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setThumbnailUri(String thumbnailUri) {
-            mRecordedProgram.mThumbnailUri = thumbnailUri;
             return this;
         }
 
@@ -1047,11 +689,6 @@ public class RecordedProgram {
             return this;
         }
 
-        private Builder setVersionNumber(int versionNumber) {
-            mRecordedProgram.mVersionNumber = versionNumber;
-            return this;
-        }
-
         /**
          * Sets the video height of the RecordedProgram.
          *
@@ -1060,7 +697,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setVideoHeight(int videoHeight) {
-            mRecordedProgram.mVideoHeight = videoHeight;
             return this;
         }
 
@@ -1072,7 +708,6 @@ public class RecordedProgram {
          * @return This Builder object to allow for chaining of calls to builder methods.
          */
         public Builder setVideoWidth(int videoWidth) {
-            mRecordedProgram.mVideoWidth = videoWidth;
             return this;
         }
 
@@ -1080,19 +715,7 @@ public class RecordedProgram {
          * @return A new Program with values supplied by the Builder.
          */
         public RecordedProgram build() {
-            RecordedProgram recordedProgram = new RecordedProgram();
-            recordedProgram.copyFrom(mRecordedProgram);
-            if (recordedProgram.getInputId() == null) {
-                throw new IllegalArgumentException("This recorded program does not have an Input Id");
-            }
-            if (recordedProgram.getRecordingDurationMillis() == INVALID_INT_VALUE
-                    && recordedProgram.getEndTimeUtcMillis() > 0) {
-                // Set recording duration based on default properties
-                recordedProgram.mRecordingDurationMillis =
-                        recordedProgram.getEndTimeUtcMillis()
-                                - recordedProgram.getStartTimeUtcMillis();
-            }
-            return recordedProgram;
+            return mRecordedProgram;
         }
     }
 }

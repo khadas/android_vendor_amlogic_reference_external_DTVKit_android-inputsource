@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentProviderClient;
 import android.content.ContentProviderOperation;
+import android.content.ContentProviderResult;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -59,7 +60,6 @@ import android.widget.Toast;
 import androidx.annotation.MainThread;
 
 import com.amlogic.hbbtv.HbbTvManager;
-import com.amlogic.hbbtv.HbbTvManager.HbbTvApplicationStartCallBack;
 import com.droidlogic.app.AudioConfigManager;
 import com.droidlogic.app.AudioSystemCmdManager;
 import com.droidlogic.app.DataProviderManager;
@@ -71,7 +71,6 @@ import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
 import com.droidlogic.dtvkit.companionlibrary.model.Program;
 import com.droidlogic.dtvkit.companionlibrary.model.RecordedProgram;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
-import com.droidlogic.dtvkit.inputsource.DataManager;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingSystem;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
@@ -170,9 +169,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     // Mutex for all mutable shared state.
     private final Object mLock = new Object();
-    private final Object mRecordingLock = new Object();
-
-    private HashMap<Long, String> mCachedRecordingsPrograms = new HashMap<>();
 
     //ci authentication
     private boolean mCiAuthenticatedStatus = false;
@@ -660,9 +656,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         mSystemControlManager = SystemControlManager.getInstance();
         mTvMTSSetting = TvMTSSetting.getInstance();
 
-        mContentResolver.registerContentObserver(TvContract.RecordedPrograms.CONTENT_URI,
-                true, mRecordingsContentObserver);
-
         mContentResolver.registerContentObserver(Uri.parse(DataProviderManager.CONTENT_URI + DataProviderManager.TABLE_STRING_NAME),
                 true, mDroidLogicDbContentObserver);
         mCurrentInputId = DataProviderManager.getStringValue(this, "tv_current_inputid", "");
@@ -730,10 +723,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     //dtvkit tune record session message 101~150
     protected static final int MSG_UPDATE_RECORDING_FROM_DTVKIT = 101;
-    protected static final int MSG_UPDATE_RECORDING_FROM_DB = 102;
     protected static final int MSG_HANDLE_RECORDING_FROM_DTVKIT = 103;
 
-    protected static final int MSG_UPDATE_RECORDING_PROGRAM_DELAY = 200;
+    protected static final int MSG_UPDATE_RECORDING_PROGRAM_DELAY = 500;
     protected static final int MSG_HANDLE_RECORDING_PROGRAM_DELAY = 200;
 
     private void initInputThreadHandler() {
@@ -768,22 +760,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     recordingGetListOfRecordingsAsync(String.valueOf(msg.obj));
                     break;
                 }
-                case MSG_UPDATE_RECORDING_FROM_DB: {
-                    HashMap<Long, String> current = getRecordingsDb();
-                    if (current.size() < mCachedRecordingsPrograms.size()) {
-                        // delete case
-                        onRecordingsChanged(current);
-                    }
-                    mCachedRecordingsPrograms = current;
-                    break;
-                }
                 case MSG_HANDLE_RECORDING_FROM_DTVKIT: {
-                    JSONArray data = (JSONArray) msg.obj;
-                    synchronized (mRecordingLock) {
-                        if (syncRecordingProgramsWithDtvkit(data) == 0) {
-                            mCachedRecordingsPrograms.clear();
-                        }
-                    }
+                    syncRecordingProgramsWith((JSONArray) msg.obj);
                     break;
                 }
                 case MSG_ADD_DTVKIT_DISK_PATH: {
@@ -1109,7 +1087,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (mAutoTimeManager != null) {
             mAutoTimeManager.release();
         }
-        mContentResolver.unregisterContentObserver(mRecordingsContentObserver);
         mContentResolver.unregisterContentObserver(mDroidLogicDbContentObserver);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mRecordingManagerHandler);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mChannelUpdateHandler);
@@ -1650,12 +1627,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 */
     private final DtvkitGlueClient.SignalHandler mRecordingManagerHandler = (signal, data) -> {
-        if (signal.equals("RecordingsChanged")) {
-            Log.i(TAG, "Recording onSignal: " + signal + " : " + data);
-            sendGetRecordingListMsg(0, "SignalHandler", 1000);
-        } else if (signal.equals("ListOfRecordings")) {
+        if (signal.equals("ListOfRecordings")) {
             Log.i(TAG, "Recording onSignal: " + signal);
             sendHandleRecordingListMsg(data);
+        } else if (signal.equals("RecordingsDiskConnected")
+            || signal.equals("RecordingsDiskRm")) {
+            sendGetRecordingListMsg(signal);
         }
     };
 
@@ -1742,20 +1719,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     };
 
-
     private void sendGetRecordingListMsg(String fromWho) {
-        sendGetRecordingListMsg(0, fromWho, MSG_UPDATE_RECORDING_PROGRAM_DELAY);
-    }
-
-    /**
-     * type : 0 -> update from dtvkit, 1 -> update from db
-     */
-    private void sendGetRecordingListMsg(int type, String fromWho, int millisDelay) {
         if (mInputThreadHandler != null) {
-            int what = type == 0 ? MSG_UPDATE_RECORDING_FROM_DTVKIT : MSG_UPDATE_RECORDING_FROM_DB;
-            mInputThreadHandler.removeMessages(what);
-            Message msg = mInputThreadHandler.obtainMessage(what, 0, 0, fromWho);
-            mInputThreadHandler.sendMessageDelayed(msg, millisDelay);
+            mInputThreadHandler.removeMessages(MSG_UPDATE_RECORDING_FROM_DTVKIT);
+            Message msg = mInputThreadHandler.obtainMessage(MSG_UPDATE_RECORDING_FROM_DTVKIT, 0, 0, fromWho);
+            mInputThreadHandler.sendMessageDelayed(msg, MSG_UPDATE_RECORDING_PROGRAM_DELAY);
         }
     }
 
@@ -1777,149 +1745,51 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
-    private HashMap<Long, String> getRecordingsDb() {
-        HashMap<Long, String> lastest = new HashMap<>();
-        Cursor cursor = null;
-        final String[] PROJECTION = {
-                TvContract.RecordedPrograms._ID,
-                TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI,
-        };
-        try {
-            cursor = mContentResolver.query(TvContract.RecordedPrograms.CONTENT_URI,
-                    PROJECTION, null, null, null);
-            if (cursor != null && cursor.moveToFirst()) {
-                do {
-                    lastest.put(cursor.getLong(0), cursor.getString(1));
-                } while (cursor.moveToNext());
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "query Failed = " + e.getMessage());
-        } finally {
-            if (cursor != null) {
-                cursor.close();
-            }
-        }
-        return lastest;
-    }
+    private void updateRecordingPrograms(List<RecordedProgram> update,
+                                         List<RecordedProgram> insert,
+                                         List<RecordedProgram> delete,
+                                         List<RecordedProgram> keep) {
+        Log.i(TAG, "syncRecording updateRecordingPrograms"
+                + ", update size:" + update.size()
+                + ", insert size:" + insert.size()
+                + ", delete size:" + delete.size()
+                + ", keep size:" + keep.size());
 
-    private int updateRecordsFromDisk(ArrayList<Long> recordingsInDB, JSONArray recordings) {
-        if (recordings.length() == 0) {
-            if (recordingsInDB.size() != 0) {
-                mContentResolver.delete(TvContract.RecordedPrograms.CONTENT_URI, "_id!=-1", null);
-                Log.w(TAG, "delete recordings in tv.db");
-                return 0;
-            } else {
-                return -1;
-            }
-        } else {
-            if (recordings.length() == recordingsInDB.size()) {
-                return -1;
-            }
-            /* in this case, we ignore change, because dtvkit
-             * recordings may change later than tvProvider when
-             * recording, it will cost much time when u-disk has
-             * too many pvr files.
-             */
-            if (mRecordingStarted && (recordingsInDB.size() == recordings.length() + 1)) {
-                Log.w(TAG, "don't update it");
-                return -1;
-            }
-        }
-
-        if (recordings.length() < 100) {
-            for (int i = 0; i < recordings.length(); i++) {
-                try {
-                    Log.d(TAG, "insert dtvkit uri: " + recordings.getJSONObject(i).getString("uri"));
-                } catch (JSONException e) {
-                    Log.e(TAG, e.getMessage());
-                }
-            }
-        } else {
-            Log.i(TAG, "insert dtvkit uri log too many, suppress!");
-        }
-
-        ArrayList<ContentProviderOperation> ops = new ArrayList();
-        InternalProviderData data;
-
-
-        Map<Long, String> currentActiveRecordings = null;
-        if (mRecordingStarted) {
-            currentActiveRecordings = filterCurrentActiveRecording(recordingGetActiveRecordings());
-        }
-        for (long id : recordingsInDB) {
-            if (null != currentActiveRecordings) {
-                if (currentActiveRecordings.containsKey(id)) {
-                    Log.d(TAG, "active record not delete id = " + id);
-                    continue;
-                }
-            }
+        ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        for (RecordedProgram item : delete) {
             ops.add(ContentProviderOperation.newDelete(
-                    TvContract.buildRecordedProgramUri(id))
+                            TvContract.buildRecordedProgramUri(item.getId()))
                     .build());
         }
-
-        int inValidNumber = 0;
-        for (int i = 0; i < recordings.length(); i++) {
-            try {
-                if (Long.parseLong(recordings.getJSONObject(i).getString("length")) == 0) {
-                    Log.e(TAG, "skip invalid length," + recordings.getJSONObject(i).getString("uri"));
-                    inValidNumber++;
-                    continue;
-                }
-                if (null != currentActiveRecordings) {
-                    String uri = recordings.getJSONObject(i).getString("uri");
-                    if (currentActiveRecordings.containsValue(uri)) {
-                        Log.d(TAG, "active record not insert uri = " + uri);
-                        continue;
-                    }
-                }
-                String title = recordings.getJSONObject(i).getString("name");
-                if (TextUtils.isEmpty(title)) {
-                    title = recordings.getJSONObject(i).getString("service");
-                }
-
-                data = new InternalProviderData();
-                try {
-                    data.put(RecordedProgram.RECORD_FILE_PATH,
-                            mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH));
-                    data.put(RecordedProgram.RECORD_SERVICE_TYPE,
-                            recordings.getJSONObject(i).getBoolean("audio_only") ? TvContract.Channels.SERVICE_TYPE_AUDIO : TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO);
-                } catch (InternalProviderData.ParseException e) {
-                    Log.w(TAG, e.getMessage());
-                }
-
-                RecordedProgram recording = new RecordedProgram.Builder()
-                        .setInputId(mInputId)
-                        .setRecordingDataUri(recordings.getJSONObject(i).getString("uri"))
-                        .setRecordingDataBytes(Long.valueOf(recordings.getJSONObject(i).getString("size")))
-                        .setTitle(title)
-                        .setStartTimeUtcMillis(Long.valueOf(recordings.getJSONObject(i).getString("date")) * 1000)
-                        .setEndTimeUtcMillis(Long.valueOf(recordings.getJSONObject(i).getString("date")) * 1000
-                                + Long.valueOf(recordings.getJSONObject(i).getString("length")) * 1000)
-                        .setRecordingDurationMillis(Long.valueOf(recordings.getJSONObject(i).getString("length")) * 1000)
-                        .setInternalProviderData(data)
-                        .build();
-
-                ops.add(ContentProviderOperation
-                        .newInsert(TvContract.RecordedPrograms.CONTENT_URI)
-                        .withValues(recording.toContentValues())
-                        .build());
-            } catch (JSONException e) {
-                Log.e(TAG, e.getMessage());
-            }
+        for (RecordedProgram item : update) {
+            ops.add(ContentProviderOperation.newUpdate(
+                            TvContract.buildRecordedProgramUri(item.getId()))
+                    .withValues(item.toContentValues())
+                    .build());
         }
-        if (recordings.length() - inValidNumber == recordingsInDB.size()
-                || recordings.length() == inValidNumber) {
-            Log.w(TAG, "Ignore this update, reason("
-                    + " recording size from dtvkit:" + recordings.length()
-                    + ", recording size in databases:" + recordingsInDB.size()
-                    + ", inValidNumber:" + inValidNumber);
-            return -1;
+        for (RecordedProgram item : insert) {
+            ops.add(ContentProviderOperation.newInsert(
+                    TvContract.RecordedPrograms.CONTENT_URI)
+                    .withValues(item.toContentValues())
+                    .build());
         }
+        applyRecordingBatch(ops);
+        if (delete.size() <= 20 && !delete.isEmpty()) {
+            Log.i(TAG, "syncRecording delete:" + delete);
+        }
+        if (!update.isEmpty()) {
+            Log.i(TAG, "syncRecording update:" + update);
+        }
+        if (insert.size() <= 20 && !insert.isEmpty()) {
+            Log.i(TAG, "syncRecording insert:" + insert);
+        }
+        Log.i(TAG, "syncRecording to tv.db done!");
+    }
 
+    private void applyRecordingBatch(ArrayList<ContentProviderOperation> ops) {
         int from = 0;
         int to = 0;
-        int BATCH_MAX_NUMBER = 80;
+        int BATCH_MAX_NUMBER = 60;
         try {
             while (to < ops.size()) {
                 from = to;
@@ -1931,43 +1801,77 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mContentResolver.applyBatch(TvContract.AUTHORITY, sub);
             }
         } catch (Exception e) {
-            Log.e(TAG, "recordings DB update [" + from + ", " + to + ") failed:" + e.getMessage());
-            return -1;
+            Log.e(TAG, "syncRecording DB update [" + from + ", " + to + ") failed:" + e.getCause());
         }
-
-        Log.i(TAG, "sync recordings from disk to tv.db done!");
-        return 1;
     }
 
-    /* return value : changed or not */
-    private int syncRecordingProgramsWithDtvkit(JSONArray recordings) {
-        ArrayList<Long> recordingsInDB = new ArrayList<>();
-        Cursor cursor = null;
+    private void syncRecordingProgramsWith(JSONArray recordings) {
+        List<RecordedProgram> recordingsInDB = new ArrayList<>();
         if (recordings == null) {
-            Log.e(TAG, "null list when syncRecordingPrograms!");
-            return -1;
+            return;
         }
-        try {
-            cursor = mContentResolver.query(TvContract.RecordedPrograms.CONTENT_URI,
-                    new String[]{TvContract.RecordedPrograms._ID}, null, null, null);
+        String pvrPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
+        try (Cursor cursor = mContentResolver.query(TvContract.RecordedPrograms.CONTENT_URI,
+                RecordedProgram.PROJECTION, null, null, null)) {
             while (null != cursor && cursor.moveToNext()) {
-                recordingsInDB.add(cursor.getLong(0));
+                recordingsInDB.add(RecordedProgram.fromCursor(cursor));
             }
         } catch (Exception e) {
-            Log.e(TAG, "RecordingPrograms query Failed = " + e.getMessage());
-        } finally {
-            if (cursor != null) {
-                cursor.close();
+            Log.e(TAG, "query Failed = " + e.getMessage());
+        }
+        Log.d(TAG, "syncRecording new size:" + recordings.length());
+        Log.d(TAG, "syncRecording old size:" + recordingsInDB.size());
+        Iterator<RecordedProgram> iterator = recordingsInDB.iterator();
+        List<RecordedProgram> update = new ArrayList<>();
+        List<RecordedProgram> keep = new ArrayList<>();
+        Map<Integer, String> disk_ids = new HashMap<>();
+        while (iterator.hasNext()) {
+            RecordedProgram rp = iterator.next();
+            for (int i = 0; i < recordings.length(); i++) {
+                JSONObject obj = recordings.optJSONObject(i);
+                if (obj == null) {
+                    continue;
+                }
+                int diskId = obj.optInt(RecordedProgram.RECORD_DISK_ID, -1);
+                if (!disk_ids.containsKey(diskId)) {
+                    disk_ids.put(diskId, recordingGetMountPathById(diskId));
+                }
+                // fallback
+                if (diskId < 0) {
+                    disk_ids.put(diskId, pvrPath);
+                }
+                if (rp.getRecordingDataUri().equals(obj.optString("uri"))) {
+                    if (rp.getRecordingDurationMillis() != obj.optLong("length") * 1000
+                        || rp.getRecordingDataBytes() != obj.optLong("size")) {
+                        update.add(RecordedProgram.fromJson(obj, diskId,
+                                disk_ids.get(diskId), mInputId, rp.getId()));
+                    } else {
+                        keep.add(rp);
+                    }
+                    iterator.remove();
+                    recordings.remove(i);
+                    break;
+                }
             }
         }
-
-        if (mCachedRecordingsPrograms.size() < recordingsInDB.size()) {
-            Log.i(TAG,"mCachedRecordingsPrograms is not the latest data");
-            mCachedRecordingsPrograms = getRecordingsDb();
+        List<RecordedProgram> insert = new ArrayList<>();
+        for (int i = 0; i < recordings.length(); i++) {
+            JSONObject object = recordings.optJSONObject(i);
+            if (object == null) {
+                continue;
+            }
+            int diskId = object.optInt(RecordedProgram.RECORD_DISK_ID, -1);
+            if (!disk_ids.containsKey(diskId)) {
+                disk_ids.put(diskId, recordingGetMountPathById(diskId));
+            }
+            // fallback
+            if (diskId < 0) {
+                disk_ids.put(diskId, pvrPath);
+            }
+            insert.add(RecordedProgram.fromJson(object, diskId, disk_ids.get(diskId), mInputId, -1));
         }
-
-        Log.d(TAG, "recordings: db[" + recordingsInDB.size() + "] dtvkit[" + recordings.length() + "]");
-        return updateRecordsFromDisk(recordingsInDB, recordings);
+        Log.i(TAG, "syncRecording disk_ids:" + disk_ids);
+        updateRecordingPrograms(update, insert, recordingsInDB, keep);
     }
 
     @Override
@@ -2253,10 +2157,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mRecordingStarted = true;
                 recordingUri = recordingResponse.toString();
                 Log.i(TAG, "Recording started:" + recordingUri);
-                synchronized (mRecordingLock) {
-                    if (getRecordProgram(recordingUri) == null) {
-                        insertNewRecording(recordingUri);
-                    }
+                if (getRecordProgram(recordingUri) == null) {
+                    insertNewRecording(recordingUri);
                 }
                 updateRecordProgramInfo();
             }
@@ -2328,26 +2230,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (recordingDurationMillis > 0) {
                         values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS, recordingDurationMillis);
                     }
-                    TvContentRating[] oldContentRatings = null;
-                    TvContentRating[] currentContentRatings = null;
-                    TvContentRating[] newContentRatings = null;
-                    if (obj != null && obj instanceof RecordedProgram) {
-                        oldContentRatings = ((RecordedProgram) obj).getContentRatings();
-                    }
-                    if (program != null) {
-                        currentContentRatings = program.getContentRatings();
-                    }
-                    if (currentContentRatings != null) {
-                        newContentRatings = updateRecordProgramRatings(oldContentRatings, currentContentRatings);
-                    }
-                    if (newContentRatings != null) {
-                        values.put(TvContract.RecordedPrograms.COLUMN_CONTENT_RATING, TvContractUtils.contentRatingsToString(newContentRatings));
-                    }
                     mContext.getContentResolver().update(mRecordedProgramUri,
                             values, null, null);
-                    // if (isSdkAfterAndroidQ())
-                    mContext.getContentResolver().notifyChange(
-                            mRecordedProgramUri, mRecordingsContentObserver, 1 << 15);
                 } else {
                     Log.i(TAG, "updateRecordingToDb update mRecordedProgramUri null");
                 }
@@ -2605,38 +2489,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } finally {
                 if (cursor != null) {
                     cursor.close();
-                }
-            }
-            return result;
-        }
-
-        private TvContentRating[] updateRecordProgramRatings(TvContentRating[] oldRatings, TvContentRating[] newRatings) {
-            TvContentRating[] result = null;
-            List<TvContentRating> allRatings = null;
-            if (newRatings != null && newRatings.length > 0) {
-                if (oldRatings == null || oldRatings.length == 0) {
-                    result = newRatings;
-                } else {
-                    allRatings = new ArrayList(Arrays.asList(oldRatings));
-                    for (TvContentRating tempNew : newRatings) {
-                        if (!containsRating(oldRatings, tempNew)) {
-                            allRatings.add(tempNew);
-                        }
-                    }
-                    result = (TvContentRating[]) (allRatings.toArray());
-                }
-            }
-            return result;
-        }
-
-        private boolean containsRating(TvContentRating[] ratings, TvContentRating rating) {
-            boolean result = false;
-            if (ratings != null && ratings.length > 0 && rating != null) {
-                for (TvContentRating temp : ratings) {
-                    if (rating.equals(temp)) {
-                        result = true;
-                        break;
-                    }
                 }
             }
             return result;
@@ -6014,89 +5866,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "notifyChannelRetuned:" + channelUri);
         }
 
-        //use osd to hide video instead
-        /*private void syncParentControlSetting() {
-            int current_age, setting_min_age;
-
-            current_age = getParentalControlAge();
-            setting_min_age = getCurrentMinAgeByBlockedRatings();
-            if (setting_min_age == 0xFF && getParentalControlOn()) {
-                setParentalControlOn(false);
-                notifyContentAllowed();
-            }else if (setting_min_age >= 4 && setting_min_age <= 18 && current_age != setting_min_age) {
-                setParentalControlAge(setting_min_age);
-                if (current_age < setting_min_age) {
-                    Log.e(TAG, "rating changed, oldAge < newAge : [" +current_age+ " < " +setting_min_age+ "], so will allow");
-                    notifyContentAllowed();
-                }
-            }
-        }*/
-
-        private int getContentRatingsOfCurrentProgram() {
-            int age = 0;
-            String pc_rating;
-            String rating_system;
-            long currentStreamTime = 0;
-            TvContentRating[] ratings;
-
-            //get current position as timeshift may seek to related position
-            if (mIsTimeshiftingPlayed) {
-                currentStreamTime = onTimeShiftGetCurrentPosition();
-            } else {
-                currentStreamTime = PropSettingManager.getCurrentStreamTime(true);
-            }
-            Log.d(TAG, "currentStreamTime:(" + currentStreamTime + ")");
-            if (currentStreamTime == 0) {
-                return 0;
-            }
-
-            if (mTunedChannel == null) {
-                Log.w(TAG, "getContentRatingsOfCurrentProgram null mTunedChannel");
-                return age;
-            }
-            Program program = TvContractUtils.getCurrentProgramExt(
-                    outService.getContentResolver(),
-                    TvContract.buildChannelUri(mTunedChannel.getId()), currentStreamTime);
-
-            ratings = program == null ? null : program.getContentRatings();
-            if (ratings != null) {
-                Log.d(TAG, "ratings:[" + ratings[0].flattenToString() + "]");
-                pc_rating = ratings[0].getMainRating();
-                rating_system = ratings[0].getRatingSystem();
-                if (rating_system.equals("DVB")) {
-                    String[] ageArray = pc_rating.split("_", 2);
-                    if (ageArray[0].equals("DVB")) {
-                        age = Integer.valueOf(ageArray[1]);
-                    }
-                }
-            }
-            return age;
-        }
-
-        private int getContentRatingsOfCurrentPlayingRecordedProgram() {
-            int age = 0;
-            String pc_rating;
-            String rating_system;
-            long currentStreamTime = 0;
-            TvContentRating[] ratings;
-            Log.d(TAG, "getContentRatingsOfCurrentPlayingRecordedProgram = " + recordedProgram);
-
-            ratings = recordedProgram == null ? null : recordedProgram.getContentRatings();
-            if (ratings != null) {
-                Log.d(TAG, "ratings:[" + ratings[0].flattenToString() + "]");
-                pc_rating = ratings[0].getMainRating();
-                rating_system = ratings[0].getRatingSystem();
-                if (rating_system.equals("DVB")) {
-                    String[] ageArray = pc_rating.split("_", 2);
-                    if (ageArray[0].equals("DVB")) {
-                        age = Integer.valueOf(ageArray[1]);
-                    }
-                }
-            }
-
-            return age;
-        }
-
         private void setBlockMute(boolean mute) {
             Log.d(TAG, "setBlockMute = " + mute);
             if (Channel.isATV(mTunedChannel)) {
@@ -9189,23 +8958,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         return checkedTrue;
     }
 
-    private Map<Long, String> filterCurrentActiveRecording(JSONArray activeRecordings) {
-        if ((null == activeRecordings) || (0 == activeRecordings.length()) || (0 == mCachedRecordingsPrograms.size()) ) {
-            Log.d(TAG, "filterCurrentActiveRecording no active recording" );
-            return null;
-        }
-        //filter active Recording
-        Map<Long, String> currentRecordingMap = mCachedRecordingsPrograms.entrySet().stream().filter(map->{
-            return checkActiveRecordings(activeRecordings,
-                (JSONObject activeRecording)->{return TextUtils.equals(activeRecording.optString("uri"), map.getValue());});})
-                    .collect(Collectors.toMap(p->p.getKey(), p->p.getValue()));
-        Log.d(TAG, "filterCurrentActiveRecording currentRecordingMap : " + currentRecordingMap.toString());
-        if (0 == currentRecordingMap.size()) {
-            return null;
-        }
-        return currentRecordingMap;
-    }
-
     private boolean recordingIsRecordingPathActive(JSONObject recordingStatus, int path) {
         boolean active = false;
         if (recordingStatus != null) {
@@ -9246,6 +8998,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.e(TAG, e.getMessage());
         }
         return numberOfRecorders;
+    }
+
+    private String recordingGetMountPathById(int disk_id) {
+        String result = "";
+        try {
+            JSONArray args = new JSONArray();
+            args.put(disk_id);
+            JSONObject recordings = DtvkitGlueClient.getInstance()
+                    .request("Recording.getDiskInfo", args).getJSONObject("data");
+            result = recordings.getString("mount_path");
+        } catch (Exception e) {
+            Log.e(TAG, e.getMessage());
+        }
+        return result;
     }
 
     @SuppressWarnings("unused")
@@ -9374,16 +9140,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
-    private final ContentObserver mRecordingsContentObserver = new ContentObserver(new Handler()) {
-        @Override
-        public void onChange(boolean selfChange, Uri uri) {
-            if (!TvContract.RecordedPrograms.CONTENT_URI.equals(uri)) {
-                sendGetRecordingListMsg(1, "RecordingsContentObserver",
-                        MSG_UPDATE_RECORDING_PROGRAM_DELAY);
-            }
-        }
-    };
-
     private final ContentObserver mDroidLogicDbContentObserver = new ContentObserver(null) {
         @Override
         public void onChange(boolean selfChange, Uri uri) {
@@ -9416,71 +9172,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
     };
-
-    private void onRecordingsChanged(HashMap<Long, String> current) {
-        Log.d(TAG, "onRecordingsChanged");
-        JSONArray activeRecordings = recordingGetActiveRecordings();
-        Set<String> cur = new HashSet<>(current.values());
-        Set<String> cache = new HashSet<>(mCachedRecordingsPrograms.values());
-        Set<String> actives = new HashSet<>();
-        if (activeRecordings != null && activeRecordings.length() > 0) {
-            for (int j = 0; j < activeRecordings.length(); j++) {
-                try {
-                    String uri = activeRecordings.getJSONObject(j).getString("uri");
-                    actives.add(uri);
-                    Log.d(TAG, "activeRecordings : " + uri);
-                } catch (JSONException e) {
-                    Log.e(TAG, e.getMessage());
-                }
-            }
-        }
-
-        Set<String> diffs_ignore_active = new HashSet<>(cache);
-        diffs_ignore_active.removeAll(cur);
-        diffs_ignore_active.removeAll(actives);
-        if (diffs_ignore_active.size() > 0) {
-            for (String uri : diffs_ignore_active) {
-                Log.d(TAG, "remove invalid recording: " + uri);
-                recordingRemoveRecording(uri);
-            }
-        }
-    }
-
-    @SuppressWarnings("unused")
-    private Set<String> findDbMismatch(JSONArray recordings) {
-        Set<String> ret = new HashSet<>();
-        Set<String> uri_from_db = new HashSet<>();
-        Set<String> uri_from_dtvkit = new HashSet<>();
-
-        Cursor cursor = null;
-        try {
-            cursor = mContentResolver.query(TvContract.RecordedPrograms.CONTENT_URI,
-                    RecordedProgram.PROJECTION, null, null, null);
-            if (cursor != null && cursor.moveToFirst()) {
-                do {
-                    RecordedProgram recordedProgram = RecordedProgram.fromCursor(cursor);
-                    uri_from_db.add(recordedProgram.getRecordingDataUri());
-                } while (cursor.moveToNext());
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "query Failed = " + e.getMessage());
-        } finally {
-            if (cursor != null) {
-                cursor.close();
-            }
-        }
-
-        for (int i = 0; i < recordings.length(); i++) {
-            try {
-                uri_from_dtvkit.add(recordings.getJSONObject(i).getString("uri"));
-            } catch (JSONException e) {
-                return ret;
-            }
-        }
-        ret.addAll(uri_from_dtvkit);
-        ret.removeAll(uri_from_db);
-        return ret;
-    }
 
     private TvInputInfo buildTvInputInfo(TvInputHardwareInfo hardwareInfo, int tunerCount,
                                          boolean isPip, Bundle extras) {
