@@ -51,6 +51,7 @@ public class TunerAdapter {
     private NativeScanCallback mNativeScanCallback;
     private Surface mSurface;
     private Surface mPipSurface;
+    private final Object mLock = new Object();//For Multi-threading call open filter
     //private Handler mCallbackHandler;
     //private HandlerThread mCallbackThread;
     private long mTuneEventListenerContext = 0;
@@ -81,6 +82,9 @@ public class TunerAdapter {
         mTunerType = tunerType;
         nativeSetup(mTunerClientId);
         initCallbackThread();
+        mTuner.setResourceLostListener(mFrontendExecutor, (Tuner releaseTuner)-> {
+            Log.d(TAG, "onResourceLost tuner:" + releaseTuner);
+        });
         Log.d(TAG, "TunerAdapter mTunerClientId:" + mTunerClientId + " mTuner : " + mTuner + " mTunerType : " + mTunerType);
     }
 
@@ -257,17 +261,19 @@ public class TunerAdapter {
         }
         Filter filter = null;
         FilterAdapter.FilterAdapterCallback callback = null;
-
-        if (0 == callbackContext) {
-            filter = mTuner.openFilter(mainType, subType, bufferSize, null, null);
-        } else {
-            if (privateCallback == 0) {
-                callback = new FilterAdapter.FilterAdapterCallback();
-                filter = mTuner.openFilter(mainType, subType, bufferSize, mDemuxExecutor, callback);
+        synchronized (mLock) {
+            if (0 == callbackContext) {
+                filter = mTuner.openFilter(mainType, subType, bufferSize, null, null);
             } else {
-                //privateCallback will make filter create separate thread for callback
-                filter = mTuner.openFilter(mainType, subType, bufferSize, null, callback);
+                if (privateCallback == 0) {
+                    callback = new FilterAdapter.FilterAdapterCallback();
+                    filter = mTuner.openFilter(mainType, subType, bufferSize, mDemuxExecutor, callback);
+                } else {
+                    //privateCallback will make filter create separate thread for callback
+                    filter = mTuner.openFilter(mainType, subType, bufferSize, null, callback);
+                }
             }
+            Log.d(TAG, "open filter : " + filter);
         }
 
         if (null == filter) {
