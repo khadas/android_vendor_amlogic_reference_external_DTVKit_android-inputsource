@@ -1841,7 +1841,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     disk_ids.put(diskId, pvrPath);
                 }
                 if (rp.getRecordingDataUri().equals(obj.optString("uri"))) {
-                    if (rp.getRecordingDurationMillis() != obj.optLong("length") * 1000
+                    if (obj.optLong("length") == 0) {
+                        continue;
+                    } else if (rp.getRecordingDurationMillis() != obj.optLong("length") * 1000
                         || rp.getRecordingDataBytes() != obj.optLong("size")) {
                         update.add(RecordedProgram.fromJson(obj, diskId,
                                 disk_ids.get(diskId), mInputId, rp.getId()));
@@ -1868,7 +1870,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (diskId < 0) {
                 disk_ids.put(diskId, pvrPath);
             }
-            insert.add(RecordedProgram.fromJson(object, diskId, disk_ids.get(diskId), mInputId, -1));
+            RecordedProgram p = RecordedProgram.fromJson(object, diskId, disk_ids.get(diskId), mInputId, -1);
+            if (p != null) {
+                insert.add(p);
+            }
         }
         Log.i(TAG, "syncRecording disk_ids:" + disk_ids);
         updateRecordingPrograms(update, insert, recordingsInDB, keep);
