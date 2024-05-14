@@ -106,7 +106,7 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
 
     private final DtvkitGlueClient.SignalHandler mHandler = (signal, data) -> {
         Log.d(TAG, "onSignal = " + signal + ", " + data);
-        if (signal.equals("DvbsStatusChanged")) {
+        if (signal.equals("DvbsStatusChanged") || signal.equals("AutoDiseqcStatusChanged")) {
             int progress = getSearchProcess(data);
             if (mThreadHandler != null) {
                 mThreadHandler.removeMessages(MSG_ON_SIGNAL);
