@@ -168,6 +168,6 @@ public class PropSettingManager {
         setProp(PropSettingManager.TV_STREAM_REAL_TIME, String.valueOf(realTime - currentSystemTime));
         setProp(PropSettingManager.TV_STREAM_LOCAL_TIME, String.valueOf(localTime - currentSystemTime));
         setProp(PropSettingManager.TV_STREAM_CHANGE_TIME, String.valueOf(timeOfChange));
-        setProp(PropSettingManager.TV_STREAM_NEXT_TIME_TIME, String.valueOf(nextTimeOffset));
+        setProp(PropSettingManager.TV_STREAM_NEXT_TIME_TIME, String.valueOf(nextTimeOffset * 1000));
     }
 }
