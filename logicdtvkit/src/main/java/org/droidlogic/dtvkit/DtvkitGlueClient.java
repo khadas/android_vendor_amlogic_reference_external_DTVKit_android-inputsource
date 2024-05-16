@@ -119,7 +119,11 @@ public class DtvkitGlueClient {
     }
 
     public void notifyDvbCallback(String resource, String json, int id) {
-        Log.i(TAG, "notifyDvbCallback received!!! resource:" + resource + " (" + id + ")" + ",json" + json);
+        if (resource.equals("dispatchPidData")) {
+            //Log.d(TAG, "notifyDvbCallback received!!! resource:" + resource + " (" + id + ")" + ",json" + json);
+        } else {
+            Log.i(TAG, "notifyDvbCallback received!!! resource:" + resource + " (" + id + ")" + ",json" + json);
+        }
         JSONObject object;
         try {
             if (json.charAt(0) == '[') {

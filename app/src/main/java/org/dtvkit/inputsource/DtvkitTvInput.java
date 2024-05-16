@@ -4687,7 +4687,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (outService == null) {
                     return;
                 }
-                Log.i(TAG, "onSignal: " + signal + " : " + data);
+                if (signal.equals("dispatchPidData")) {
+                    //Log.d(TAG, "onSignal: " + signal + " : " + data);
+                } else {
+                    Log.i(TAG, "onSignal: " + signal + " : " + data);
+                }
 
                 if (signal.equals("stateOfdtvkit")) {
                    int state = data.optInt("state");

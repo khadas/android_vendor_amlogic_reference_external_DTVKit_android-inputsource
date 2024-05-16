@@ -525,7 +525,11 @@ void DTVKitTunerClientJni::setSubtitleFlag(int flag) {
 }
 
 void DTVKitTunerClientJni::signalCallback(const std::string &signal, const std::string &data, int id) {
-    ALOGD("-signalCallback signal:%s (%d), data:%s", signal.c_str(), id, data.c_str());
+    if (signal == "dispatchPidData") {
+        //ALOGD("-signalCallback signal:%s (%d), data:%s", signal.c_str(), id, data.c_str());
+    } else {
+        ALOGD("-signalCallback signal:%s (%d), data:%s", signal.c_str(), id, data.c_str());
+    }
     postDvbParam(signal, data, id);
 }
 
