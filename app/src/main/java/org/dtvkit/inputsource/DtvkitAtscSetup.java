@@ -45,6 +45,8 @@ import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -62,6 +64,10 @@ public class DtvkitAtscSetup extends Activity {
     private static final String ATSC_C_LRC = "ATSC-C-LRC";
     private static final String ATSC_C_HRC = "ATSC-C-HRC";
     private static final String ATSC_C_AUTO = "ATSC-C-AUTO";
+
+    private final String[] mAntennaTypes = {
+            ATSC_T, ATSC_C_STD, ATSC_C_LRC, ATSC_C_HRC, ATSC_C_AUTO
+    };
 
     private UIElement UI;
     private DataManager mDataManager;
@@ -315,26 +321,12 @@ public class DtvkitAtscSetup extends Activity {
     }
 
     private int antennaTypeToInt(String antenna) {
-        switch (antenna) {
-            case ATSC_T:
-                return 0;
-            case ATSC_C_STD:
-                return 1;
-            case ATSC_C_LRC:
-                return 2;
-            case ATSC_C_HRC:
-                return 3;
-            case ATSC_C_AUTO:
-                return 5;
-        }
-        return 0;
+        List<String> abc = Arrays.asList(mAntennaTypes);
+        return Math.max(0, abc.indexOf(antenna));
     }
 
     private String getAntennaTypeFromInt(int type) {
-        String[] antennaTypes = {
-                ATSC_T, ATSC_C_STD, ATSC_C_LRC, ATSC_C_HRC, ATSC_C_AUTO
-        };
-        return  type < antennaTypes.length ? antennaTypes[type] : antennaTypes[0];
+        return  type < mAntennaTypes.length ? mAntennaTypes[type] : mAntennaTypes[0];
     }
 
     private JSONArray getAtscRfChannelTable(String tvType, String antennaType) {
@@ -936,10 +928,10 @@ public class DtvkitAtscSetup extends Activity {
         private void setAntennaType(String type) {
             if (!TextUtils.equals(type, mAntennaType)) {
                 if (type.equals(ATSC_T)) {
-                    mDataManager.saveStringParameters(ParameterManager.TV_KEY_DTVKIT_SYSTEM, ATSC_T);
+                    mParameterManager.setCurrentDvbSource(ParameterManager.SIGNAL_ATSC_T);
                 } else {
-                    mDataManager.saveStringParameters(ParameterManager.TV_KEY_DTVKIT_SYSTEM, ATSC_C);
                     mDataManager.saveStringParameters(ParameterManager.TV_KEY_TV_SEARCH_TYPE, type);
+                    mParameterManager.setCurrentDvbSource(ParameterManager.SIGNAL_ATSC_C);
                 }
             }
             mAntennaType = type;
