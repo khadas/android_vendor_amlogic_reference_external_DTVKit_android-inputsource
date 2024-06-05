@@ -3003,7 +3003,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected final Context mContext;
 
         private List<TvTrackInfo> mTunedTracks = new ArrayList<>();
-        private RecordedProgram recordedProgram = null;
+        private Uri recordProgramUri = null;
         private long originalStartPosition = TvInputManager.TIME_SHIFT_INVALID_TIME;
         private long startPosition = TvInputManager.TIME_SHIFT_INVALID_TIME;
         private long currentPosition = TvInputManager.TIME_SHIFT_INVALID_TIME;
@@ -4449,11 +4449,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     comments = "playing back record program.";
                     if (length == 0 && e_t_l[3] == -1) {
-                        currentPosition = recordedProgram.getRecordingDurationMillis();
+                        currentPosition = getRecordedProgram(recordProgramUri).getRecordingDurationMillis();
                         comments = "playback has stopped.";
                     }
                 } else if (playerState == PlayerState.STOPPED) {
-                    currentPosition = recordedProgram.getRecordingDurationMillis();
+                    currentPosition = getRecordedProgram(recordProgramUri).getRecordingDurationMillis();
                     comments = "playback has stopped.";
                 }
             } else if (timeshiftRecorderState == RecorderState.RECORDING) {
@@ -4892,9 +4892,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 notifyTimeShiftStatusChanged(TvInputManager.TIME_SHIFT_STATUS_UNAVAILABLE);
                             }
                             playerState = PlayerState.STOPPED;
-                            if (recordedProgram != null) {
+                            if (recordProgramUri != null) {
                                 /*trigger the playback exit*/
-                                currentPosition = recordedProgram.getRecordingDurationMillis();
+                                currentPosition = getRecordedProgram(recordProgramUri).getRecordingDurationMillis();
                             }
                             notifySessionEvent(ConstantManager.EVENT_PLAY_STOP, null);
                             break;
@@ -6143,8 +6143,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
             initDvrPlaybackTuner();
             mSessionState = SessionState.TUNED;
-            recordedProgram = getRecordedProgram(uri);
+            RecordedProgram recordedProgram = getRecordedProgram(uri);
             if (recordedProgram != null) {
+                recordProgramUri = uri;
                 onFinish(false, true);
                 DtvkitGlueClient.getInstance().registerSignalHandler(mHandler);
                 mAudioADAutoStart = mDataManager.getIntParameters(DataManager.TV_KEY_AD_SWITCH) == 1;
