@@ -43,6 +43,8 @@ public class DtvkitGlueClient {
    // private SystemControlHandler mSysControlHandler;
     private SubtitleListener mListener;
     private PidFilterListener mPidListener;
+    private SectionFilterListener mSectionListener;
+    private PesFilterListener mPesListener;
     private native void nativeConnectDtvkit(DtvkitGlueClient client, ByteBuffer buffer);
     private native void nativeDisconnectDtvkit();
     private native void nativeSetMultiSurface(int index, Surface surface);
@@ -59,6 +61,8 @@ public class DtvkitGlueClient {
     private native void native_nativeSubtitleSeekReset();
     private native void native_setRegionId(int regionId);
     private native void native_enablePidListener(boolean enable);
+    private native int native_createPesFilter(int pid);
+    private native boolean native_destroyPesFilter(int pid);
 
     static {
         try {
@@ -184,8 +188,6 @@ public class DtvkitGlueClient {
         nativeDisconnectDtvkit();
         native_detachSubtitleCtl();
    }
-
-
 /*
     final class ServiceNotification extends IServiceNotification.Stub {
         @Override
@@ -275,6 +277,14 @@ public class DtvkitGlueClient {
 
     public interface PidFilterListener {
         void onPidFilterData(ByteBuffer data);
+    }
+
+    public interface SectionFilterListener {
+        void onSectionFilterData(int handle, byte[] data);
+    }
+
+    public interface PesFilterListener {
+        void onPesFilterData(byte[] data, int pid);
     }
 
     protected DtvkitGlueClient() {
@@ -425,6 +435,44 @@ public class DtvkitGlueClient {
 
     public void enablePidListener(boolean enable) {
         native_enablePidListener(enable);
+    }
+
+    public void notifySectionFilterData(int handle, int dataLength, byte[]data) {
+        //Log.d(TAG, "notifySectionFilterData handle =" + handle + " dataLength = " + dataLength);
+        if (null != mSectionListener) {
+            mSectionListener.onSectionFilterData(handle, data);
+        } else {
+            Log.d(TAG, "mSectionListener not register");
+        }
+    }
+
+    public void setSectionFilterListener(SectionFilterListener Listener) {
+        Log.d(TAG, "setSectionFilterListener Listener : " + Listener);
+        mSectionListener = Listener;
+    }
+
+    public void notifyPesFilterData(int pid, int dataLength, byte[]data) {
+        Log.d(TAG, "notifyPesFilterData pid =" + pid + " dataLength = " + dataLength);
+        if (null != mPesListener) {
+            mPesListener.onPesFilterData(data, pid);
+        } else {
+            Log.d(TAG, "mPesListener not register");
+        }
+    }
+
+    public void setPesFilterListener(PesFilterListener Listener) {
+        Log.d(TAG, "setSectionFilterListener Listener : " + Listener);
+        mPesListener = Listener;
+    }
+
+    public int createPESFilter(int pid) {
+        Log.d(TAG, "createPesFilter pid : " + pid);
+        return native_createPesFilter(pid);
+    }
+
+    public boolean destroyPESFilter(int pid) {
+        Log.d(TAG, "destroyPESFilter pid : " + pid);
+        return native_destroyPesFilter(pid);
     }
 
     private static boolean getFeatureSupportTunerFramework() {

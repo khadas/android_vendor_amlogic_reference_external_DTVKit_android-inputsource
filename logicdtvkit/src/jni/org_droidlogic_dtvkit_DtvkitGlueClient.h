@@ -35,10 +35,11 @@ using ::android::hardware::hidl_string;
 using android::Mutex;
 
 enum {
-    REQUEST        = 0,
-    DTVKIT_DRAW    = 1,
+    REQUEST         = 0,
+    DTVKIT_DRAW     = 1,
     SUB_SERVER_DRAW = 2,
-    HBBTV_DRAW     = 3,
+    HBBTV_DRAW      = 3,
+    DTVKIT_FILTER   = 4
 };
 
 typedef struct datablock_s {

@@ -1,6 +1,7 @@
 // ILanguageSetting.aidl
 package com.droidlogic.dtvkit;
 
+import android.os.Bundle;
 // Declare any non-default types here with import statements
 import com.droidlogic.dtvkit.IDtvKitCallbackListener;
 
@@ -84,4 +85,6 @@ interface IDtvkitSetting {
     String bookingAction(String action, String data);
 
     void clearHbbtvWebviewCache();
+
+    String gingaAction(String action, in Bundle data);
 }

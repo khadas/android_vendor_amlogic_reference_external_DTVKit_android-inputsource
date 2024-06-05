@@ -41,11 +41,15 @@ else
 endif
 LOCAL_STATIC_JAVA_LIBRARIES += droidlogic.dtvkit.atf.aidl
 
+
 ifeq (1, $(shell expr $(PLATFORM_VERSION) \>= 14))
     LOCAL_STATIC_JAVA_LIBRARIES += exoplayer-mediaprovider-core
 else
     LOCAL_STATIC_JAVA_AAR_LIBRARIES += exo-player
 endif
+
+LOCAL_STATIC_JAVA_LIBRARIES += dtvkit.ginga.module
+
 
 ifneq (0, $(shell expr $(PLATFORM_SDK_VERSION) \>= 29))
 LOCAL_STATIC_JAVA_LIBRARIES += android-support-constraint-layout
@@ -92,8 +96,11 @@ LOCAL_VENDOR_MODULE := true
 ifneq (,$(findstring cas,$(TARGET_PRODUCT)))
 LOCAL_FULL_LIBS_MANIFEST_FILES += \
     $(LOCAL_PATH)/AndroidManifest_cas_provider.xml
-
 LOCAL_STATIC_JAVA_LIBRARIES += CasProviderLib
+endif
+
+ifeq (1, $(strip $(shell expr $(PLATFORM_VERSION) \< 13)))
+LOCAL_JAVA_LIBRARIES += android_t_tv
 endif
 
 #LOCAL_PRIVATE_PLATFORM_APIS := true

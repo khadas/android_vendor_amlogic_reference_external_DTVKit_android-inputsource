@@ -144,6 +144,9 @@ public class ConstantManager {
     public static final String VALUE_CIPLUS_MMI_CLOSE = "ci_menu_mmi_close";
     //hbbtv
     public static final String ACTION_HBBTV_APPLICATION_RUNNING = "hbbtv_running";
+    //ginga
+    public static final String EVENT_GINGA_APP_LIST_CHANGED = "event_ginga_app_list_changed";
+    public static final String EVENT_GINGA_WEB_SERVICE_CHANGED = "event_ginga_web_service_changed";
     //search
     public static final String KEY_LCN_STATE = "dvb_lcn_state";
     //fvp

@@ -5,7 +5,8 @@ LOCAL_PATH := $(call my-dir)
 include $(CLEAR_VARS)
 
 LOCAL_SRC_FILES := \
-    org_droidlogic_dtvkit_DtvkitGlueClient.cpp
+    org_droidlogic_dtvkit_DtvkitGlueClient.cpp \
+    AmPesFilter.cpp
 
 LOCAL_C_INCLUDES += frameworks/base/core/jni/include \
     system/libhidl/transport/include/hidl \
