@@ -33,6 +33,9 @@ using ::android::RefBase;
 
 #define AV_SETTING_CLASS "android/media/tv/tuner/filter/AvSettings"
 
+#define PES_SETTING_CLASS "android/media/tv/tuner/filter/PesSettings"
+#define PES_EVENT_CLASS "android/media/tv/tuner/filter/PesEvent"
+
 enum FILTER_MAIN_TYPE {
     MAIN_TYPE_UNDEFINED = 0,
     MAIN_TYPE_TS = 1,
@@ -137,6 +140,12 @@ typedef struct {
 }Section_Event;
 
 typedef struct {
+    int streamId;
+    int dataLength;
+    int mpuSequenceNumber;
+}Pes_Event;
+
+typedef struct {
     bool is_passthrough;
     bool is_audio;
     bool is_use_secure_memory;
@@ -145,11 +154,17 @@ typedef struct {
 }AV_Setting;
 
 typedef struct {
+    bool is_raw;
+    int stream_id;
+}Pes_Setting;
+
+typedef struct {
     int type;
     int pid;
     union {
         Section_Setting section_setting;
         AV_Setting av_setting;
+        Pes_Setting pes_setting;
     }setting;
 }TS_Filter_Configuration;
 
@@ -189,5 +204,15 @@ jobject filter_utils_getAVTsFilterConfiguration(JNIEnv *env, TS_Filter_Configura
  */
 void filter_utils_init(JNIEnv *env);
 
+/**
+ * get PES TsFilterConfiguration jobject from TS_FILTER_CONFIGURATION structure
+ *
+ * @param tsFilterConfiguration java class TsFilterConfiguration map structure TS_FILTER_CONFIGURATION.
+ * @return TsFilterConfiguration jobject for av filter conifg or null.
+ */
+jobject filter_utils_getPesTsFilterConfiguration(JNIEnv *env, TS_Filter_Configuration tsFilterConfiguration);
+
+bool filter_utils_getPesEvent(JNIEnv *env, jobject pesEventObject, Pes_Event *pPesEvent);
+bool isPesEvent(JNIEnv *env, jobject pesEventObject);
 #endif/*_FILTER_UTILS_*/
 

@@ -26,7 +26,17 @@ struct section_event_fields {
     jfieldID dataLength;
 };
 
+struct pes_event_fields {
+    jfieldID streamId;
+    jfieldID dataLength;
+    jfieldID mpuSequenceNumber;
+};
+
 static section_event_fields gSectionEventFields;
+
+static pes_event_fields gPesEventFields;
+
+static jclass gPesEventClass;
 
 /*
 static jbyteArray getByteArrayData(JNIEnv *env, char *data) {
@@ -214,4 +224,86 @@ void filter_utils_init(JNIEnv *env) {
     } else {
         ALOGE("ERROR: Section Event find class error\n");
     }
+
+    jclass pesEventClass = env->FindClass(PES_EVENT_CLASS);
+
+    if (NULL != pesEventClass) {
+        gPesEventClass = (jclass) env->NewGlobalRef(pesEventClass);
+    }
+    env->DeleteLocalRef(pesEventClass);
+
+    if (NULL != gPesEventClass) {
+        gPesEventFields.streamId = env->GetFieldID(gPesEventClass, "mStreamId", "I");
+        gPesEventFields.dataLength = env->GetFieldID(gPesEventClass, "mDataLength", "I");
+        gPesEventFields.mpuSequenceNumber = env->GetFieldID(gPesEventClass, "mMpuSequenceNumber", "I");
+    } else {
+        ALOGE("ERROR: PES Event find class error\n");
+    }
+}
+
+jobject filter_utils_getPesTsFilterConfiguration(JNIEnv *env, TS_Filter_Configuration tsFilterConfiguration) {
+    ALOGE("Start:%s", __FUNCTION__);
+
+    if (NULL == env) {
+        ALOGD("%s : fail, env is null", __FUNCTION__);
+        return NULL;
+    }
+    //get AVSetting object
+    jclass pesSettingClass = env->FindClass(PES_SETTING_CLASS);
+    jmethodID pesSettingClassInit;
+    jobject pesSettingObject;
+
+    pesSettingClassInit = env->GetMethodID(pesSettingClass, "<init>", "(IIZ)V");
+    pesSettingObject = env->NewObject(pesSettingClass, pesSettingClassInit, tsFilterConfiguration.type,
+                                                  tsFilterConfiguration.setting.pes_setting.stream_id,
+                                                  tsFilterConfiguration.setting.pes_setting.is_raw);
+    if (NULL == pesSettingObject) {
+        ALOGD("%s : pes setting allocate error", __FUNCTION__);
+        return NULL;
+    }
+
+    //get av ts filter configuration object
+    jclass tsFilterConfigurationClass = env->FindClass(TS_FILTER_CONFIGURATION_CLASS);
+    jmethodID tsFilterConfigurationInit = env->GetMethodID(tsFilterConfigurationClass, "<init>", "(Landroid/media/tv/tuner/filter/Settings;I)V");
+    jobject tsFilterConfigurationObject = env->NewObject(tsFilterConfigurationClass, tsFilterConfigurationInit, pesSettingObject, tsFilterConfiguration.pid);
+
+    ALOGE("End:%s, %p", __FUNCTION__, tsFilterConfigurationObject);
+    return tsFilterConfigurationObject;
+}
+
+bool filter_utils_getPesEvent(JNIEnv *env, jobject pesEventObject, Pes_Event *pPesEvent) {
+    //ALOGE("Start:%s", __FUNCTION__);
+
+    if ((NULL == env) || (NULL == pesEventObject) || (NULL == pPesEvent)) {
+        ALOGE("input parameter error");
+        return false;
+    }
+
+    if (false == isPesEvent(env, pesEventObject)) {
+        return false;
+    }
+    //2.get data length
+    //jfieldID fStreamId = env->GetFieldID(pesEventClass, "mStreamId", "I");
+    //jfieldID fDataLength = env->GetFieldID(pesEventClass, "mDataLength", "I");
+    //jfieldID fMpuSequenceNumber = env->GetFieldID(pesEventClass, "mMpuSequenceNumber", "I");
+
+    pPesEvent->streamId = env->GetIntField(pesEventObject, gPesEventFields.streamId);
+    pPesEvent->dataLength = env->GetIntField(pesEventObject, gPesEventFields.dataLength);
+    pPesEvent->mpuSequenceNumber = env->GetIntField(pesEventObject, gPesEventFields.mpuSequenceNumber);
+
+    //ALOGE("End:%s", __FUNCTION__);
+    return true;
+}
+
+bool isPesEvent(JNIEnv *env, jobject pesEventObject) {
+    if ((NULL == env) || (NULL == pesEventObject) || (NULL == gPesEventClass)) {
+        ALOGE("input parameter error");
+        return false;
+    }
+
+    if (JNI_TRUE != env->IsInstanceOf(pesEventObject, gPesEventClass)) {
+        ALOGD("%s : is not PesEvent, doesn't handle", __FUNCTION__);
+        return false;
+    }
+    return true;
 }
