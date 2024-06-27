@@ -981,6 +981,16 @@ public class ScanDishSetupFragment extends com.droidlogic.dtvkit.inputsource.sea
                                     String selectedLnb = mParameterManager.getDvbsParaManager().getCurrentLnbId();
                                     mParameterManager.getDvbsParaManager().getLnbWrap().removeLnb(focusedLnb);
                                     mListViewItem.cleanChoosed();
+                                    String inputId = getActivity().getIntent().getStringExtra(TvInputInfo.EXTRA_INPUT_ID);
+                                    if (inputId != null) {
+                                        Log.d(TAG, "removeLnb sync inputId = " + inputId);
+                                        Intent intent = new Intent(getActivity(), DtvkitEpgSync.class);
+                                        intent.putExtra("inputId", inputId);
+                                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, TAG);
+                                        getActivity().startService(intent);
+                                    } else {
+                                        Log.d(TAG, "delete " + data.getString("listType") + " empty inputId");
+                                    }
                                     LinkedList<ItemDetail> lnbs = mParameterManager.getDvbsParaManager().getLnbIdList();
                                     if (lnbs != null && lnbs.size() > 0) {
                                         if (selectedLnb != null && selectedLnb.equals(focusedLnb)) {
