@@ -2219,6 +2219,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return;
             }
 
+            long recordingDataSize = 0;
+            try {
+                JSONObject recordingDataBytes = recordingGetDataSize(recordingUri);
+                recordingDataSize = recordingDataBytes.getInt("size");
+            } catch (Exception e) {
+                Log.e(TAG, "recordingDataBytes" + e.getMessage());
+            }
             long recordingDurationMillis = endRecordSystemTimeMillis - startRecordSystemTimeMillis;
             long floorMs = recordingDurationMillis % 1000;
             Log.d(TAG, "updateRecordingToDb recordingDurationMillis:" + recordingDurationMillis);
@@ -2244,6 +2251,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     if (recordingDurationMillis > 0) {
                         values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS, recordingDurationMillis);
+                    }
+                    if (recordingDataSize > 0) {
+                        values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES, recordingDataSize);
                     }
                     mContext.getContentResolver().update(mRecordedProgramUri,
                             values, null, null);
@@ -9161,6 +9171,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.e(TAG, e.getMessage());
             return false;
         }
+    }
+
+    private JSONObject recordingGetDataSize(String recordingUri) {
+        JSONObject response = null;
+        try {
+            JSONArray args = new JSONArray();
+            args.put(recordingUri);
+            response = DtvkitGlueClient.getInstance().request("Recording.getRecordingDataSize", args).getJSONObject("data");
+        } catch (Exception e) {
+            Log.e(TAG, e.getMessage());
+        }
+        return response;
     }
 
     private final ContentObserver mDroidLogicDbContentObserver = new ContentObserver(null) {
