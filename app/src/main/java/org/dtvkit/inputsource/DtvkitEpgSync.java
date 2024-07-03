@@ -925,7 +925,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             String ratingSystemDefinition = "ISDB";
             int parentalRatingContentIndex = parentalRating / 16;
             int parentalRatingAge = parentalRating % 16;
-            String[] ISDB_RatingContent = {"Drugs", "Violence", "Violence and Drugs", "Sex", "Sex and Drugs", "Violence and Sex", "Violence, Sex and Drugs"};
+            String[] ISDB_RatingContent = {"Drugs", "Violence", "Violence & Drugs", "Sex", "Sex & Drugs", "Violence & Sex", "Violence & Sex & Drugs"};
             String[] ISDB_RatingAge = {"ISDB_L", "ISDB_10", "ISDB_12", "ISDB_14", "ISDB_16", "ISDB_18"};
             TvContentRating rating;
             if (parentalRatingContentIndex > 0) {
