@@ -44,6 +44,7 @@ import android.os.Message;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.UserManager;
 import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
@@ -3245,7 +3246,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mView.setOverlayTarget();
             mView.setOverlaySubtitleListener();
-            initHbbtvResource();
+            if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
+                initHbbtvResource();
+            } else {
+                mMainHandle.sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
+                        MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
+            }
             return mView;
         }
 
@@ -5579,6 +5585,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_CAS_OSM_PREPARE_WINDOW = 30;
         protected static final int MSG_CAS_OSM_WINDOW_SHOW = 31;
         protected static final int MSG_CAS_OSM_WINDOW_CLEAR = 32;
+        protected static final int MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE = 33;
+        protected static final int MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY = 500;
 
         private void initWorkThread() {
             Log.d(TAG, "initWorkThread");
@@ -6118,6 +6126,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             session.mView.clearCasView();
                         }
                         break;
+                    case MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE:
+                        if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
+                            initHbbtvResource();
+                        } else {
+                            mMainHandle.sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
+                                    MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
+                        }
                     default:
                         Log.d(session.TAG, "MainHandler default");
                         break;
