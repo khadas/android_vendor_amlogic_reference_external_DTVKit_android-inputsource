@@ -76,7 +76,8 @@ public class AtvCcTool {
     }
 
     public boolean supportAtv() {
-        return "isdb_server".equals(getDtvSystem());
+        String dtvSystem = getDtvSystem();
+        return "isdb_server".equals(dtvSystem) || "atsc_server".equals(dtvSystem);
     }
 
     public void selectCCTrack(@NonNull Context context, final String trackId) {
