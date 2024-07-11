@@ -109,6 +109,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
@@ -1130,6 +1131,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void createHbbTvManager() {
         if (mHbbTvManager != null) {
+            return;
+        }
+        int dvbSource = getCurrentDvbSource();
+        if (ParameterManager.SIGNAL_ISDBT == dvbSource
+            || ParameterManager.SIGNAL_ATSC_T == dvbSource
+            || ParameterManager.SIGNAL_ATSC_C == dvbSource) {
+            Log.d(TAG, "createHbbTvManager not dvb source");
             return;
         }
         if (FeatureUtil.getFeatureSupportHbbTV()) {
@@ -4854,18 +4862,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             break;
                         case "blocked":
-                            String Rating = "";
+                            String Rating = "DVB_4";
                             int ratingAge = 4;
                             if (!type.equals("ATV")) {
-                                try {
-                                    ratingAge = data.getInt("rating");
-                                    Rating = String.format("DVB_%d", ratingAge);
-                                } catch (JSONException ignore) {
-                                    Log.e(TAG, ignore.getMessage());
-                                }
+                                ratingAge = data.optInt("rating", 4);
+                                Rating = String.format(Locale.UK, "DVB_%d", ratingAge);
                             } else {
                                 Log.d(TAG, "ATV channel blocked");
-                                Rating = "DVB_4";
                             }
                             playerState = PlayerState.BLOCKED;
                             if (mMainHandle != null) {
