@@ -19,6 +19,7 @@ import java.util.Locale;
 public class AtvCcTool {
     private static AtvCcTool mInstance;
     private int mCcIndex = -1;
+    private String mDtvSystem = null;
 
     private final static int SIG_FMT_NULL = 0;
     private final static int SIG_FMT_N_M = 0x601;
@@ -139,18 +140,20 @@ public class AtvCcTool {
         new Thread(() -> DataProviderManager.putIntValue(context, ATV_CC_TRACK_INDEX, channel)).start();
     }
 
-    private String getDtvSystem() {
-        String ret = null;
-        try {
-            JSONObject o =
-                    DtvkitGlueClient.getInstance().request("Dvb.getDtvSystem",
-                            new JSONArray());
-            JSONObject data = o.optJSONObject("data");
-            if (data != null) {
-                ret = data.optString("system_starting_mode");
+    public String getDtvSystem() {
+        if (mDtvSystem == null) {
+            try {
+                JSONObject o =
+                        DtvkitGlueClient.getInstance().request("Dvb.getDtvSystem",
+                                new JSONArray());
+                JSONObject data = o.optJSONObject("data");
+                if (data != null) {
+                    mDtvSystem = data.optString("system_starting_mode");
+                }
+            } catch (Exception ignore) {
             }
-        } catch (Exception ignore) {}
-        return ret;
+        }
+        return mDtvSystem;
     }
 
     private String createTrackId(int idx) {

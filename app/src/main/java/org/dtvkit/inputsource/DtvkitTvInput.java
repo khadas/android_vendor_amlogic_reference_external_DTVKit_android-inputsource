@@ -45,6 +45,7 @@ import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserManager;
+import android.support.v17.leanback.system.Settings;
 import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
@@ -92,6 +93,7 @@ import org.dtvkit.inputsource.caption.AtvCcTool;
 import org.dtvkit.inputsource.caption.CustomerFont;
 
 import org.dtvkit.inputsource.cas.CasHelper;
+import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -308,14 +310,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void updateParentalControl() {
         boolean isParentControlEnabled = mTvInputManager.isParentalControlsEnabled();
-        int rating = getCurrentMinAgeByBlockedRatings();
-        Log.d(TAG, "updateParentalControl isParentControlEnabled = "
-            + isParentControlEnabled + ", Rating = " + rating);
+        Log.d(TAG, "updateParentalControl isParentControlEnabled = " + isParentControlEnabled);
         if (isParentControlEnabled != getParentalControlOn()) {
             setParentalControlOn(isParentControlEnabled);
         }
-        if (getParentalControlAge() != rating && isParentControlEnabled) {
-            setParentalControlAge(rating);
+        if ("atsc_server".equals(AtvCcTool.getInstance().getDtvSystem())) {
+            List<TvContentRating> ratingList = mTvInputManager.getBlockedRatings();
+            ContentRatingAtscManager.updateUserRatingsToDtv(ratingList);
+        } else {
+            int rating = getCurrentMinAgeByBlockedRatings();
+            Log.d(TAG, "Current dvb main rating = " + rating);
+            if (getParentalControlAge() != rating && isParentControlEnabled) {
+                setParentalControlAge(rating);
+            }
         }
     }
 
@@ -4884,14 +4891,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             break;
                         case "blocked":
-                            String Rating = "DVB_4";
-                            int ratingAge = 4;
-                            if (!type.equals("ATV")) {
-                                ratingAge = data.optInt("rating", 4);
-                                Rating = String.format(Locale.UK, "DVB_%d", ratingAge);
-                            } else {
-                                Log.d(TAG, "ATV channel blocked");
-                            }
+                            boolean isAtv = type.equals("ATV");
+                            boolean isAtsc = "atsc_server".equals(AtvCcTool.getInstance().getDtvSystem());
                             playerState = PlayerState.BLOCKED;
                             if (mMainHandle != null) {
                                 mMainHandle.removeMessages(MSG_EVENT_SHOW_HIDE_OVERLAY);
@@ -4902,27 +4903,46 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             if (!mIsPip) {
                                 playerSetSubtitlesOn(false);
                             }
-                            if (Channel.isATV(mTunedChannel)) {
-                                setBlockMute(true);
-                            } else if (type.equals("dvbrecording")) {
-                                Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 1, 0);
-                                mHandlerThreadHandle.sendMessage(msg);
+                            if (type.equals("dvbrecording")) {
+                                if (mMainHandle != null) {
+                                    Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 1, 0);
+                                    mHandlerThreadHandle.sendMessage(msg);
+                                }
                             }
                             ContentRatingSystem system = mContentRatingsManager
                                 .getContentRatingSystem("com.android.tv" + "/" + mCurrentRatingSystem);
-                            if (type.equals("ATV")) {
+                            if (isAtv) {
+                                Log.d(TAG, "ATV channel blocked");
+                                setBlockMute(true);
                                 notifyContentBlocked(TvContentRating.createRating(
-                                    "com.android.tv", "ATV", Rating));
-                            } else if (system != null) {
-                                String ratedName = system.getRatedNameByAge(ratingAge);
-                                if (TextUtils.isDigitsOnly(ratedName)) {
-                                    ratedName = Rating;
+                                        "com.android.tv", "ATV", "DVB_4"));
+                            } else if (isAtsc) {
+                                int rating = data.optInt("value", 0);
+                                int region = data.optInt("region", 0);
+                                String rating_system =
+                                        data.optString("rating_system", "US_TV");
+                                TvContentRating locked_rating =
+                                        ContentRatingAtscManager.createRating(region, rating_system, rating);
+                                if (locked_rating != null) {
+                                    notifyContentBlocked(locked_rating);
+                                } else {
+                                    notifyContentBlocked(
+                                        TvContentRating.unflattenFromString("com.android.tv/US_TV/TV_NR"));
                                 }
-                                notifyContentBlocked(TvContentRating.createRating(
-                                    "com.android.tv", mCurrentRatingSystem, ratedName));
                             } else {
-                                notifyContentBlocked(TvContentRating.createRating(
-                                    "com.android.tv", "DVB", Rating));
+                                int ratingAge = data.optInt("rating", 4);
+                                String Rating = String.format(Locale.UK, "DVB_%d", ratingAge);
+                                if (system != null) {
+                                    String ratedName = system.getRatedNameByAge(ratingAge);
+                                    if (TextUtils.isDigitsOnly(ratedName)) {
+                                        ratedName = Rating;
+                                    }
+                                    notifyContentBlocked(TvContentRating.createRating(
+                                            "com.android.tv", mCurrentRatingSystem, ratedName));
+                                } else {
+                                    notifyContentBlocked(TvContentRating.createRating(
+                                            "com.android.tv", "DVB", Rating));
+                                }
                             }
                             break;
                         case "badsignal":

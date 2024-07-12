@@ -503,7 +503,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 boolean hidden = service.getBoolean("hidden");
                 String signal = service.getString("sig_name");
                 int lcn = service.getInt("cn");
-                String displayNumber = (lcn >> 10) + "-" + (lcn & 0x7ff);
+                String displayNumber = (lcn >> 10) + "-" + (lcn & 0x3ff);
                 InternalProviderData data = new InternalProviderData();
                 data.put("dvbUri", uri);
                 data.put("hidden", hidden);
