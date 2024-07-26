@@ -40,6 +40,15 @@ else
     LOCAL_SHARED_LIBRARIES += \
     vendor.amlogic.hardware.dtvkitserver@1.0 \
     libdtvkithidlclient
+ifeq ($(shell test $(PLATFORM_SDK_VERSION) -ge 35 && echo OK),OK)
+    $(warning "Build on Android V+, DTVKIT AIDL ENABLE")
+    LOCAL_CFLAGS += -DDTVKIT_AIDL
+
+    LOCAL_SHARED_LIBRARIES += vendor.amlogic.hardware.dtvkitserver-V1-ndk
+    LOCAL_STATIC_LIBRARIES := libfmq android.hardware.common.fmq-V1-ndk
+    LOCAL_C_INCLUDES += $(LOCAL_PATH)/../../../app/src/main/client/aidl
+
+endif
 endif
 
 ifeq ($(PRODUCT_DTVKIT_SUPPORT_ISDBT),true)

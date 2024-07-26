@@ -148,7 +148,7 @@ static void postSubtitleData(int width, int height, int dst_x, int dst_y, int ds
     }
 }
 
-static void postPidFilterData(int length, uint8_t* data)
+static void postPidFilterData(int length, int8_t* data)
 {
     //ALOGD("postPidFilterData length = %d", length);
     bool attached = false;
@@ -208,7 +208,11 @@ static void postDvbParam(const std::string& resource, const std::string json, in
 }
 pthread_once_t once = PTHREAD_ONCE_INIT;
 pthread_t pid_thread;
+#ifndef DTVKIT_AIDL
 static uint8_t data[FMQ_QUEUE_SIZE] = {0};
+#else
+static int8_t data[FMQ_QUEUE_SIZE] = {0};
+#endif
 DTVKitClientJni *DTVKitClientJni::mInstance = NULL;
 
 DTVKitClientJni *DTVKitClientJni::GetInstance() {
@@ -245,11 +249,21 @@ void*  DTVKitClientJni::pid_run(void *arg)
     }
 
     DTVKitServerClientJni* client = static_cast<DTVKitServerClientJni *>(mInstance);
+#ifndef DTVKIT_AIDL
     MessageQueueSync* fmq = client->getQueue();
     if (NULL == fmq) {
         ALOGE("get fmq null");
         return NULL;
     }
+#else
+    MessageQueueSync aidlMQ;
+    client->getQueue(&aidlMQ);
+    //if (NULL == aidlMQ) {
+    //    ALOGE("get fmq null");
+    //    return NULL;
+    //}
+    AidlMQ *fmq = new (std::nothrow) AidlMQ(aidlMQ, false/*resetPointer*/);
+#endif
 
     std::atomic<uint32_t>* fwAddr = fmq->getEventFlagWord();
     if (NULL == fwAddr) {
@@ -282,22 +296,43 @@ void*  DTVKitClientJni::pid_run(void *arg)
             size_t availToRead = fmq->availableToRead();
             //ALOGD("availToRead %d\n", availToRead);
             if (availToRead > 0) {
+               #ifndef DTVKIT_AIDL
                 bool result = fmq->readBlocking(&data[0],
                                  FMQ_QUEUE_SIZE,
                                  static_cast<uint32_t>(kFmqNotFull),
                                  static_cast<uint32_t>(kFmqNotEmpty),
                                  5000000000 /* timeOutNanos */,
                                  efGroup);
+               #else
+                bool result = fmq->readBlocking(data,
+                                 FMQ_QUEUE_SIZE,
+                                 static_cast<uint32_t>(kFmqNotFull),
+                                 static_cast<uint32_t>(kFmqNotEmpty),
+                                 5000000000 /* timeOutNanos */,
+                                 efGroup);
+               #endif
                 if (!result) {
                     ALOGE("fmq read failed!");
                     continue;
                 }
-
+                #ifdef DTVKIT_AIDL
                 postPidFilterData(FMQ_QUEUE_SIZE, data);
+                #else
+                int8_t intdata[FMQ_QUEUE_SIZE] = {0};
+                memcpy(intdata, data, FMQ_QUEUE_SIZE * sizeof(uint8_t));
+                postPidFilterData(FMQ_QUEUE_SIZE, intdata);
+                #endif
            } else {
                 usleep(100*1000);//100ms
            }
     }
+
+#ifdef DTVKIT_AIDL
+    if (fmq != nullptr) {
+        delete fmq;
+        fmq = nullptr;
+    }
+#endif
 }
 #endif
 
@@ -345,8 +380,13 @@ void DTVKitTunerClientJni::signalCallback(const std::string &signal, const std::
 
 #else
 DTVKitServerClientJni::DTVKitServerClientJni()  {
+#ifdef DTVKIT_AIDL
+    mDkSession = DTVKitAidlClient::connect(DTVKitAidlClient::CONNECT_TYPE_HAL);
+    mDkSession->setListener(std::shared_ptr<DTVKitServerClientJni>(this));
+#else
     mDkSession = DTVKitHidlClient::connect(DTVKitHidlClient::CONNECT_TYPE_HAL);
     mDkSession->setListener(this);
+#endif
 }
 
 DTVKitServerClientJni::~DTVKitServerClientJni()  {
@@ -367,11 +407,18 @@ void DTVKitServerClientJni::setSubtitleFlag(int flag) {
     //mDkSession->setSubtitleFlag(flag);
 }
 
+#ifndef DTVKIT_AIDL
 MessageQueueSync* DTVKitServerClientJni::getQueue() {
     ALOGD("Enter getQueue");
-    return mDkSession->getQueue();
+    return mDkSession->getQueue();;
 }
-
+#else
+void DTVKitServerClientJni::getQueue(MessageQueueSync*   fmq) {
+    ALOGD("Enter getQueue");
+    mDkSession->getQueue(fmq);
+    //return fmq;
+}
+#endif
 void DTVKitServerClientJni::notify(const parcel_t &parcel) {
     AutoMutex _l(mLock);
 
@@ -388,7 +435,7 @@ void DTVKitServerClientJni::notify(const parcel_t &parcel) {
         datablock.dst_y      = parcel.bodyInt[3];
         datablock.dst_width  = parcel.bodyInt[4];
         datablock.dst_height = parcel.bodyInt[5];
-
+        #ifndef DTVKIT_AIDL
         if (datablock.width != 0 && datablock.height != 0) {
             sp<IMemory> memory = mapMemory(parcel.mem);
             if (memory == nullptr) {
@@ -406,6 +453,7 @@ void DTVKitServerClientJni::notify(const parcel_t &parcel) {
             postSubtitleData(datablock.width, datablock.height, datablock.dst_x, datablock.dst_y,
             datablock.dst_width, datablock.dst_height, NULL);
         }
+        #endif
     }
 
     if (parcel.msgType == REQUEST) {

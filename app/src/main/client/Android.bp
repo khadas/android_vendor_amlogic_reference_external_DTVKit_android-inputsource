@@ -38,35 +38,50 @@ license {
     ],
 }
 
+bootstrap_go_package {
+    name: "soong-dtvkitclient",
+    pkgPath: "android/soong/dtvkitclient",
+    deps: [
+    "blueprint",
+    "blueprint-pathtools",
+    "soong",
+    "soong-android",
+    "soong-cc",
+    "soong-genrule",
+    ],
+    srcs: [
+        "dtvkitclient.go",
+    ],
+    pluginFor: ["soong_build"],
+}
+
+dtvkitclient_go_defaults {
+    name: "dtvkitclient_go_defaults",
+}
+
 cc_library_shared {
     name: "libdtvkithidlclient",
-
-    srcs: ["DTVKitHidlClient.cpp"],
+    defaults: ["dtvkitclient_go_defaults"],
 
     shared_libs: [
-        "vendor.amlogic.hardware.dtvkitserver@1.0",
-        "android.hidl.memory@1.0",
         "libbase",
-        "libhidlbase",
-
-        "libhidlmemory",
         "liblog",
         "libcutils",
         "libutils",
     ],
 
-    static_libs: ["libfmq"],
+    static_libs: [
+        "libfmq",
+    ],
 
     include_dirs: [
-        "system/libhidl/transport/include/hidl",
-        "system/libhidl/libhidlmemory/include",
         "system/libfmq/include",
         "external/libcxx/include",
     ],
 
     export_include_dirs: ["."],
 
-    cppflags: ["-std=c++14"],
+    cppflags: ["-std=c++17"],
 
     vendor: true,
 

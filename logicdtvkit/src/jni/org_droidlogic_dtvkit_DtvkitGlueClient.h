@@ -22,7 +22,11 @@
 #include "glue_client.h"
 #include <utils/RefBase.h>
 #else
+#ifdef DTVKIT_AIDL
+#include "DTVKitAidlClient.h"
+#else
 #include "DTVKitHidlClient.h"
+#endif
 #endif
 
 using namespace android;
@@ -52,6 +56,10 @@ typedef struct dvb_param_s {
     std::string json;
     int id;
 }dvb_param_t;
+
+#ifdef DTVKIT_AIDL
+using AidlMQ = AidlMessageQueue<int8_t, SynchronizedReadWrite>;
+#endif
 
 class DTVKitClientJni : virtual public RefBase{
 public:
@@ -96,13 +104,20 @@ public:
     virtual std::string request(const std::string& resource, const std::string& json);
     virtual void setAfd(int player, int afd);
     virtual void setSubtitleFlag(int flag);
+    #ifndef DTVKIT_AIDL
     virtual MessageQueueSync* getQueue();
-
+    #else
+    virtual void getQueue(MessageQueueSync*);
+    #endif
     virtual void notify(const parcel_t &parcel);
     virtual void notifyServerState(int diedOrReconnected);
 private:
     mutable Mutex mLock;
+#ifdef DTVKIT_AIDL
+    sp<DTVKitAidlClient> mDkSession;
+#else
     sp<DTVKitHidlClient> mDkSession;
+#endif
 };
 #endif
 
