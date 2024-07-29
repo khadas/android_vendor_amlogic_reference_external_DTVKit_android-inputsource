@@ -1,7 +1,7 @@
 r-amlogic-vewd-client
-commit  6d44ee3035a01dbcb34c095f5506a61a4d18cef2
-Date:   Mon Jul 01 14:42:06 2024 +0800
+commit  fdcbb007ef5084a2a995db5e31c7ee205fe7ed43
+Date:   Mon Jul 29 11:31:04 2024 +0800
 
 hbbtv-orb
-commit  af6b295c3b65de6135783a3dd1dcd8adfc10fa63
-Date    Mon Jul 01 09:50:21 2024 +0800
+commit  89e62dde090296f7e323385b9b0437bb429fc5a6
+Date    Mon Jul 29 13:57:40 2024 +0800
