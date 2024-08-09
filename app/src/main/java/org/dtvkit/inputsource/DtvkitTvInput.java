@@ -1163,7 +1163,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             initDtvkitTvInput();
             session = new DtvkitMainTvSession(this, sessionId);
         }
-        setCIPlusServiceReady();
         addTunerSession(session);
         createHbbTvManager();
         return session;
@@ -1181,7 +1180,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         } else {
             session = new DtvkitMainTvSession(this);
         }
-        setCIPlusServiceReady();
         addTunerSession(session);
         createHbbTvManager();
         return session;
@@ -2938,6 +2936,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return false;
             }
             DtvkitGlueClient.getInstance().registerSignalHandler(mHandler);
+            setCIPlusServiceReady();
             if (mHbbTvManager != null) {
                 mHbbTvManager.setTuneChannelUri(channelUri);
             }
@@ -9883,9 +9882,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
        return getSubtitleFlag() >= SUBTITLE_CTL_HK_DVB_SUB;
     }
 
-    private void setCIPlusServiceReady(){
-        PropSettingManager.setProp("vendor.tv.dtv.ciservice.ready","true");
-        Log.d(TAG, "CIPlusService initialize: set vendor.tv.dtv.ciservice.ready=true");
+    private void setCIPlusServiceReady() {
+        if (!"true".equals(PropSettingManager.getProp("vendor.tv.dtv.ciservice.ready"))) {
+            PropSettingManager.setProp("vendor.tv.dtv.ciservice.ready", "true");
+            Log.d(TAG, "CIPlusService initialize: set vendor.tv.dtv.ciservice.ready = true");
+        }
     }
 
     private void updateTKGSAlarmTime() {
