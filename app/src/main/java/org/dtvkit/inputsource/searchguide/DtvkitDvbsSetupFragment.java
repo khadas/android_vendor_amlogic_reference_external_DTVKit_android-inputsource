@@ -766,7 +766,8 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
             || opType == DvbsParameterManager.OPERATOR_CANALPLUS
             || opType == DvbsParameterManager.OPERATOR_TIVUSAT
             || opType == DvbsParameterManager.OPERATOR_CANALDIGITAL
-            || opType == DvbsParameterManager.OPERATOR_KABELIO) {
+            || opType == DvbsParameterManager.OPERATOR_KABELIO
+            || opType == DvbsParameterManager.OPERATOR_MBC) {
             args.put("quick"); // arg1
             args.put(opType);  // arg2
             args.put("fti");   // arg3

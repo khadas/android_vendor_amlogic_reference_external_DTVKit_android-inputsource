@@ -50,6 +50,7 @@ public class DvbsParameterManager {
     public static final int OPERATOR_FRANSAT = 0x0800;
     public static final int OPERATOR_CANALDIGITAL = 0x0901;
     public static final int OPERATOR_KABELIO = 0x0B00;
+    public static final int OPERATOR_MBC = 0x0C00;
     public static final int OPERATOR_DEFAULT = 0xFFFF;
 
     public static final int OPERATOR_AIRTEL_BOUQUETID = 0x6070;

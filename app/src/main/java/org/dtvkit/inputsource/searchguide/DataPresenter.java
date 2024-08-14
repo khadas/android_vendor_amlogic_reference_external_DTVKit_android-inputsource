@@ -106,6 +106,8 @@ public class DataPresenter {
             mOperateType = DvbsParameterManager.OPERATOR_CANALDIGITAL;
         } else if (operateType.contains("Kabelio")) {
             mOperateType = DvbsParameterManager.OPERATOR_KABELIO;
+        } else if (operateType.contains("MBC")) {
+            mOperateType = DvbsParameterManager.OPERATOR_MBC;
         } else {
             mOperateType = DvbsParameterManager.OPERATOR_DEFAULT;
         }
