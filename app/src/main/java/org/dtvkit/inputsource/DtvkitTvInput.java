@@ -2955,7 +2955,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else {
                 if (!isPipSession() && Channel.isATV(oldChannel) != Channel.isATV(newChannel)) {
                     if (Channel.isATV(newChannel)) {
-                        mMainHardware.setSurface(mSurface, Channel.isATV(newChannel) ? mMainStreamConfig[1] : mMainStreamConfig[0]);
+                        mMainHardware.setSurface(mSurface, mMainStreamConfig[1]);
+                    } else if (!FeatureUtil.getFeatureSupportTunerFramework()) {
+                        mMainHardware.setSurface(mSurface, mMainStreamConfig[0]);
                     }
                 }
                 if (Channel.isATV(newChannel)) {
