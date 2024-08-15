@@ -349,6 +349,12 @@ public class DtvkitSettingService extends Service {
         public String bookingAction(String action, String data) throws RemoteException {
             return actionBooking(action, data);
         }
+
+        @Override
+        public void clearHbbtvWebviewCache() {
+            mHbbTvUISetting.clearHbbTvWebviewCache();
+
+        }
     }
 
     private void updatingGuide() {

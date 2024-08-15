@@ -82,4 +82,6 @@ interface IDtvkitSetting {
     void setDVBChannelType(String channelType);
 
     String bookingAction(String action, String data);
+
+    void clearHbbtvWebviewCache();
 }
