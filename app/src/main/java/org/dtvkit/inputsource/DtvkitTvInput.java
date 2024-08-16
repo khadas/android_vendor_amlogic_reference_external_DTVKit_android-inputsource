@@ -4819,9 +4819,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (playerIsTeletextOn()) {
                         used = true;
                     }
-                } else {
-                    used = super.onKeyDown(keyCode, event);
-                }
+                } else if (isNavigateKeyCode(keyCode)) {
+                        if (mHbbTvManager != null && mHbbTvManager.isHbbTvApplicationRunning()) {
+                            Bundle bundle = new Bundle();
+                            bundle.putParcelable(ConstantManager.KEY_NAVIGATION, event);
+                            notifySessionEvent(ConstantManager.EVENT_NAVIGATION_KEY_TO_UI, bundle);
+                            used = true;
+                        }
+                    } else {
+                        used = super.onKeyDown(keyCode, event);
+               }
             }
             return used;
         }
@@ -4867,6 +4874,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         dealTeletextKeyCode(keyCode);
                         used = true;
                     }
+                } else if (isNavigateKeyCode(keyCode)) {
+                    if (mHbbTvManager != null && mHbbTvManager.isHbbTvApplicationRunning()) {
+                        Bundle bundle = new Bundle();
+                        bundle.putParcelable(ConstantManager.KEY_NAVIGATION, event);
+                        notifySessionEvent(ConstantManager.EVENT_NAVIGATION_KEY_TO_UI, bundle);
+                        used = true;
+                    }
                 } else {
                     used = super.onKeyUp(keyCode, event);
                 }
@@ -4874,6 +4888,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             return used;
         }
 
+        private boolean  isNavigateKeyCode(int keyCode) {
+            return  keyCode == KeyEvent.KEYCODE_DPAD_DOWN ||
+                    keyCode == KeyEvent.KEYCODE_DPAD_LEFT ||
+                    keyCode == KeyEvent.KEYCODE_DPAD_RIGHT ||
+                    keyCode ==  KeyEvent.KEYCODE_DPAD_CENTER ||
+                    keyCode == KeyEvent.KEYCODE_DPAD_UP;
+        }
         private boolean isTeletextNeedKeyCode(int keyCode) {
             return keyCode == KeyEvent.KEYCODE_BACK ||
                     keyCode == KeyEvent.KEYCODE_CAPTIONS ||

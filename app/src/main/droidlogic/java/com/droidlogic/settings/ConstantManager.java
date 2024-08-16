@@ -25,6 +25,7 @@ public class ConstantManager {
     public static final String KEY_INFO = "info";
     public static final String KEY_SIGNAL_STRENGTH = "signal_strength";
     public static final String KEY_SIGNAL_QUALITY = "signal_quality";
+    public static final String KEY_NAVIGATION = "navigation_key";
 
     public static final String EVENT_STREAM_PI_FORMAT = "event_pi_format";
     public static final String EVENT_RESOURCE_BUSY = "event_resource_busy";
@@ -40,6 +41,8 @@ public class ConstantManager {
     public static final String EVENT_NO_CHANNEL_FOUND = "event_no_channel_found";
     public static final String VALUE_PIP_ACTION_TUNE_NEXT = "tune_next";
     public static final String EVENT_TUNE_ATV_SNOW = "tune_atv_snow";
+    public static final String EVENT_NAVIGATION_KEY_TO_UI = "event_navigation_key_to_ui";
+
     // atv fine Tune
     public static final String ACTION_ATV_SET_VIDEO           = "action_atv_set_video";
     public static final String ACTION_ATV_SET_AUDIO           = "action_atv_set_audio";
