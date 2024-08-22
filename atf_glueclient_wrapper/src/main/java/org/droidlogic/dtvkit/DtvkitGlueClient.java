@@ -10,6 +10,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.IBinder;
 import android.os.RemoteException;
+import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -74,6 +75,11 @@ public class DtvkitGlueClient {
         public void onServiceConnected(ComponentName componentName, IBinder service) {
             mService = IATFGlueWrapper.Stub.asInterface(service);
             Log.d(TAG, "connect " + componentName);
+            try {
+                mService.setBroadCastReceiver(mIBroadCastReceiver);
+            } catch (RemoteException e) {
+                Log.e(TAG, e.toString());
+            }
         }
 
         @Override
@@ -133,6 +139,12 @@ public class DtvkitGlueClient {
                 }
                 mTarget.draw(src_width, src_height, dst_x, dst_y, dst_width, dst_height, c);
             }
+        }
+    };
+
+    private final IATFBroadCastReceiver.Stub mIBroadCastReceiver = new IATFBroadCastReceiver.Stub() {
+        public void onReceive(Intent intent) {
+            LocalBroadcastManager.getInstance(mContext).sendBroadcast(intent);
         }
     };
     /**
@@ -377,6 +389,17 @@ public class DtvkitGlueClient {
         }
         try {
             mService.destroySubtitleCtl();
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+    }
+
+    public void startSync(Intent intent) {
+        if (!checkAndWaitService()) {
+            return;
+        }
+        try {
+            mService.startSync(intent);
         } catch (RemoteException e) {
             Log.e(TAG, e.toString());
         }

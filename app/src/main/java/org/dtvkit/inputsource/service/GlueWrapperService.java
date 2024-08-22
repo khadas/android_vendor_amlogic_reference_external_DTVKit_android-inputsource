@@ -4,13 +4,20 @@ import static org.droidlogic.dtvkit.DtvkitGlueClient.INDEX_FOR_MAIN;
 import static org.droidlogic.dtvkit.DtvkitGlueClient.INDEX_FOR_PIP;
 
 import android.app.Service;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.IBinder;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
+import android.support.v4.content.LocalBroadcastManager;
 import android.util.Log;
 
+import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
+
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.droidlogic.dtvkit.IATFBroadCastReceiver;
 import org.droidlogic.dtvkit.IATFGlueOverlayTarget;
 import org.droidlogic.dtvkit.IATFGluePidFilterListener;
 import org.droidlogic.dtvkit.IATFGlueSignalHandler;
@@ -29,6 +36,7 @@ public class GlueWrapperService extends Service {
     private static final String TAG = "GlueWrapperService";
     private final RemoteCallbackList<IATFGlueSignalHandler> mMainListenerList = new RemoteCallbackList<>();
     private final RemoteCallbackList<IATFGlueSignalHandler> mPipListenerList = new RemoteCallbackList<>();
+    private IATFBroadCastReceiver mBroadCastReceiver;
     private final DtvkitGlueClient.SignalHandler mMainSignalHandler = (signal, data) -> {
         //Log.d(TAG,"signal:"+signal+",json:"+data.toString());
         int count = mMainListenerList.beginBroadcast();
@@ -161,12 +169,16 @@ public class GlueWrapperService extends Service {
         Log.i(TAG, "onBind");
         DtvkitGlueClient.getInstance().registerSignalHandler(mMainSignalHandler, INDEX_FOR_MAIN);
         DtvkitGlueClient.getInstance().registerSignalHandler(mPipSignalHandler, INDEX_FOR_PIP);
+        LocalBroadcastManager.getInstance(this).registerReceiver(mReceiver,
+                new IntentFilter(EpgSyncJobService.ACTION_SYNC_STATUS_CHANGED));
         return new GlueWrapperSetting();
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
         Log.i(TAG, "onUnbind");
+        mBroadCastReceiver = null;
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(mReceiver);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mMainSignalHandler);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mPipSignalHandler);
         DtvkitGlueClient.getInstance().removeSubtileListener(mListener);
@@ -174,6 +186,20 @@ public class GlueWrapperService extends Service {
         DtvkitGlueClient.getInstance().setPidFilterListener(null);
         return false;
     }
+
+    private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, final Intent intent) {
+            if (mBroadCastReceiver != null) {
+                try {
+                    Log.d(TAG, "postBroadcast " + intent);
+                    mBroadCastReceiver.onReceive(intent);
+                } catch (RemoteException e) {
+                    Log.e(TAG, "postBroadcast:" + e.getMessage());
+                }
+            }
+        }
+    };
 
     private class GlueWrapperSetting extends IATFGlueWrapper.Stub {
         @Override
@@ -261,6 +287,19 @@ public class GlueWrapperService extends Service {
         public void destroySubtitleCtl() {
             Log.d(TAG, "destroySubtitleCtl");
             DtvkitGlueClient.getInstance().destroySubtitleCtl();
+        }
+
+        @Override
+        public void setBroadCastReceiver(IATFBroadCastReceiver receiver) {
+            Log.d(TAG, "setBroadCastReceiver");
+            mBroadCastReceiver = receiver;
+        }
+
+        @Override
+        public void startSync(Intent intent) {
+            Log.d(TAG, "startSync");
+            intent.putExtra("inputId", EpgSyncJobService.DTVKIT_INPUTID);
+            startService(intent);
         }
     }
 }

@@ -1,5 +1,9 @@
 //IATFGlueWrapper.aidl
 package org.droidlogic.dtvkit;
+
+import android.content.Intent;
+
+import org.droidlogic.dtvkit.IATFBroadCastReceiver;
 import org.droidlogic.dtvkit.IATFGlueOverlayTarget;
 import org.droidlogic.dtvkit.IATFGluePidFilterListener;
 import org.droidlogic.dtvkit.IATFGlueSignalHandler;
@@ -7,6 +11,8 @@ import org.droidlogic.dtvkit.IATFGlueSubtitleListener;
 
 interface IATFGlueWrapper {
     String request(String resource, String args);
+    void setBroadCastReceiver(IATFBroadCastReceiver receiver);
+    void startSync(in Intent intent);
     void registerSignalHandler(int id, IATFGlueSignalHandler handler);
     void unregisterSignalHandler(int id, IATFGlueSignalHandler handler);
     void setPidFilterListener(IATFGluePidFilterListener listener);
