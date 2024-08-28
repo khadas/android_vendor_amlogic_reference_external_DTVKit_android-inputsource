@@ -2608,6 +2608,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (mTvInputInfo != null && mTvInputInfo.getTunerCount() < 2) {
                     doStopRecording();
                 }
+            } else if (signal.equals("pvr start failed")) {
+                //schedule and background record, if not create main session so need handle this message in record session
+                if (null == getMainTunerSession()) {
+                    Log.i(TAG, "not have main session, stop record by RecordClient");
+                    Bundle recordBundle = new Bundle();
+                    recordBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_DO_PVR_LIMITED);
+                    recordBundle.putString("do_pvr_limited", data.optString("do_pvr_limited", ""));
+                    recordBundle.putInt("do_pvr_limited", data.optInt("errcode", 0));
+                    notifySessionEvent(ConstantManager.ACTION_CI_PLUS_INFO, recordBundle);
+                    Log.d(TAG, "notifySessionEvent action = " + "ci_plus_info" + ", data = " + recordBundle);
+                }
             }
         };
 
