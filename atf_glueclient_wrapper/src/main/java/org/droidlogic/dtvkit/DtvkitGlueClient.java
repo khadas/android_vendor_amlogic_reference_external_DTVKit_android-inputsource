@@ -77,6 +77,12 @@ public class DtvkitGlueClient {
             Log.d(TAG, "connect " + componentName);
             try {
                 mService.setBroadCastReceiver(mIBroadCastReceiver);
+                if (!mMainHandlers.isEmpty()) {
+                    mService.registerSignalHandler(INDEX_FOR_MAIN, mIGlueListener);
+                }
+                if (!mPipHandlers.isEmpty()) {
+                    mService.registerSignalHandler(INDEX_FOR_PIP, mIGlueListener);
+                }
             } catch (RemoteException e) {
                 Log.e(TAG, e.toString());
             }
@@ -207,7 +213,6 @@ public class DtvkitGlueClient {
      * @param id      the id
      */
     public void registerSignalHandler(SignalHandler handler, int id) {
-        Log.d(TAG, "registerSignalHandler " + handler);
         CopyOnWriteArrayList<SignalHandler> signalHandlers;
         if (id == 0) {
             signalHandlers = mMainHandlers;
@@ -218,6 +223,7 @@ public class DtvkitGlueClient {
             return;
         }
         try {
+            Log.d(TAG, "registerSignalHandler " + handler + " (" + id + ":" + signalHandlers.size());
             if (signalHandlers.isEmpty()) {
                 mService.registerSignalHandler(id, mIGlueListener);
             }
@@ -234,7 +240,6 @@ public class DtvkitGlueClient {
      * @param handler the handler
      */
     public void unregisterSignalHandler(SignalHandler handler) {
-        Log.d(TAG, "unregisterSignalHandler " + handler);
         int id = -1;
         CopyOnWriteArrayList<SignalHandler> signalHandlers = null;
         if (mMainHandlers.contains(handler)) {
@@ -249,6 +254,7 @@ public class DtvkitGlueClient {
         }
         try {
             if (signalHandlers != null) {
+                Log.d(TAG, "unregisterSignalHandler " + handler + " (" + id + ":" + signalHandlers.size());
                 signalHandlers.remove(handler);
                 if (signalHandlers.isEmpty()) {
                     mService.unregisterSignalHandler(id, mIGlueListener);
