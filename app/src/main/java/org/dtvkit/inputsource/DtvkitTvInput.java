@@ -4899,6 +4899,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 Message msg = mMainHandle.obtainMessage(MSG_EVENT_SHOW_HIDE_OVERLAY);
                                 msg.arg1 = 0;
                                 mMainHandle.sendMessageDelayed(msg, 0);
+                                mMainHandle.removeMessages(MSG_SET_TELETEXT_MIX_NORMAL);
+                                mMainHandle.sendEmptyMessage(MSG_SET_TELETEXT_MIX_NORMAL);
                             }
                             if (!mIsPip) {
                                 playerSetSubtitlesOn(false);
