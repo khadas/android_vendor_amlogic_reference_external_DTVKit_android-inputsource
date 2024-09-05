@@ -19,6 +19,15 @@
 #include "include/filter_utils.h"
 #include "type_change_utils.h"
 
+struct section_event_fields {
+    jfieldID tableId;
+    jfieldID version;
+    jfieldID sectionNum;
+    jfieldID dataLength;
+};
+
+static section_event_fields gSectionEventFields;
+
 /*
 static jbyteArray getByteArrayData(JNIEnv *env, char *data) {
     ALOGE("Start:%s", __FUNCTION__);
@@ -103,7 +112,7 @@ bool filter_utils_getSectionEvent(JNIEnv *env, jobject sectionEventObject, Secti
         ALOGE("input parameter error");
         return false;
     }
-
+/*
     jclass sectionEventClass = env->FindClass(SECTION_EVENT_CLASS);
     if (JNI_TRUE != env->IsInstanceOf(sectionEventObject, sectionEventClass)) {
         ALOGD("%s : is not SectionEvent, doesn't handle", __FUNCTION__);
@@ -119,14 +128,15 @@ bool filter_utils_getSectionEvent(JNIEnv *env, jobject sectionEventObject, Secti
     } else {
         fDataLength = env->GetFieldID(sectionEventClass, "mDataLength", "I");
     }
-    pSectionEvent->tableId = env->GetIntField(sectionEventObject, fTableId);
-    pSectionEvent->version = env->GetIntField(sectionEventObject, fVersion);
-    pSectionEvent->sectionNum = env->GetIntField(sectionEventObject, fSectionNum);
+*/
+    //pSectionEvent->tableId = env->GetIntField(sectionEventObject, gSectionEventFields.tableId);
+    //pSectionEvent->version = env->GetIntField(sectionEventObject, gSectionEventFields.version);
+    //pSectionEvent->sectionNum = env->GetIntField(sectionEventObject, gSectionEventFields.sectionNum);
     //pSectionEvent->dataLength = env->GetIntField(sectionEventObject, fDataLength);
     if (ANDROID_SDK_R < Am_tuner_getAndroidVersion()) {
-        pSectionEvent->dataLength = (int)env->GetLongField(sectionEventObject, fDataLength);
+        pSectionEvent->dataLength = (int)env->GetLongField(sectionEventObject, gSectionEventFields.dataLength);
     } else {
-        pSectionEvent->dataLength = env->GetIntField(sectionEventObject, fDataLength);
+        pSectionEvent->dataLength = env->GetIntField(sectionEventObject, gSectionEventFields.dataLength);
     }
 
     //ALOGE("End:%s", __FUNCTION__);
@@ -188,4 +198,20 @@ jobject filter_utils_getTsFilterConfiguration(JNIEnv *env, int pid) {
 
     ALOGE("End:%s, %p, %d", __FUNCTION__, tsFilterConfigurationObject, pid);
     return tsFilterConfigurationObject;
+}
+
+void filter_utils_init(JNIEnv *env) {
+    jclass sectionEventClass = env->FindClass(SECTION_EVENT_CLASS);
+    if (NULL != sectionEventClass) {
+        gSectionEventFields.tableId = env->GetFieldID(sectionEventClass, "mTableId", "I");
+        gSectionEventFields.version = env->GetFieldID(sectionEventClass, "mVersion", "I");
+        gSectionEventFields.sectionNum = env->GetFieldID(sectionEventClass, "mSectionNum", "I");
+        if (ANDROID_SDK_R < Am_tuner_getAndroidVersion()) {
+            gSectionEventFields.dataLength = env->GetFieldID(sectionEventClass, "mDataLength", "J");
+        } else {
+            gSectionEventFields.dataLength = env->GetFieldID(sectionEventClass, "mDataLength", "I");
+        }
+    } else {
+        ALOGE("ERROR: Section Event find class error\n");
+    }
 }

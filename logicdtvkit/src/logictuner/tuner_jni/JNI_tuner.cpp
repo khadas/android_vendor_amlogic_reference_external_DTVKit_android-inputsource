@@ -22,6 +22,7 @@
 #include "JNI_tuner.h"
 //#include "JNIASPlayer.h"
 #include "type_change_utils.h"
+#include "filter_utils.h"
 
 using namespace android;
 using ::android::sp;
@@ -69,6 +70,7 @@ struct filter_fields {
     jmethodID flush;
     jmethodID read;
     jmethodID close;
+    jfieldID  filterCallbackContext;
 };
 
 struct lnb_fields {
@@ -1176,7 +1178,7 @@ jint Am_filter_read(jobject filter, char * buffer, long offset, long size) {
     env->DeleteLocalRef(readBuffer);
     ReleaseEnv(attached);
 
-    ALOGE("%s:, filter :%p, offset : %ld, size : %ld", __FUNCTION__, filter, offset, size);
+    //ALOGE("%s:, filter :%p, offset : %ld, size : %ld", __FUNCTION__, filter, offset, size);
     return readLength;
 }
 
@@ -1508,6 +1510,7 @@ static void dtvkit_tuner_native_init (JNIEnv *env) {
         GET_METHOD_ID(gFilterFields.flush, filterClazz, "flush", "()I");
         GET_METHOD_ID(gFilterFields.read, filterClazz, "read", "([BJJ)I");
         GET_METHOD_ID(gFilterFields.close, filterClazz, "close", "()V");
+        GET_FIELD_ID(gFilterFields.filterCallbackContext, filterClazz, "mFilterCallbackContext", "J");
     } else {
         ALOGE("ERROR: FilterAdapter find class error\n");
     }
@@ -1539,6 +1542,7 @@ static void dtvkit_tuner_native_init (JNIEnv *env) {
 //    JniASPlayer_registerJNI(env);
 //    ALOGD(":%s, test for JniASPlayer_registerJNI END", __FUNCTION__);
     dtvkit_tuner_android_version_setting();
+    filter_utils_init(env);
 }
 
 /*********TunerAdapter Native***************/
@@ -1628,21 +1632,21 @@ static void dtvkit_tuner_native_scan_callback(JNIEnv *env, jobject tuner, jint t
 }
 
 /*********FilterAdapter Native***************/
-static void dtvkit_filter_native_callback(JNIEnv *env, jobject filter, jobjectArray events, jint status) {
-    ALOGD("%s start: callback", __FUNCTION__);
+static void dtvkit_filter_native_callback(JNIEnv *env, jobject filter, jobjectArray events, jint status, jint filterId, jint eventSize) {
+    //ALOGD("%s start: callback", __FUNCTION__);
 
-    jclass filterClass;
-    FIND_CLASS(filterClass, FILTER_CLASS);
-    jfieldID callbackField = env->GetFieldID(filterClass, "mFilterCallbackContext", "J");
-    long callbackContext = (long)env->GetLongField(filter, callbackField);
+    //jclass filterClass;
+    //FIND_CLASS(filterClass, FILTER_CLASS);
+    //jfieldID callbackField = env->GetFieldID(filterClass, "mFilterCallbackContext", "J");
+    long callbackContext = (long)env->GetLongField(filter, gFilterFields.filterCallbackContext);
     if (0 != callbackContext) {
         Am_filter_callback filterCallback = (Am_filter_callback)callbackContext;
-        filterCallback(filter, events, status);
+        filterCallback(filter, events, status, filterId, eventSize);
     } else {
         ALOGD("not register callback");
     }
     nativeClearException(env);
-    ALOGD("end:%s", __FUNCTION__);
+    //ALOGD("end:%s", __FUNCTION__);
 }
 
 /*********LnbAdapter Native***************/
@@ -1678,7 +1682,7 @@ static JNINativeMethod gTunerMethods[] = {
 };
 
 static JNINativeMethod gFilterMethods[] = {
-    {"nativeFilterCallback", "([Landroid/media/tv/tuner/filter/FilterEvent;I)V",  (void *)dtvkit_filter_native_callback},
+    {"nativeFilterCallback", "([Landroid/media/tv/tuner/filter/FilterEvent;III)V",  (void *)dtvkit_filter_native_callback},
 };
 
 static JNINativeMethod gLnbMethods[] = {

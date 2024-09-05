@@ -290,11 +290,11 @@ void tuner_test_switchDVBSTune() {
     ALOGD("end:%s", __FUNCTION__);
 }
 
-void videoFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus) {
+void videoFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus, int filterId, int eventSize) {
     ALOGD("start:%s", __FUNCTION__);
 }
 
-void audioFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus) {
+void audioFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus, int filterId, int eventSize) {
     ALOGD("start:%s", __FUNCTION__);
 }
 
@@ -595,7 +595,7 @@ void tuner_test_scan() {
     ALOGD("end:%s", __FUNCTION__);
 }
 
-void patFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus) {
+void patFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus, int filterId, int eventSize) {
     ALOGD("start:%s", __FUNCTION__);
 
     bool attached = false;

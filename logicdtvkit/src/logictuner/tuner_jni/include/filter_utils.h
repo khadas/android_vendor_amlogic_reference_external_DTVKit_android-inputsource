@@ -177,7 +177,17 @@ jobject filter_utils_getAVTsFilterConfiguration(JNIEnv *env, TS_Filter_Configura
  */
  jobject filter_utils_getTsFilterConfiguration(JNIEnv *env, int pid);
 
-bool filter_utils_getSectionEvent(JNIEnv *env, jobject sectionEventObject, Section_Event *pSectionEvent);
+/**
+ * change SectionEvent class to Section_Event struct
+ *
+ * @param sectionEventObject SectionEvent jobject.
+ * @param pSectionEvent Section_Event.
+ */bool filter_utils_getSectionEvent(JNIEnv *env, jobject sectionEventObject, Section_Event *pSectionEvent);
+
+/**
+ * init filter utils method Id and Fields
+ */
+void filter_utils_init(JNIEnv *env);
 
 #endif/*_FILTER_UTILS_*/
 

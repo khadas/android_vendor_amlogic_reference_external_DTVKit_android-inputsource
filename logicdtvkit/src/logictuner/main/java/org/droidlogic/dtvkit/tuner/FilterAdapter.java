@@ -36,7 +36,7 @@ public class FilterAdapter {
     private int mFilterStatus;
     private final Object mLock = new Object();//For Multi-threading call filter close and native callback
 
-    private native void nativeFilterCallback(FilterEvent[] events, int status);
+    private native void nativeFilterCallback(FilterEvent[] events, int status, int filterId, int eventSize);
 
     public FilterAdapter(Filter filter,
                          Executor callbackExecutor,
@@ -313,12 +313,16 @@ public class FilterAdapter {
         private void nativeCallbackHandle(Filter filter, FilterEvent[] events, int status) {
             try {
                 if (null != mFilterAdapter) {
-                    Log.d(TAG, "onFilterEvent filter id :" + filter.getId() + " FilterStatus : " + mFilterAdapter.mFilterStatus);
+                    //Log.d(TAG, "onFilterEvent filter id :" + filter.getId() + " FilterStatus : " + mFilterAdapter.mFilterStatus);
                     synchronized (mFilterAdapter.mLock) {
+                        int filterId = filter.getId();
+                        int eventSize = events.length;
                         if ((0 != mFilterAdapter.mFilterCallbackContext) && (FILTER_START== mFilterAdapter.mFilterStatus)) {
-                            mFilterAdapter.nativeFilterCallback(events, status);
+                            mFilterAdapter.nativeFilterCallback(events, status, filterId, eventSize);
                         } else {
-                            Log.e(TAG, "filter has stop or close FilterStatus : " + mFilterAdapter.mFilterStatus);
+                            Log.e(TAG, "filter has stop or close FilterStatus : " +
+                                mFilterAdapter.mFilterStatus +
+                                " filter id : " + filter.getId());
                         }
                     }
                 } else {

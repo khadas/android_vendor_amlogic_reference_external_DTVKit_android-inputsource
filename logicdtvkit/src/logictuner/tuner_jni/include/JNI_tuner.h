@@ -622,8 +622,10 @@ typedef void (*Am_tuner_notifyScanCallbackEvent) (int tunerClientId, int scanMes
  * @param filter the open filter instance.
  * @param filterEvent the filter events sent from the filter, may be null if not have filter event.
  * @param filterStatus the new status of the filter.
+ * @param filterId the callback filter Id.
+ * @param eventSize the filter event size.
  */
-typedef void (*Am_filter_callback) (jobject filter, jobjectArray filterEvent, int filterStatus);
+typedef void (*Am_filter_callback) (jobject filter, jobjectArray filterEvent, int filterStatus, int filterId, int eventSize);
 
 /**
  * Lnb event callback function
