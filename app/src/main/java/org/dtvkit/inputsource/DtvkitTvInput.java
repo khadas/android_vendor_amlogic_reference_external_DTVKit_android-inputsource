@@ -3068,6 +3068,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private CaptioningManager mCaptioningManager = null;
         private final AudioSystemCmdManager mAudioSystemCmdManager;
+        private AudioManager mAudioManager;
         private int mCurrentAudioTrackId = -1;
         private ProviderSync mProviderSync = null;
 
@@ -3144,6 +3145,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mAudioSystemCmdManager = AudioSystemCmdManager.getInstance(getApplicationContext());
             mCaptioningManager =
                     (CaptioningManager) outService.getSystemService(Context.CAPTIONING_SERVICE);
+            mAudioManager = outService.getSystemService(AudioManager.class);
             initWorkThread();
             if (!mIsPip) {
                 mProviderSync = new ProviderSync();
@@ -5693,6 +5695,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             } else {
                                 mAudioSystemCmdManager.openTvAudio(0);
                             }
+                            mAudioManager.setParameters("hal_param_tv_mute=" + ((msg.arg1 == 0) ? 1 : 0));
                         } else {
                             if (msg.arg1 == 1) {
                                 playerSetAdParams(0);
@@ -5957,8 +5960,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private void setBlockMute(boolean mute) {
             Log.d(TAG, "setBlockMute = " + mute);
             if (Channel.isATV(mTunedChannel)) {
-                mAudioSystemCmdManager.handleAdtvAudioEvent(
-                    AudioSystemCmdManager.AUDIO_SERVICE_CMD_SET_MUTE, mute ? 1 : 0, 0);
+                mAudioManager.setParameters("hal_param_tv_mute=" + (mute ? 1 : 0));
             } else if (mIsPip) {
                 playerSetPipMute(mute);
             } else {
