@@ -485,12 +485,6 @@ public class EpgSyncTask {
                     //dvb source changed, should cancel this job
                     return ERROR_EPG_SYNC_CANCELED;
                 }
-
-                if (!TextUtils.isEmpty(EpgSyncJobService.getChannelTypeFilter())
-                        && !mMainService.checkSignalTypesMatch(EpgSyncJobService.getChannelTypeFilter())) {
-                    //dvb source changed, should cancel this job
-                    return ERROR_EPG_SYNC_CANCELED;
-                }
             }
 
             if (updateChannel) {
