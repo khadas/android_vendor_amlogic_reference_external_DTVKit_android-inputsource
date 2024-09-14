@@ -2880,7 +2880,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         protected boolean doTune(Channel oldChannel, Channel newChannel, Uri channelUri,
                                  String dvbUri, boolean mhegTune) {
-            mParameterManager.saveChannelIdForSource(newChannel.getId());
             if (newChannel != null) {
                 String previousCiNumber = null;
                 String previousCiProfileVersion = null;
@@ -2970,6 +2969,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             Channel.isATV(newChannel) ? SystemControlManager.SourceInput.TV : SystemControlManager.SourceInput.DTV, 0, 0);
                 }
             }
+            mParameterManager.saveChannelIdForSource(newChannel.getId());
             if (playResult) {
                 userDataStatus(true);
             } else {
@@ -3369,7 +3369,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mHandlerThreadHandle != null) {
                 mHandlerThreadHandle.removeMessages(MSG_ON_TUNE);
                 Message mess = mHandlerThreadHandle.obtainMessage(MSG_ON_TUNE, 0, 0, channelUri);
-                mHandlerThreadHandle.sendMessage(mess);
+                mHandlerThreadHandle.sendMessageAtFrontOfQueue(mess);
                 Log.i(TAG, "onTune " + channelUri);
             }
             mIsTeletextStarted = false;
@@ -3475,6 +3475,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             }
             mLastTuneTime = SystemClock.uptimeMillis();
+            Log.d(TAG, "onTuneByHandlerThreadHandle mLastTuneTime:" + mLastTuneTime);
 
             String dvbUri;
             boolean isVirtual = TvContractUtils.getBooleanFromChannelInternalProviderData(
