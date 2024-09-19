@@ -4917,6 +4917,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         case "blocked":
                             boolean isAtv = type.equals("ATV");
                             boolean isAtsc = DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC;
+                            boolean isIsdb = mTunedChannel.getType().startsWith("TYPE_ISDB");
                             playerState = PlayerState.BLOCKED;
                             if (mMainHandle != null) {
                                 mMainHandle.removeMessages(MSG_EVENT_SHOW_HIDE_OVERLAY);
@@ -4960,6 +4961,32 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 } else {
                                     notifyContentBlocked(
                                         TvContentRating.unflattenFromString("com.android.tv/US_TV/TV_NR"));
+                                }
+                            } else if (isIsdb) {
+                                int ratingAge = data.optInt("rating", 0);
+                                String Rating = String.format(Locale.UK, "ISDB_%d", ratingAge);
+                                String ratedName = "";
+                                if (system != null && ratingAge > 0) {
+                                    ratedName = system.getRatedNameByAge(ratingAge);
+                                    if (TextUtils.isDigitsOnly(ratedName)) {
+                                        ratedName = Rating;
+                                    }
+                                }
+                                String[] ISDB_RatingContent = {"Drugs", "Violence", "Violence & Drugs", "Sex", "Sex & Drugs", "Violence & Sex", "Violence & Sex & Drugs"};
+                                Object content = data.opt("content");
+                                int contentValue = content instanceof Integer ? (int) content : 0;
+                                TvContentRating rating = null;
+                                if (contentValue > 0) {
+                                    if (TextUtils.isEmpty(ratedName)) {
+                                        rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ISDB_RatingContent[contentValue - 1], (String) null);
+                                    } else {
+                                        rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ISDB_RatingContent[contentValue - 1] + "/" + ratedName , (String) null);
+                                    }
+                                } else if (!TextUtils.isEmpty(ratedName)) {
+                                    rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ratedName, (String) null);
+                                }
+                                if (rating != null) {
+                                    notifyContentBlocked(rating);
                                 }
                             } else {
                                 int ratingAge = data.optInt("rating", 4);
