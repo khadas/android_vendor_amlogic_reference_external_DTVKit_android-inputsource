@@ -253,8 +253,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private TunerAdapter mMainTuner = null;
     private final Object mMainTunerResourceLock = new Object();
 
-    private String mCurrentInputId = null;
-
     public DtvkitTvInput() {
         Log.i(TAG, "newInstance");
     }
@@ -657,11 +655,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         mConnectivityManager = (ConnectivityManager) this.getSystemService(ConnectivityManager.class);
         mSystemControlManager = SystemControlManager.getInstance();
         mTvMTSSetting = TvMTSSetting.getInstance();
-
-        mContentResolver.registerContentObserver(Uri.parse(DataProviderManager.CONTENT_URI + DataProviderManager.TABLE_STRING_NAME),
-                true, mDroidLogicDbContentObserver);
-        mCurrentInputId = DataProviderManager.getStringValue(this, "tv_current_inputid", "");
-        Log.i(TAG,"mCurrentInputId " + mCurrentInputId);
 
         IntentFilter parentalControl = new IntentFilter();
         parentalControl.addAction(TvInputManager.ACTION_BLOCKED_RATINGS_CHANGED);
@@ -1085,7 +1078,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (mAutoTimeManager != null) {
             mAutoTimeManager.release();
         }
-        mContentResolver.unregisterContentObserver(mDroidLogicDbContentObserver);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mRecordingManagerHandler);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mChannelUpdateHandler);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mCIPLUSCardHandler);
@@ -5971,6 +5963,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (false == FeatureUtil.getFeatureSupportTunerFramework()) {
                                     Log.i(TAG, "MSG_SET_SURFACE:" + mSurface);
                                     mMainHardware.setSurface(mSurface, mMainStreamConfig[0]);
+                                } else {
+                                    DvbRequestDtvDevice();
                                 }
                                 set = true;//ATF not need call setSurface for AudioPatch
                             }
@@ -9177,39 +9171,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
         return response;
     }
-
-    private final ContentObserver mDroidLogicDbContentObserver = new ContentObserver(null) {
-        @Override
-        public void onChange(boolean selfChange, Uri uri) {
-            if (uri == null || false == FeatureUtil.getFeatureSupportTunerFramework()) {
-                return;
-            }
-            String fragment = uri.getFragment();
-            if (fragment != null && fragment.contains(" ")) {
-                String prop = "";
-                String val = "";
-                for (String s : fragment.split(" ")) {
-                    if (s.contains(DataProviderManager.PROPERTY)) {
-                        prop = s.split("=")[1];
-                    }
-                    if (s.contains(DataProviderManager.VALUE)) {
-                        val = s.split("=")[1];
-                    }
-                }
-                if (TextUtils.equals(prop, "tv_current_inputid") && val != null && !TextUtils.equals(mCurrentInputId, val)
-                        && (val.contains(String.valueOf(HARDWARE_MAIN_DEVICE_ID)) || mCurrentInputId.contains(String.valueOf(HARDWARE_MAIN_DEVICE_ID)))) {
-                    mCurrentInputId = val;
-                    mInputThreadHandler.post(() -> {
-                        if (mCurrentInputId.contains(String.valueOf(HARDWARE_PIP_DEVICE_ID)) || mCurrentInputId.contains(String.valueOf(HARDWARE_MAIN_DEVICE_ID))) {
-                            DvbRequestDtvDevice();
-                        } else {
-                            DvbReleaseDtvDevice();
-                        }
-                    });
-                }
-            }
-        }
-    };
 
     private TvInputInfo buildTvInputInfo(TvInputHardwareInfo hardwareInfo, int tunerCount,
                                          boolean isPip, Bundle extras) {
