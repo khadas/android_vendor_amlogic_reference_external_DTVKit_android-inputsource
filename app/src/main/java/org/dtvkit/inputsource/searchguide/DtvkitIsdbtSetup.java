@@ -1,6 +1,5 @@
-package com.droidlogic.dtvkit.inputsource;
+package com.droidlogic.dtvkit.inputsource.searchguide;
 
-import android.app.Activity;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -34,9 +33,9 @@ import android.widget.Toast;
 
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.inputsource.DataManager;
-import com.droidlogic.dtvkit.inputsource.DtvkitDvbScanSelect;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 import com.droidlogic.dtvkit.inputsource.PvrStatusConfirmManager;
+import com.droidlogic.dtvkit.inputsource.R;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.ConstantManager;
 import com.droidlogic.settings.PropSettingManager;
@@ -53,7 +52,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-public class DtvkitIsdbtSetup extends Activity {
+public class DtvkitIsdbtSetup extends DtvkitActivity {
     private static final String TAG = DtvkitIsdbtSetup.class.getSimpleName();
     private SEARCH_STAGE mSearchingStage = SEARCH_STAGE.NOT_START;
     private enum SEARCH_STAGE {
@@ -436,7 +435,7 @@ public class DtvkitIsdbtSetup extends Activity {
         return parameter;
     }
 
-    private int getChannelNumberSearchFreqency() {
+    private int getChannelNumberSearchFrequency() {
         if (DataManager.VALUE_PUBLIC_SEARCH_MODE_MANUAL != UI.mSearchMode) {
             return -1;
         }
@@ -673,13 +672,10 @@ public class DtvkitIsdbtSetup extends Activity {
             if (UI.mSearchMethod == DataManager.VALUE_FREQUENCY_MODE) {
                 parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, getParameter() * 1000);
             } else {
-                parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, getChannelNumberSearchFreqency());
+                parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, getChannelNumberSearchFrequency());
             }
-            parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE, EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL);
-        } else {
-            parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE, EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO);
         }
-        parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_HYBRID_MODE, UI.mSearchTvType.ordinal());
+        parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE, DataManager.VALUE_PUBLIC_SEARCH_MODE_MANUAL != UI.mSearchMode ? EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO : EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL);
         parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, "ISDB-T");
 
         Intent intent = new Intent(this, com.droidlogic.dtvkit.inputsource.DtvkitEpgSync.class);
