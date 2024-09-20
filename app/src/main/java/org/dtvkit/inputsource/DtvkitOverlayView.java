@@ -25,6 +25,8 @@ import com.amlogic.hbbtv.HbbTvManager;
 import com.droidlogic.app.CCSubtitleView;
 
 import org.dtvkit.inputsource.EWBSAlarmOverlayView;
+import org.dtvkit.inputsource.caption.AtvCcTool;
+import org.dtvkit.inputsource.eas.EasOverlayView;
 import org.json.JSONArray;
 
 import com.droidlogic.dtvkit.inputsource.CiMenuView;
@@ -53,6 +55,7 @@ public class DtvkitOverlayView extends FrameLayout {
     private int h;
     private HbbTvOverlayView mHbbTvFrameLayout = null;
     private EWBSAlarmOverlayView mEwbsAlarmOverlayView = null;
+    private EasOverlayView mEasOverlayView = null;
 
     private boolean mhegTookKey = false;
     private KeyEvent lastMhegKey = null;
@@ -62,25 +65,45 @@ public class DtvkitOverlayView extends FrameLayout {
     public DtvkitOverlayView(Context context, Handler mainHandler, boolean enableCC) {
         super(context);
         Log.i(TAG, "Created" + this);
+        String dtvSystem = AtvCcTool.getInstance().getDtvSystem();
+
         mSubServerView = new SubtitleServerView(getContext(), mainHandler);
         addView(mSubServerView);
-        nativeOverlayView = new MhegOverlayView(getContext(), mainHandler);
-        addView(nativeOverlayView);
+
+        if ("dvb_server".equals(dtvSystem)) {
+            nativeOverlayView = new MhegOverlayView(getContext(), mainHandler);
+            addView(nativeOverlayView);
+        }
 
         if (enableCC) {
             mCCSubView = new CCSubtitleView(getContext());
             addView(mCCSubView);
         }
+
         initRelativeLayout();
-        mCasOsm = new TextView(getContext());
-        addView(mCasOsm);
-        mCasOsm.setVisibility(View.GONE);
-        ciOverlayView = new CiMenuView(getContext());
-        addView(ciOverlayView);
-        mEwbsAlarmOverlayView = new EWBSAlarmOverlayView(getContext());
-        addView(mEwbsAlarmOverlayView);
-        mHbbTvFrameLayout = new HbbTvOverlayView(getContext());
-        addView(mHbbTvFrameLayout);
+
+        if ("dvb_server".equals(dtvSystem)) {
+            mCasOsm = new TextView(getContext());
+            addView(mCasOsm);
+            mCasOsm.setVisibility(View.GONE);
+            ciOverlayView = new CiMenuView(getContext());
+            addView(ciOverlayView);
+        }
+
+        if ("isdb_server".equals(dtvSystem)) {
+            mEwbsAlarmOverlayView = new EWBSAlarmOverlayView(getContext());
+            addView(mEwbsAlarmOverlayView);
+        }
+
+        if ("atsc_server".equals(dtvSystem)) {
+            mEasOverlayView = new EasOverlayView(getContext());
+            addView(mEasOverlayView);
+        }
+
+        if (!"atsc_server".equals(dtvSystem)) {
+            mHbbTvFrameLayout = new HbbTvOverlayView(getContext());
+            addView(mHbbTvFrameLayout);
+        }
     }
 
     public void destroy() {
@@ -118,7 +141,15 @@ public class DtvkitOverlayView extends FrameLayout {
             removeView(mEwbsAlarmOverlayView);
             mEwbsAlarmOverlayView = null;
         }
-        removeView(mHbbTvFrameLayout);
+        if (mEasOverlayView != null) {
+            removeView(mEasOverlayView);
+            mEasOverlayView = null;
+        }
+
+        if (mHbbTvFrameLayout != null) {
+            removeView(mHbbTvFrameLayout);
+            mHbbTvFrameLayout = null;
+        }
     }
 
     public void hideOverLay() {
@@ -172,16 +203,22 @@ public class DtvkitOverlayView extends FrameLayout {
         if (DEBUG) Log.d(TAG, "status:" + status + "|subFlag = " + subFlag);
 
         if (subFlag) {
-            mSubServerView.setTeletextTransparent(status == Constant.TTX_MODE_TRANSPARENT);
-            if (status == Constant.TTX_MODE_SEPARATE) {
-                mSubServerView.setSize(w/2, 0, w, h);
-            } else {
-                mSubServerView.setSize(0, 0, w, h);
+            if (mSubServerView != null) {
+                mSubServerView.setTeletextTransparent(status == Constant.TTX_MODE_TRANSPARENT);
+                if (status == Constant.TTX_MODE_SEPARATE) {
+                    mSubServerView.setSize(w / 2, 0, w, h);
+                } else {
+                    mSubServerView.setSize(0, 0, w, h);
+                }
             }
         } else if (status == Constant.TTX_MODE_SEPARATE) {
-            nativeOverlayView.setSize(w/2, 0, w, h);
+            if (nativeOverlayView != null) {
+                nativeOverlayView.setSize(w / 2, 0, w, h);
+            }
         } else {
-            nativeOverlayView.setSize(0, 0, w, h);
+            if (nativeOverlayView != null) {
+                nativeOverlayView.setSize(0, 0, w, h);
+            }
         }
     }
 
@@ -230,15 +267,19 @@ public class DtvkitOverlayView extends FrameLayout {
 
     //Need check HBBTV View
     public void addHbbTvView(View view, HbbTvManager hbbTvManager) {
-        mHbbTvFrameLayout.addHbbTvView(view, hbbTvManager);
+        if (mHbbTvFrameLayout != null) {
+            mHbbTvFrameLayout.addHbbTvView(view, hbbTvManager);
+        }
         if (hbbTvManager != null) {
             HbbTvManager.HbbTvWindowSizeChangeCallback hbbTvWindowSizeChangeCallback= new HbbTvManager.HbbTvWindowSizeChangeCallback() {
                 public void onHbbTvWindowSizeChange(boolean isFullScreen) {
                     Log.d(TAG,"the isFullScreen = " + isFullScreen);
-                    if (isFullScreen) {
-                        mSubServerView.setVisibility(View.VISIBLE);
-                    } else {
-                        mSubServerView.setVisibility(View.INVISIBLE);
+                    if (mSubServerView != null) {
+                        if (isFullScreen) {
+                            mSubServerView.setVisibility(View.VISIBLE);
+                        } else {
+                            mSubServerView.setVisibility(View.INVISIBLE);
+                        }
                     }
                 }
            };
@@ -257,13 +298,19 @@ public class DtvkitOverlayView extends FrameLayout {
                 mTuningImage.setVisibility(View.VISIBLE);
             }
         }
-        nativeOverlayView.clear();
-        mSubServerView.clearSubtitle();
+        if (nativeOverlayView != null) {
+            nativeOverlayView.clear();
+        }
+        if (mSubServerView != null) {
+            mSubServerView.clearSubtitle();
+        }
     }
 
     //Need check hideTuningImage View
     public void hideTuningImage() {
-        mSubServerView.clearSubtitle();
+        if (mSubServerView != null) {
+            mSubServerView.clearSubtitle();
+        }
         if (mTuningImage != null && mRelativeLayout != null) {
             Log.d(TAG, "hideTuningImage");
             if (mTuningImage.getVisibility() != View.GONE) {
@@ -283,24 +330,36 @@ public class DtvkitOverlayView extends FrameLayout {
             }
         }
         if (showSubtitle) {
-            mSubServerView.showTestSubtitle();
+            if (mSubServerView != null) {
+                mSubServerView.showTestSubtitle();
+            }
         }
     }
 
     public void setSize(int width, int height) {
         w = width;
         h = height;
-        nativeOverlayView.setSize(width, height);
-        mSubServerView.setSize(width, height);
-        mEwbsAlarmOverlayView.setSize(width, height);
+        if (nativeOverlayView != null) {
+            nativeOverlayView.setSize(width, height);
+        }
+        if (mSubServerView != null) {
+            mSubServerView.setSize(width, height);
+        }
+        if (mEwbsAlarmOverlayView != null) {
+            mEwbsAlarmOverlayView.setSize(width, height);
+        }
     }
 
     public void setSize(int x, int y, int width, int height) {
         Log.i(TAG, "setSize for hbbtv in");
         w = width;
         h = height;
-        nativeOverlayView.setSize(x, y, width, height);
-        mSubServerView.setSize(x, y, width, height);
+        if (nativeOverlayView != null) {
+            nativeOverlayView.setSize(x, y, width, height);
+        }
+        if (mSubServerView != null) {
+            mSubServerView.setSize(x, y, width, height);
+        }
         Log.i(TAG, "setSize for hbbtv out");
     }
 
@@ -384,8 +443,10 @@ public class DtvkitOverlayView extends FrameLayout {
     }
 
     public void hideEWBSAlarmView() {
-        mEwbsAlarmOverlayView.hideEWBSAlarmView();
-        mEwbsAlarmOverlayView.setVisibility(View.GONE);
+        if (mEwbsAlarmOverlayView != null) {
+            mEwbsAlarmOverlayView.hideEWBSAlarmView();
+            mEwbsAlarmOverlayView.setVisibility(View.GONE);
+        }
     }
 
     public boolean checkMhegKeyLimit(KeyEvent event) {
@@ -403,17 +464,17 @@ public class DtvkitOverlayView extends FrameLayout {
     //Need double check Key handle
     public boolean handleKeyDown(int keyCode, KeyEvent event, boolean mhegAppStarted) {
         boolean result;
-        if (ciOverlayView.handleKeyDown(keyCode, event)) {
+        if (ciOverlayView != null && ciOverlayView.handleKeyDown(keyCode, event)) {
             mhegTookKey = false;
             result = true;
         } else if (!(checkMhegKeyLimit(event)) && mhegAppStarted && mhegKeypress(keyCode)) {
             mhegTookKey = true;
             result = true;
             lastMhegKey = event;
-        } else if (mCasOsm.getVisibility() == View.VISIBLE && ((mCasOsmDisplayMode & 0x1) == 0)) {
+        } else if (mCasOsm != null && mCasOsm.getVisibility() == View.VISIBLE && ((mCasOsmDisplayMode & 0x1) == 0)) {
             clearCasView();
             result = true;
-        } else if (mHbbTvFrameLayout.handleKeyDown(keyCode, event)) {
+        } else if (mHbbTvFrameLayout != null && mHbbTvFrameLayout.handleKeyDown(keyCode, event)) {
             result = true;
             mhegTookKey = false;
             Log.d(TAG, "hbbtv manager the handle key down result = " + result);
@@ -427,9 +488,9 @@ public class DtvkitOverlayView extends FrameLayout {
 
     public boolean handleKeyUp(int keyCode, KeyEvent event) {
         boolean result;
-        if (ciOverlayView.handleKeyUp(keyCode, event) || mhegTookKey) {
+        if (ciOverlayView != null && ciOverlayView.handleKeyUp(keyCode, event) || mhegTookKey) {
             result = true;
-        } else if (mHbbTvFrameLayout.handleKeyUp(keyCode, event)) {
+        } else if (mHbbTvFrameLayout != null && mHbbTvFrameLayout.handleKeyUp(keyCode, event)) {
             result = true;
             Log.d(TAG, "hbbtv manager the handle key up result = " + result);
         } else {
@@ -460,6 +521,12 @@ public class DtvkitOverlayView extends FrameLayout {
         if (DEBUG) Log.d(TAG, "clearSubtitle:");
         if (null != mSubServerView) {
             mSubServerView.clearSubtitle();
+        }
+    }
+
+    public void updateEasText(String text) {
+        if (mEasOverlayView != null) {
+            mEasOverlayView.updateEasText(text);
         }
     }
 
@@ -501,6 +568,9 @@ public class DtvkitOverlayView extends FrameLayout {
         }
         if (mEwbsAlarmOverlayView != null) {
             result.append(mEwbsAlarmOverlayView).append('\n');
+        }
+        if (mEasOverlayView != null) {
+            result.append(mEasOverlayView).append('\n');
         }
         if (mHbbTvFrameLayout != null) {
             result.append(mHbbTvFrameLayout).append('\n');

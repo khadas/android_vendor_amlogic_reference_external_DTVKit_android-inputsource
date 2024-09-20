@@ -92,6 +92,7 @@ import org.droidlogic.dtvkit.TvMTSSetting;
 import org.dtvkit.inputsource.caption.AtvCcTool;
 import org.dtvkit.inputsource.caption.CustomerFont;
 import org.dtvkit.inputsource.cas.CasHelper;
+import org.dtvkit.inputsource.eas.AtscEasHandler;
 import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -3049,6 +3050,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private boolean mIsTeletextStarted = false;
         private boolean mIsMhepAppStarted = false;
         private AlertDialog mProDialog;
+        private AtscEasHandler mEasHandler = null;
 
         private final TuneInfo mTuneInfo = new TuneInfo();
         private final class TuneInfo {
@@ -3123,6 +3125,33 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (!mIsPip) {
                 mProviderSync = new ProviderSync();
                 mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_ALL_INFO));
+            }
+            if ("atsc_server".equals(AtvCcTool.getInstance().getDtvSystem()) && !mIsPip) {
+                mEasHandler = new AtscEasHandler(mHandlerThreadHandle);
+                AtscEasHandler.AtscEasCallback easCallback = new AtscEasHandler.AtscEasCallback() {
+                    @Override
+                    public void onEasState(boolean state, Uri uri) {
+                        super.onEasState(state, uri);
+                        Bundle bundle = new Bundle();
+                        bundle.putInt(AtscEasHandler.SIG_INFO_EAS_STATUS, state ? 1: 0);
+                        notifySessionEvent(AtscEasHandler.SIG_INFO_EAS_EVENT, bundle);
+                        if (mHandlerThreadHandle != null) {
+                            mHandlerThreadHandle.obtainMessage(
+                                    MSG_ON_TUNE, 0, 0, uri).sendToTarget();
+                        }
+                    }
+
+                    @Override
+                    public void onUpdateEasText(String text) {
+                        super.onUpdateEasText(text);
+                        runOnMainThread(()-> {
+                            if (mView != null) {
+                                mView.updateEasText(text);
+                            }
+                        });
+                    }
+                };
+                mEasHandler.setCallback(easCallback);
             }
         }
 
@@ -5346,6 +5375,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_EVENT_SUBTITLE_OPENED, 2000);
                 } else if (signal.equals("cas")) {
                     processCasEvents(data);
+                } else if (signal.equals("EasEvent")){
+                    if (mEasHandler != null && mTunedChannel != null) {
+                        mEasHandler.onEasEvent(getApplicationContext(), data, mTunedChannel);
+                    }
                 } else if (signal.equals("FVP_SERVICE_NID_DONE")) {
                     if (!mIsPip) {
                         if (null == mProviderSync) {

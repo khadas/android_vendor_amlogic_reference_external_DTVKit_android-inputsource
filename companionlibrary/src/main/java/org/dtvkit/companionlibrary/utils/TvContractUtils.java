@@ -810,6 +810,29 @@ public class TvContractUtils {
         return result;
     }
 
+    public static Channel getAtscChannelByDisplayNumber(String inputId,
+                                                        ContentResolver  resolver,
+                                                        int major,
+                                                        int minor) {
+            Channel result = null;
+            String displayNumber = major + "-" + minor;
+            String selection = "(type = ? or type = ?) and display_number = ?";
+            String[] selectionArgs =
+                    new String[] {Channels.TYPE_ATSC_T, Channels.TYPE_ATSC_C, displayNumber};
+            try (Cursor cursor = resolver.query(TvContract.buildChannelsUriForInput(inputId),
+                    Channel.PROJECTION, selection, selectionArgs, null)) {
+                if (cursor == null || cursor.getCount() == 0) {
+                    Log.w(TAG, "getAtscChannelByDisplayNumber " + displayNumber + " No channels");
+                    return null;
+                }
+                cursor.moveToNext();
+                result = Channel.fromCursor(cursor);
+            } catch (Exception e) {
+                Log.w(TAG, "getAtscChannelByDisplayNumber Exception " + e.getMessage());
+            }
+            return result;
+    }
+
     /**
      * Returns the current list of programs on a given channel.
      *
