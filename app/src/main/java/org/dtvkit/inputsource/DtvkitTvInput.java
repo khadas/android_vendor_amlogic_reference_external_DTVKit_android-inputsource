@@ -3020,6 +3020,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private boolean mTimeShiftInited = false;
         private boolean mResourceOwnedByBr = true;
+        private int mBroadcastDisplayMode = -1;
 
         private final long mCurrentSessionIndex;
         private HandlerThread mLivingHandlerThread = null;
@@ -3369,6 +3370,28 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             return true;
         }
 
+        private void setResourceOwnedByBrCallback() {
+            if (mHbbTvManager != null ) {
+                HbbTvManager.HbbTvResourceOwnedByBrCallBack hbbTvResourceOwnedByBrCallback = new HbbTvManager.HbbTvResourceOwnedByBrCallBack() {
+                    public void onResourceOwnedByBr(boolean resourceOwnedByBr) {
+                        Log.d(TAG,"onResourceOwnedByBr and flag is " + resourceOwnedByBr);
+                        if (resourceOwnedByBr != mResourceOwnedByBr) {
+                            mResourceOwnedByBr = resourceOwnedByBr;
+                            if (resourceOwnedByBr == true) {
+                                if (mBroadcastDisplayMode >= 0) {
+                                    mSystemControlManager.SetDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.values()[mBroadcastDisplayMode], 1);
+                                }
+                            } else {
+                                mBroadcastDisplayMode = mSystemControlManager.GetDisplayMode(SystemControlManager.SourceInput.DTV.toInt());
+                                mSystemControlManager.SetDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.DISPLAY_MODE_NORMAL, 1);
+                            }
+                        }
+                    }
+                };
+                mHbbTvManager.registerHbbTvResourceOwnedByBrCallBack(hbbTvResourceOwnedByBrCallback);
+            }
+        }
+
         @MainThread
         private void initHbbtvResource() {
             if (mIsPip) {
@@ -3379,6 +3402,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mHbbTvManager.setHbbTvManagerParams(this, mInputId, outService.getApplicationContext());
                 mHbbTvManager.initHbbTvResource();
                 mHbbTvManager.initBrowser();
+                setResourceOwnedByBrCallback();
                 mView.addHbbTvView(mHbbTvManager.getHbbTvView(), mHbbTvManager);
             }
         }
@@ -5655,11 +5679,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         break;
                     case MSG_UPDATE_TRACK_INFO:
-                        runOnMainThread(() -> {
-                            if (mHbbTvManager != null) {
-                                mResourceOwnedByBr = mHbbTvManager.checkIsBroadcastOwnResource();
-                            }
-                        });
                         if (!mResourceOwnedByBr) {
                             mHbbTvManager.getBroadbandTracksAndNotify();
                         }
