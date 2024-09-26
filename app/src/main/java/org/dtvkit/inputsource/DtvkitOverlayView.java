@@ -280,12 +280,13 @@ public class DtvkitOverlayView extends FrameLayout {
                         } else {
                             mSubServerView.setVisibility(View.INVISIBLE);
                         }
+                    } else {
+                        Log.d(TAG,"mSubServerView is null");
                     }
                 }
            };
            hbbTvManager.registerHbbTvWindowSizeChangeCallback(hbbTvWindowSizeChangeCallback);
         }
-
     }
 
     public void showTuningImage(Drawable drawable) {
