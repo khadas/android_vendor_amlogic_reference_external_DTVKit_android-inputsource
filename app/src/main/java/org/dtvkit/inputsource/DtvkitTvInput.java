@@ -1893,9 +1893,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private Context mContext;
         private String mInputId;
         private long startRecordTimeMillis = 0;
-        private long endRecordTimeMillis = 0;
-        private long startRecordSystemTimeMillis = 0;
-        private long endRecordSystemTimeMillis = 0;
+
         private String recordingUri = null;
         private Uri mRecordedProgramUri = null;
         private boolean mTuned = false;
@@ -1961,9 +1959,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             break;
                         }
                         case MSG_RECORD_UPDATE_RECORDING: {
-                            boolean insert = (msg.arg1 == 1);
                             boolean check = (msg.arg2 == 1);
-                            updateRecordingToDb(insert, check, msg.obj);
+                            updateRecordingToDb(check, msg.obj);
                             break;
                         }
                         case MSG_RECORD_ON_RELEASE: {
@@ -2013,6 +2010,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public void onStopRecording() {
             if (mRecordingProcessHandler != null) {
+                // sync db once before stop
+                mRecordingProcessHandler.removeMessages(MSG_RECORD_UPDATE_RECORDING);
+                mRecordingProcessHandler.sendEmptyMessage(MSG_RECORD_UPDATE_RECORDING);
                 mRecordingProcessHandler.removeMessages(MSG_RECORD_ON_STOP);
                 boolean result = mRecordingProcessHandler.sendEmptyMessage(MSG_RECORD_ON_STOP);
                 Log.d(TAG, "onStopRecording sendMessage result " + result + ", index = " + mCurrentRecordIndex);
@@ -2140,8 +2140,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mProgram = getProgram(uri);
             startRecordTimeMillis = PropSettingManager.getCurrentStreamTime(true);//start record time always is equal to the current stream time
             String dvbUri = getChannelInternalDvbUri(mChannel);
-            Log.d(TAG, "startRecordTimeMillis :" + startRecordTimeMillis + "|startRecordSystemTimeMillis :" + startRecordSystemTimeMillis);
-
             StringBuffer recordingResponse = new StringBuffer();
             Log.i(TAG, "startRecording path:" + mPath);
             if (!recordingStartRecording(dvbUri, mPath, recordingResponse)) {
@@ -2154,7 +2152,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     notifyError(TvInputManager.RECORDING_ERROR_UNKNOWN);
                 }
             } else {
-                startRecordSystemTimeMillis = SystemClock.uptimeMillis();
                 mRecordingStarted = true;
                 recordingUri = recordingResponse.toString();
                 Log.i(TAG, "Recording started:" + recordingUri);
@@ -2191,9 +2188,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             recordingPending = false;
         }
 
-        private void updateRecordingToDb(boolean insert, boolean check, Object obj) {
-            endRecordTimeMillis = PropSettingManager.getCurrentStreamTime(true);
-            endRecordSystemTimeMillis = SystemClock.uptimeMillis();
+        private void updateRecordingToDb(boolean check, Object obj) {
             Log.d(TAG, "updateRecordingToDb:" + recordingUri);
             if (recordingUri == null) {
                 // startRecording failed, so do Release
@@ -2206,46 +2201,37 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
 
             long recordingDataSize = 0;
-            try {
-                JSONObject recordingDataBytes = recordingGetDataSize(recordingUri);
-                recordingDataSize = recordingDataBytes.getInt("size");
-            } catch (Exception e) {
-                Log.e(TAG, "recordingDataBytes" + e.getMessage());
-            }
-            long recordingDurationMillis = endRecordSystemTimeMillis - startRecordSystemTimeMillis;
-            long floorMs = recordingDurationMillis % 1000;
-            Log.d(TAG, "updateRecordingToDb recordingDurationMillis:" + recordingDurationMillis);
-            //keep the nearest second
-            if (floorMs >= 500) {
-                recordingDurationMillis = recordingDurationMillis + 1000 - floorMs;
-            } else {
-                recordingDurationMillis = recordingDurationMillis - floorMs;
-            }
-            RecordedProgram.Builder builder = null;
-            InternalProviderData data = null;
-            Program program = mProgram;
-            Channel channel = mChannel;
-            if (program == null) {
-                program = getCurrentStreamProgram(mChannelUri, PropSettingManager.getCurrentStreamTime(true));
-            }
-            if (!insert) {
-                Log.i(TAG, "updateRecordingToDb update");
-                if (mRecordedProgramUri != null) {
-                    ContentValues values = new ContentValues();
-                    if (endRecordTimeMillis > -1) {
-                        values.put(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS, startRecordTimeMillis + recordingDurationMillis/*endRecordTimeMillis*/);//stream card may playback
+            long recordingDurationMillis = 0;
+            JSONArray activeRecordings = recordingGetActiveRecordings();
+            if (activeRecordings != null) {
+                JSONObject recordingObj = null;
+                for (int i = 0; i < activeRecordings.length(); i++) {
+                    try {
+                        if (TextUtils.equals(recordingUri, activeRecordings.getJSONObject(i).getString("uri"))) {
+                            recordingObj = activeRecordings.getJSONObject(i);
+                            recordingDataSize = recordingObj.optInt("size");
+                            recordingDurationMillis = recordingObj.optLong("length") * 1000;
+                            break;
+                        }
+                    } catch (JSONException e) {
+                        Log.e(TAG, e.getMessage());
                     }
-                    if (recordingDurationMillis > 0) {
-                        values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS, recordingDurationMillis);
-                    }
-                    if (recordingDataSize > 0) {
-                        values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES, recordingDataSize);
-                    }
-                    mContext.getContentResolver().update(mRecordedProgramUri,
-                            values, null, null);
-                } else {
-                    Log.i(TAG, "updateRecordingToDb update mRecordedProgramUri null");
                 }
+            }
+            Log.d(TAG, "updateRecordingToDb recordingDurationMillis:" + recordingDurationMillis);
+            ContentValues values = new ContentValues();
+            if (mRecordedProgramUri != null) {
+                if (recordingDurationMillis > 0) {
+                    values.put(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS, startRecordTimeMillis + recordingDurationMillis);
+                    values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS, recordingDurationMillis);
+                }
+                if (recordingDataSize > 0) {
+                    values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES, recordingDataSize);
+                }
+                mContext.getContentResolver().update(mRecordedProgramUri,
+                        values, null, null);
+            } else {
+                Log.i(TAG, "updateRecordingToDb update mRecordedProgramUri null");
             }
 
             //recordingUri = null;
@@ -2313,7 +2299,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "doRelease none Av Program");
                     }
                     //need update and stop record directly
-                    updateRecordingToDb(false, false, b);
+                    updateRecordingToDb(false, b);
                     mRecordingProcessHandler.removeMessages(MSG_RECORD_UPDATE_RECORDING);
                 } else {
                     Log.i(TAG, "doRelease sendMessage null mRecordingProcessHandler" + ", index = " + mCurrentRecordIndex);
@@ -2420,24 +2406,26 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (program == null) {
                 program = getCurrentStreamProgram(mChannelUri, PropSettingManager.getCurrentStreamTime(true));
             }
+            long id = -1;
+            if (channel != null) {
+                id = channel.getId();
+            }
             RecordedProgram.Builder builder;
             if (program == null) {
-                long id = -1;
-                if (channel != null) {
-                    id = channel.getId();
-                }
                 builder = new RecordedProgram.Builder()
                         .setChannelId(id)
-                        .setTitle(channel != null ? channel.getDisplayName() : null)
-                        .setStartTimeUtcMillis(startRecordTimeMillis)
-                        .setEndTimeUtcMillis(startRecordTimeMillis);
+                        .setTitle(channel != null ? channel.getDisplayName() : null);
             } else {
-                builder = new RecordedProgram.Builder(program);
                 String name = getRecordName(channel, program);
-                builder.setTitle(name);
+                builder = new RecordedProgram.Builder(program).setChannelId(id).setTitle(name);
                 renameRecord(name, recordingUri);
-                builder.setStartTimeUtcMillis(startRecordTimeMillis);
             }
+            String[] splitUri = TextUtils.split(recordDataUri, "~");
+            if (splitUri.length == 2) {
+                startRecordTimeMillis = Long.parseLong(splitUri[1]) * 1000;
+            }
+            builder.setStartTimeUtcMillis(startRecordTimeMillis);
+            builder.setEndTimeUtcMillis(startRecordTimeMillis);
             InternalProviderData data = new InternalProviderData();
             String currentPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
             int pathExist = 0;
@@ -2457,7 +2445,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             RecordedProgram recording = builder.setInputId(mInputId)
                 .setRecordingDataUri(recordDataUri)
-                .setRecordingDataBytes(1024 * 1024l)
+                .setRecordingDataBytes(1024 * 1024L)
                 .setRecordingDurationMillis(-1)
                 .setInternalProviderData(data)
                 .build();
@@ -2468,7 +2456,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             event.putString(ConstantManager.EVENT_RECORD_DATA_URI, recordDataUri != null ? recordDataUri : null);
             event.putString(ConstantManager.EVENT_RECORD_PROGRAM_URI, mRecordedProgramUri != null ? mRecordedProgramUri.toString() : null);
             notifySessionEvent(ConstantManager.EVENT_RECORD_PROGRAM_URI, event);
-
         }
 
         private void updateRecordProgramInfo() {
@@ -2620,9 +2607,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             pw.increaseIndent();
             pw.println("recordingUri:" + mRecordedProgramUri);
             pw.println("startRecord       TimeMillis:" + startRecordTimeMillis);
-            pw.println("endRecord         TimeMillis:" + endRecordTimeMillis);
-            pw.println("startRecord SystemTimeMillis:" + startRecordSystemTimeMillis);
-            pw.println("endRecord   SystemTimeMillis:" + endRecordSystemTimeMillis);
             pw.decreaseIndent();
         }
 
