@@ -94,6 +94,9 @@ import org.dtvkit.inputsource.caption.CustomerFont;
 import org.dtvkit.inputsource.cas.CasHelper;
 import org.dtvkit.inputsource.eas.AtscEasHandler;
 import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
+import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsParser;
+import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
+import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -253,6 +256,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private TunerAdapter mBackgroundTuner = null;
     private TunerAdapter mMainTuner = null;
     private final Object mMainTunerResourceLock = new Object();
+    private Rrt5DataBaseManager mRrt5DataBaseManager = null;
 
     public DtvkitTvInput() {
         Log.i(TAG, "newInstance");
@@ -309,7 +313,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
         if ("atsc_server".equals(AtvCcTool.getInstance().getDtvSystem())) {
             List<TvContentRating> ratingList = mTvInputManager.getBlockedRatings();
-            ContentRatingAtscManager.updateUserRatingsToDtv(ratingList);
+            ContentRatingAtscManager.updateUserRatingsToDtv(ratingList, mRrt5DataBaseManager);
         } else {
             int rating = getCurrentMinAgeByBlockedRatings();
             Log.d(TAG, "Current dvb main rating = " + rating);
@@ -647,6 +651,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         Log.i(TAG, "onCreate");
         mHandlerThread = new HandlerThread("DtvkitInputWorker");
         mHandlerThread.start();
+        mRrt5DataBaseManager = new Rrt5DataBaseManager(getApplicationContext());
         initInputThreadHandler();
         mTvInputManager = (TvInputManager) this.getSystemService(Context.TV_INPUT_SERVICE);
         mContentRatingsManager = new ContentRatingsManager(getApplicationContext(), mTvInputManager);
@@ -4914,10 +4919,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             } else if (isAtsc) {
                                 int rating = data.optInt("value", 0);
                                 int region = data.optInt("region", 0);
-                                String rating_system =
-                                        data.optString("rating_system", "US_TV");
+                                int dimensionId = data.optInt("dimension", 0);
+                                String rating_system = null;
+                                if (region >= 5) {
+                                    rating_system = mRrt5DataBaseManager.getDimsNameById(dimensionId);
+                                } else {
+                                    rating_system = data.optString("rating_system", "US_TV");
+                                }
+                                //Log.d(TAG, "isAtsc blocked region: " + region + ", rating_system: " + rating_system + ", rating: " + rating);
                                 TvContentRating locked_rating =
-                                        ContentRatingAtscManager.createRating(region, rating_system, rating);
+                                        ContentRatingAtscManager.createRating(region, rating_system, rating, mRrt5DataBaseManager);
                                 if (locked_rating != null) {
                                     notifyContentBlocked(locked_rating);
                                 } else {
@@ -5390,6 +5401,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else if (signal.equals("EasEvent")){
                     if (mEasHandler != null && mTunedChannel != null) {
                         mEasHandler.onEasEvent(getApplicationContext(), data, mTunedChannel);
+                    }
+                } else if (signal.equals("DRRT_UPDATE")) {
+                    JSONObject rrt5obj = mRrt5DataBaseManager.getRrt5Event();
+                    //Log.i(TAG, "rrt5obj is " + rrt5obj.toString());
+                    RrtEvent rrtEvent = mRrt5DataBaseManager.parseRrt5signal(rrt5obj);
+                    try {
+                        //Log.i(TAG, "rrt5 event: " + rrtEvent);
+                        if (mTunedChannel != null) {
+                            Log.i(TAG,"mTunedChannel is not null");
+                            mRrt5DataBaseManager.SynchronizedUpdateRrt(mTunedChannel.getMajorChannelNumber(), rrtEvent);
+                        }
+                    } catch (Exception e) {
+                        Log.i(TAG,"rrt5Eevnt error");
                     }
                 } else if (signal.equals("FVP_SERVICE_NID_DONE")) {
                     if (!mIsPip) {

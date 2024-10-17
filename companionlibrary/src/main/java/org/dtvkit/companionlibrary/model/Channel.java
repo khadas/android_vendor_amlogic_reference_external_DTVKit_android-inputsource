@@ -49,6 +49,7 @@ public final class Channel {
     private String mType;
     private String mDisplayNumber;
     private String mDisplayName;
+    private int mMajorChannelNumber;
     private String mDescription;
     private String mChannelLogo;
     private String mVideoFormat;
@@ -115,6 +116,18 @@ public final class Channel {
         mServiceType = TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO;
         mOnDemand = INVALID_INTEGER_VALUE;
         mAntennaType = INVALID_INTEGER_VALUE;
+    }
+
+    /**
+     * @return The value of {@link TvContract.Channels# major channel number} for the channel.
+     */
+    public int getMajorChannelNumber() {
+        if (mDisplayNumber.contains("-")) {
+            String[] parts = mDisplayNumber.split("-");
+            return Integer.parseInt(parts[0]);
+        } else {
+            return Integer.parseInt(mDisplayNumber);
+        }
     }
 
     /**
@@ -348,6 +361,7 @@ public final class Channel {
                 + ", type=" + mType
                 + ", displayNumber=" + mDisplayNumber
                 + ", displayName=" + mDisplayName
+                + ", majorChannelNumber=" + mMajorChannelNumber
                 + ", description=" + mDescription
                 + ", channelLogo=" + mChannelLogo
                 + ", videoFormat=" + mVideoFormat
@@ -456,6 +470,7 @@ public final class Channel {
         mType = other.mType;
         mDisplayNumber = other.mDisplayNumber;
         mDisplayName = other.mDisplayName;
+        mMajorChannelNumber = other.mMajorChannelNumber;
         mDescription = other.mDescription;
         mVideoFormat = other.mVideoFormat;
         mVideoCodec = other.mVideoCodec;

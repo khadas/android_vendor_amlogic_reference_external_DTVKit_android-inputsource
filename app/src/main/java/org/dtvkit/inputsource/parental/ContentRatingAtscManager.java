@@ -4,12 +4,19 @@ import android.media.tv.TvContentRating;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
+import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
+
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class ContentRatingAtscManager {
     private static final String TAG = "ContentRatingAtscMap";
@@ -27,6 +34,8 @@ public class ContentRatingAtscManager {
     private static final String CA_FR_SYSTEM = "CA_TV_FR";
 
     private static final String DEFAULT_DOMAIN = "com.android.tv";
+    private static JSONObject rrt5obj = null;
+    private static RrtEvent rrtEvent = null;
 
     static {
         final String[] us_tv_rating_entries = {
@@ -82,17 +91,23 @@ public class ContentRatingAtscManager {
         ca_fr_rating_list.addAll(Arrays.asList(ca_fr_rating_entries));
     }
 
-    public static void updateUserRatingsToDtv(List<TvContentRating> ratingList) {
+    public static void updateUserRatingsToDtv(List<TvContentRating> ratingList, Rrt5DataBaseManager rrt5DataBase) {
+        Log.i(TAG, "start updateUserRatingsToDtv, ratingList is : " + ratingList);
         int us_tv_rating = 0;
         int us_mv_rating = 0;
         int ca_en_rating = 0;
         int ca_fr_rating = 0;
+        Map<Integer, int[]> rrt5RatingsMap = new HashMap<>();
+        if (rrt5obj == null || rrtEvent == null) {
+            rrt5obj = rrt5DataBase.getRrt5Event();
+            rrtEvent = rrt5DataBase.parseRrt5signal(rrt5obj);
+        }
 
         for (TvContentRating rating : ratingList) {
             String ratingSystem = rating.getRatingSystem();
             String mainRating = rating.getMainRating();
             List<String> subRatings = rating.getSubRatings();
-
+            //Log.i(TAG, "ratingSystem: " + ratingSystem +" mainRating: " + mainRating + " subRatings: " + subRatings);
             if ("US_TV".equals(ratingSystem)) {
                 if (subRatings == null) {
                     int index = us_tv_rating_list.indexOf(mainRating);
@@ -151,7 +166,17 @@ public class ContentRatingAtscManager {
                     Log.i(TAG, "unknown rating " + rating.flattenToString());
                 }
             } else {
-                Log.i(TAG, "unsupported atsc rating " + rating.flattenToString());
+                try {
+                    int[] rrt5_rating = rrt5DataBase.getRatingInfo(rating);
+                    Log.i(TAG, "rrt5_rating: " + Arrays.toString(rrt5_rating));
+                    int key = rrt5_rating[1];
+                    if (!rrt5RatingsMap.containsKey(key) || rrt5_rating[2] < Objects.requireNonNull(rrt5RatingsMap.get(key))[2]) {
+                        rrt5RatingsMap.put(key, rrt5_rating);
+                    }
+                    Log.i(TAG, "supported atsc rating " + rating.flattenToString());
+                } catch (Exception e) {
+                    Log.e(TAG, "Error while setting parental control: ", e);
+                }
             }
         }
 
@@ -171,6 +196,16 @@ public class ContentRatingAtscManager {
             int ca_rating = ca_fr_rating + ca_en_rating;
             ca_rating_args.put(ca_rating);
             DtvkitGlueClient.getInstance().request("Dtv.setParentalControlRating", ca_rating_args);
+
+            for (Map.Entry<Integer, int[]> entry : rrt5RatingsMap.entrySet()) {
+                int[] minRrt5Rating = entry.getValue();
+                JSONArray rrt5_event_args = new JSONArray();
+                rrt5_event_args.put(minRrt5Rating[0]);
+                rrt5_event_args.put(minRrt5Rating[1]);
+                rrt5_event_args.put(minRrt5Rating[2]);
+                rrt5_event_args.put(true);
+                DtvkitGlueClient.getInstance().request("Atsc.setParentalControlDRRT", rrt5_event_args);
+            }
         } catch (Exception ignore) {}
     }
 
@@ -178,9 +213,17 @@ public class ContentRatingAtscManager {
         return (rating != null && rating.contains("/"));
     }
 
-    public static TvContentRating createRating(int region, String system, int value) {
+    public static TvContentRating createRating(int region, String system, int value, Rrt5DataBaseManager rrt5DataBase) {
+        //Log.i(TAG, "region: " + region + "system: " + system + "value: " + value);
         if (region >= 5) {
-            //TODO
+            if (!TextUtils.isEmpty(system) && value > 0 ) {
+                String rating = rrt5DataBase.getMainRating(system, value);
+                return TvContentRating.unflattenFromString(DEFAULT_DOMAIN + "/" +
+                       system + "/" + rating);
+            } else if (!TextUtils.isEmpty(system) && (value == 0)) {
+                return TvContentRating.unflattenFromString(DEFAULT_DOMAIN + "/" +
+                       system + "/NULL");
+            }
             return null;
         } else {
             String rating = null;
