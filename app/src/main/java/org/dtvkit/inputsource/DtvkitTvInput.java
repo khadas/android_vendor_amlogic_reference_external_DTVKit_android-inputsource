@@ -5551,6 +5551,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (FeatureUtil.getFeatureSupportTunerFramework()) {
                         mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_UPDATE_UTC_TIME, 500);
                     }
+                    mHandlerThreadHandle.postDelayed(() -> sendBundleToAppByTif(signal, new Bundle()), 1000);
                 } else if (signal.equals("OadSwUpdateFound")) {
                     try {
                         Bundle parameters = new Bundle();
