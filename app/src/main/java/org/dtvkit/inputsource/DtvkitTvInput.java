@@ -2947,6 +2947,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         mMainHardware.setSurface(mSurface, mMainStreamConfig[1]);
                     } else if (!FeatureUtil.getFeatureSupportTunerFramework()) {
                         mMainHardware.setSurface(mSurface, mMainStreamConfig[0]);
+                    } else {
+                        // ATF dtv play needs release audio_patch created by ATV play
+                        mMainHardware.setSurface(null, null);
                     }
                 }
                 if (Channel.isATV(newChannel)) {
