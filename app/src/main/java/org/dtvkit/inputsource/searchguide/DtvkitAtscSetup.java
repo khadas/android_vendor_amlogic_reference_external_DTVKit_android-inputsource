@@ -59,12 +59,12 @@ public class DtvkitAtscSetup extends DtvkitActivity {
     private static final String ATSC_C = "ATSC-C";
     private static final String ATSC_T = "ATSC-T";
     private static final String ATSC_C_STD = "ATSC-C-STD";
-    private static final String ATSC_C_LRC = "ATSC-C-LRC";
+    private static final String ATSC_C_IRC = "ATSC-C-IRC";
     private static final String ATSC_C_HRC = "ATSC-C-HRC";
     private static final String ATSC_C_AUTO = "ATSC-C-AUTO";
 
     private final String[] mAntennaTypes = {
-            ATSC_T, ATSC_C_STD, ATSC_C_LRC, ATSC_C_HRC, ATSC_C_AUTO
+            ATSC_T, ATSC_C_STD, ATSC_C_IRC, ATSC_C_HRC, ATSC_C_AUTO
     };
 
     private UIElement UI;
@@ -378,19 +378,18 @@ public class DtvkitAtscSetup extends DtvkitActivity {
                 + ", SearchTvType:" + UI.mSearchTvType);
         String searchTvType = getScanTvTypeString(UI.mSearchTvType);
         String antennaType = UI.mAntennaType;
-        if (isAutoSearch()) {
-            args.put(searchTvType);
-            args.put(antennaType);
-            if ("ANALOG".equals(searchTvType)) {
-                args.put(2000000);//afc
-            }
-            args.put(true);//clear old channels
-        } else {
-            args.put(searchTvType);
-            args.put(antennaType);
+        args.put(searchTvType);
+        args.put(antennaType);
+        if (!isAutoSearch()) {
             args.put(getChannelIndex());
+        }
+        if (ATSC_C_AUTO.equals(antennaType)) {
+            args.put(true);
+        } else {
             args.put(false);
         }
+        args.put(true);//clear old
+        args.put(2000000);//atc afc
     }
 
     private int getChannelIndex() {

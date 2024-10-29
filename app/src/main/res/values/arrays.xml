@@ -104,7 +104,7 @@
     <string-array name="public_atsc_antenna_type_entries">
         <item>ATSC-T</item>
         <item>ATSC-C-STD</item>
-        <item>ATSC-C-LRC</item>
+        <item>ATSC-C-IRC</item>
         <item>ATSC-C-HRC</item>
         <item>ATSC-C-AUTO</item>
     </string-array>

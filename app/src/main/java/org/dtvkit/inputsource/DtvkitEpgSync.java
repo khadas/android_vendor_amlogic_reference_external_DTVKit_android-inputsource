@@ -492,7 +492,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 mDTvServices = null;
             }
             if (services.length() == 0) {
-                services = getDvbServicesList(syncCurrent ? "cur" : "all", "all");
+                services = getAtscServicesList(syncCurrent ? "cur" : "all", "all");
             }
             Log.i(TAG, "Finally getChannels size=" + services.length());
             MessageDigest messageDigest = getMd5Sum();
@@ -502,6 +502,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 int freq = service.getInt("freq");
                 boolean hidden = service.getBoolean("hidden");
                 String signal = service.getString("sig_name");
+                String listType = service.optString("list_type", signal);
                 int lcn = service.getInt("cn");
                 String displayNumber = (lcn >> 10) + "-" + (lcn & 0x3ff);
                 InternalProviderData data = new InternalProviderData();
@@ -512,11 +513,13 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("channel_signal_type", signal);
                 data.put("scrambled", service.getBoolean("scrambled")?1:0);//to match with droidlogic_tv.jar
 
-                String channelType;
-                if ("8vsb".equalsIgnoreCase(signal) || "16vsb".equalsIgnoreCase(signal)) {
-                    channelType = TvContract.Channels.TYPE_ATSC_T;
-                } else {
-                    channelType = TvContract.Channels.TYPE_ATSC_C;
+                String channelType = TvContract.Channels.TYPE_ATSC_T;
+                if (listType != null) {
+                    if (listType.contains("atsct") || listType.contains("vsb")) {
+                        channelType = TvContract.Channels.TYPE_ATSC_T;
+                    } else if (listType.contains("atscc") || listType.contains("qam")) {
+                        channelType = TvContract.Channels.TYPE_ATSC_C;
+                    }
                 }
                 data.put("signal_type", channelType);
                 if (messageDigest != null) {
