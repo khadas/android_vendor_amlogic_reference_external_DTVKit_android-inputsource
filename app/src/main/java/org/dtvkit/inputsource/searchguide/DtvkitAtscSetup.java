@@ -722,7 +722,14 @@ public class DtvkitAtscSetup extends DtvkitActivity {
                 mSearchMode = getSearchMode();
                 mSearchTvType = getSearchTvType();
                 mAntennaType = getAntennaType();
-
+                if (mSearchMode == 0) {
+                    String[] array = getResources().getStringArray(R.array.public_adtv_type_entries);
+                    ArrayList<String> list = new ArrayList<>(Arrays.asList(array));
+                    list.remove(list.size() - 1);
+                    ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitAtscSetup.this, android.R.layout.simple_spinner_item, list);
+                    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    spinner_adtv_type.setAdapter(adapter);
+                }
                 //adjust antenna type
                 int mwDtvSource = mParameterManager.getCurrentDvbSource();
                 int antennaTypeInt = antennaTypeToInt(mAntennaType);
@@ -752,6 +759,14 @@ public class DtvkitAtscSetup extends DtvkitActivity {
                 @Override
                 public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                     Log.d(TAG, "spinner_search_mode position = " + position);
+                    String[] array = getResources().getStringArray(R.array.public_adtv_type_entries);
+                    ArrayList<String> list = new ArrayList<>(Arrays.asList(array));
+                    if (position == 0) {
+                        list.remove(list.size() - 1);
+                    }
+                    ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitAtscSetup.this, android.R.layout.simple_spinner_item, list);
+                    adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                    spinner_adtv_type.setAdapter(adapter);
                     setSearchMode(position);
                     if (!isAutoSearch()) {
                         updateChannelNameContainer();
