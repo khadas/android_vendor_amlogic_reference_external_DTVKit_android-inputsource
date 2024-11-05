@@ -42,6 +42,8 @@ public class AtscEasHandler {
             eas.duration = event.optInt("remainSeconds") * 1000L;
             if (eas.duration == 0) {
                 eas.duration = 60 * 1000;
+            } else {
+                eas.duration += 2000;//delay 2s to stop
             }
             eas.text = event.optString("string");
             if (eas.originUri == null) {
@@ -105,6 +107,8 @@ public class AtscEasHandler {
                 eas.originUri = null;
                 eas.targetUri = null;
                 eas.currentUri = null;
+                eas.majorNumber = 0;
+                eas.minorNumber = 0;
             }
         }
     };
