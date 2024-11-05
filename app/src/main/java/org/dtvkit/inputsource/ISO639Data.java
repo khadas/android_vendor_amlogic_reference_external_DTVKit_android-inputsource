@@ -29,6 +29,7 @@ public class ISO639Data {
                 {"slo", "slk"}, //Slovak
                 {"tib", "bod"}, //Tibetan
                 {"wel", "cym"}, //Welsh
+                {"esl", "spa"}, //Spanish
         };
         final String[][] entries_3166 = {
                 //{3166,  country},
