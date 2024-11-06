@@ -25,6 +25,7 @@ public class NativeScanCallback implements ScanCallback {
     private static final int SCAN_MESSAGE_HIERARCHY = 12;
     private static final int SCAN_MESSAGE_SIGNAL_TYPE = 13;
     private static final int SCAN_MESSAGE_DVBT_CELL_IDS = 14;
+    private static final int SCAN_MESSAGE_MODULATION = 15;
 
     private int mTunerClientId = 0;
     TunerAdapter mTunerAdapter;
@@ -131,7 +132,13 @@ public class NativeScanCallback implements ScanCallback {
 
     public void onDvbtCellIdsReported(int[] dvbtCellIds) {
         Log.d(TAG, "onDvbtCellIdsReported");
-        mTunerAdapter.nativeScanCallback(mTunerClientId, SCAN_MESSAGE_SIGNAL_TYPE, (Object[])getIntegerArray(dvbtCellIds));
+        mTunerAdapter.nativeScanCallback(mTunerClientId, SCAN_MESSAGE_DVBT_CELL_IDS, (Object[])getIntegerArray(dvbtCellIds));
+    }
+
+    public void onModulationReported(int modulation) {
+        Log.d(TAG, "onModulationReported");
+        int[] value = {modulation};
+        mTunerAdapter.nativeScanCallback(mTunerClientId, SCAN_MESSAGE_MODULATION, (Object[])getIntegerArray(value));
     }
 
     private Integer[] getIntegerArray(int[] value) {

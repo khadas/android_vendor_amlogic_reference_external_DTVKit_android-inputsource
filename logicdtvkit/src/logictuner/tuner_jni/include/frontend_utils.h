@@ -103,6 +103,7 @@ enum SCAN_MESSAGE_TYPE {
     SCAN_MESSAGE_HIERARCHY = 12,
     SCAN_MESSAGE_SIGNAL_TYPE = 13,
     SCAN_MESSAGE_DVBT_CELL_IDS = 14,
+    SCAN_MESSAGE_MODULATION = 15,
 };
 
 typedef struct
@@ -129,6 +130,7 @@ typedef struct
     int mer;
     long freq_offset;
     int hierarchy;
+    int transmission;
     long inner_fec;
     bool is_demod_locked;
     bool is_ewbs;

@@ -163,6 +163,9 @@ bool frontend_utils_parseFrontendStatus(JNIEnv *env, jobject jFrontendStatus, Fr
     jfieldID hierarchyField = env->GetFieldID(clazz, "mHierarchy", "Ljava/lang/Integer;");
     TypeChangeUtils::getValue(env, jFrontendStatus, hierarchyField, &(pFrontendStatus->hierarchy));
 
+    jfieldID transmissionField = env->GetFieldID(clazz, "mTransmissionMode", "Ljava/lang/Integer;");
+    TypeChangeUtils::getValue(env, jFrontendStatus, transmissionField, &(pFrontendStatus->transmission));
+
     jfieldID isRfLockedField = env->GetFieldID(clazz, "mIsRfLocked", "Ljava/lang/Boolean;");
     TypeChangeUtils::getValue(env, jFrontendStatus, isRfLockedField, &(pFrontendStatus->is_rf_locked));
 
