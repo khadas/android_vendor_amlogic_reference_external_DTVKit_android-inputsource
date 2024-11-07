@@ -16,6 +16,8 @@ import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsParser;
+import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
+import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.fragment.ParameterManager;
@@ -28,6 +30,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -49,6 +52,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     boolean mIsUK = false;
     ArrayMap<Integer, String> mChIdMap = new ArrayMap<>();
     com.droidlogic.dtvkit.inputsource.DataManager mDataManager;
+    private Rrt5DataBaseManager mRrt5DataBaseManager = null;
     /* called after channel search */
     public static JSONArray getServicesList() throws Exception {
         return getDvbServicesList("cur", "all");
@@ -512,6 +516,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("is_data", service.getBoolean("is_data"));
                 data.put("channel_signal_type", signal);
                 data.put("scrambled", service.getBoolean("scrambled")?1:0);//to match with droidlogic_tv.jar
+                //data.put("video_pid", service.getInt("video_pid"));
+                data.put("video_codec", service.getString("video_codec"));
 
                 String channelType = TvContract.Channels.TYPE_ATSC_T;
                 if (listType != null) {
@@ -608,12 +614,14 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         String content_level_1;
         String content_level_2;
         Program pro = null;
+        JSONArray atsc_rating = null;
         try {
             InternalProviderData data = new InternalProviderData();
             data.put("dvbUri", getDtvkitChannelUri(channel));
             startTime = event.getLong("startutc") * 1000;
             endTime = event.getLong("endutc") * 1000;
             parental_rating = event.getInt("rating");
+            atsc_rating = event.getJSONArray("astc_ratings");
             content_value = event.optInt("content_value");
             //for parse fvp event info
             int eventId = parseEventId(event.optString("uri"));
@@ -658,6 +666,13 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 if (!TextUtils.isEmpty(event.getString("guidance"))) {
                     data.put("guidance", event.getString("guidance"));
                 }
+                TvContentRating contentRatings[] = null;
+                if (atsc_rating != null) {
+                    contentRatings = parseAtscRatings(atsc_rating);
+                } else {
+                    contentRatings = (parental_rating == 0 ? null : parseParentalRatings(parental_rating, event.getString("name"), channel.getType().startsWith("TYPE_ISDB")));
+                }
+                Log.d(TAG, "contentRatings is :" + contentRatings);
 
                 pro = new Program.Builder()
                         .setChannelId(channel.getId())
@@ -669,7 +684,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                         .setLongDescription(event.optString("description_extern"))
                         .setCanonicalGenres(genres)
                         .setInternalProviderData(data)
-                        .setContentRatings(parental_rating == 0 ? null : parseParentalRatings(parental_rating, event.getString("name"), channel.getType().startsWith("TYPE_ISDB")))
+                        .setContentRatings(contentRatings)
                         .setEventId(eventId)
                         .build();
             }
@@ -919,6 +934,45 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             }
         }
     }
+
+    private TvContentRating[] parseAtscRatings(JSONArray rating) {
+        ArrayList<TvContentRating> RatingList = new ArrayList<TvContentRating>();
+         mRrt5DataBaseManager = new Rrt5DataBaseManager(this);
+         Log.d(TAG, "parseAtscRatings, rating is :" + rating);
+         JSONArray regionArray = rating;
+         int ArraySize = regionArray.length();
+         TvContentRating r = null;
+         for (int i = 0; i < regionArray.length(); i++) {
+             JSONObject g = regionArray.optJSONObject(i);
+             if (g == null)
+                 continue;
+             int region = g.optInt("rr_id", -1);
+             String ratingSystem = g.optString("rating_system", null);
+             int dimId = g.optInt("dimension_id", -1);
+             int ratings = g.optInt("rating", -1);
+             if (region >= 5) {
+                 if (dimId == -1 || ratings == -1)
+                     continue;
+                 if (mRrt5DataBaseManager != null)
+                     r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
+                     //Log.d(TAG, "region5, r is : " + r);
+                 if (r != null)
+                     RatingList.add(r);
+             } else {
+                 if (dimId == -1 || ratings == -1)
+                     continue;
+                 if (mRrt5DataBaseManager != null)
+                     r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
+                     //Log.d(TAG, "none region5, r is : " + r);
+                 if (r != null)
+                     RatingList.add(r);
+                     //Log.d(TAG, "none region5, RatingList is : " + RatingList);
+             }
+         }
+         TvContentRating[] ratings_all = RatingList.toArray(new TvContentRating[0]);
+         //Log.d(TAG, "parseAtscRatings, ratings_all is :" + Arrays.toString(ratings_all));
+         return ratings_all;
+     }
 
     private TvContentRating[] parseParentalRatings(int parentalRating, String title, boolean isISDBType)
     {
