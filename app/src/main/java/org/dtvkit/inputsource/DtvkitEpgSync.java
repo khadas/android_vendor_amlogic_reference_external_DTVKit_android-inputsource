@@ -18,6 +18,7 @@ import org.droidlogic.dtvkit.DtvkitGlueClient;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsParser;
 import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
 import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
+import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.fragment.ParameterManager;
@@ -983,9 +984,15 @@ public class DtvkitEpgSync extends EpgSyncJobService {
              if (region >= 5) {
                  if (dimId == -1 || ratings == -1)
                      continue;
-                 if (mRrt5DataBaseManager != null)
+                 if (mRrt5DataBaseManager != null) {
+                     if (mRrt5DataBaseManager.getDimsNameById(dimId) == null) {
+                          JSONObject rrt5obj = mRrt5DataBaseManager.getRrt5Event();
+                          RrtEvent rrtEvent = mRrt5DataBaseManager.parseRrt5signal(rrt5obj);
+                     }
+                     ratingSystem = mRrt5DataBaseManager.getDimsNameById(dimId);
                      r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
                      //Log.d(TAG, "region5, r is : " + r);
+                 }
                  if (r != null)
                      RatingList.add(r);
              } else {
