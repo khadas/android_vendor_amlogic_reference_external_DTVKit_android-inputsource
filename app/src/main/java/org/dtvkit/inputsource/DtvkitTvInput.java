@@ -14,7 +14,6 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
-import android.database.ContentObserver;
 import android.database.Cursor;
 import android.graphics.Canvas;
 import android.graphics.Rect;
@@ -45,7 +44,6 @@ import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserManager;
-import android.support.v17.leanback.system.Settings;
 import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
@@ -73,7 +71,6 @@ import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
 import com.droidlogic.dtvkit.companionlibrary.model.Program;
 import com.droidlogic.dtvkit.companionlibrary.model.RecordedProgram;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
-import com.droidlogic.dtvkit.inputsource.DtvkitBackGroundSearch;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingSystem;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
@@ -86,15 +83,16 @@ import com.droidlogic.settings.SysSettingManager;
 import com.google.common.collect.Lists;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.droidlogic.dtvkit.DtvkitHelper;
 import org.droidlogic.dtvkit.IndentingPrintWriter;
 import org.droidlogic.dtvkit.TvChannelSetting;
 import org.droidlogic.dtvkit.TvMTSSetting;
-import org.dtvkit.inputsource.caption.AtvCcTool;
+import org.dtvkit.inputsource.caption.CaptionTool;
 import org.dtvkit.inputsource.caption.CustomerFont;
 import org.dtvkit.inputsource.cas.CasHelper;
 import org.dtvkit.inputsource.eas.AtscEasHandler;
 import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
-import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsParser;
+
 import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
 import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
 import org.json.JSONArray;
@@ -105,10 +103,8 @@ import java.io.File;
 import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
@@ -311,7 +307,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (isParentControlEnabled != getParentalControlOn()) {
             setParentalControlOn(isParentControlEnabled);
         }
-        if ("atsc_server".equals(AtvCcTool.getInstance().getDtvSystem())) {
+        if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
             List<TvContentRating> ratingList = mTvInputManager.getBlockedRatings();
             ContentRatingAtscManager.updateUserRatingsToDtv(ratingList, mRrt5DataBaseManager);
         } else {
@@ -981,8 +977,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } catch (Exception ignore){}
             }
         }
-        if (AtvCcTool.getInstance().supportAtv()) {
-            AtvCcTool.getInstance().startInit(getApplicationContext());
+        if (DtvkitHelper.supportAtv()) {
+            CaptionTool.getInstance().startInit(getApplicationContext());
             if (!hasInitFont) {
                 CustomerFont.initFontInTread(getApplicationContext());
             }
@@ -3166,7 +3162,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mProviderSync = new ProviderSync();
                 mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_ALL_INFO));
             }
-            if ("atsc_server".equals(AtvCcTool.getInstance().getDtvSystem()) && !mIsPip) {
+            if ((DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) && !mIsPip) {
                 mEasHandler = new AtscEasHandler(mHandlerThreadHandle);
                 AtscEasHandler.AtscEasCallback easCallback = new AtscEasHandler.AtscEasCallback() {
                     @Override
@@ -3784,7 +3780,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
             } else if (type == TvTrackInfo.TYPE_SUBTITLE) {
                 if (Channel.isATV(mTunedChannel)) {
-                    AtvCcTool.getInstance().selectCCTrack(getApplicationContext(), trackId);
+                    CaptionTool.getInstance().selectAtvCCTrack(getApplicationContext(), trackId);
                     notifyTrackSelected(type, trackId);
                 } else {
                     int subTrackId = -1;
@@ -3901,18 +3897,21 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             boolean opened = playerGetSubtitlesOn();
             Log.d(TAG, "controlSubtitle " + opened + "2" + start + ", " + indexId);
             if (start) {
-                if (!opened) {
-                    playerSetSubtitlesOn(true);
-                    if ((mCusFeatureSubtitleCfg & 0x08) == 0x08) {
-                        if (!isSubtitleEnabled()) {
-                            enableSubtitle(true);
-                        }
+                if ((mCusFeatureSubtitleCfg & 0x08) == 0x08) {
+                    if (!isSubtitleEnabled()) {
+                        enableSubtitle(true);
                     }
                 }
                 playerSelectSubtitleTrack(indexId);
+                if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+                    CaptionTool.getInstance().saveCcIndex(getApplicationContext(), indexId, false);
+                }
             } else {
                 if (opened) {
-                    playerSetSubtitlesOn(false);//close if opened
+                    playerSelectSubtitleTrack(-1);
+                    if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+                        CaptionTool.getInstance().saveCcIndex(getApplicationContext(), -1, false);
+                    }
                     if ((mCusFeatureSubtitleCfg & 0x08) == 0x08) {
                         if (isSubtitleEnabled()) {
                             enableSubtitle(false);
@@ -3988,15 +3987,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return;
             }
             if (Channel.isATV(mTunedChannel)) {
-                List<TvTrackInfo> info = AtvCcTool.getInstance().getAtvCcTracks();
+                List<TvTrackInfo> info = CaptionTool.getInstance().getAtvCcTracks();
                 notifyTracksChanged(info);
                 if (info.isEmpty()) {
-                    AtvCcTool.getInstance().stopCC();
+                    CaptionTool.getInstance().stopAtvCC();
                     notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, null);
                 } else {
-                    int selected = AtvCcTool.getInstance().getSavedCcChannel();
+                    int selected = CaptionTool.getInstance().getSavedAtvCcChannel();
                     if (selected != -1) {
-                        String trackId = AtvCcTool.getInstance().startCC(getApplicationContext(),
+                        String trackId = CaptionTool.getInstance().startAtvCC(getApplicationContext(),
                                 selected);
                         notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, trackId);
                     }
@@ -4917,7 +4916,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             break;
                         case "blocked":
                             boolean isAtv = type.equals("ATV");
-                            boolean isAtsc = "atsc_server".equals(AtvCcTool.getInstance().getDtvSystem());
+                            boolean isAtsc = DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC;
                             playerState = PlayerState.BLOCKED;
                             if (mMainHandle != null) {
                                 mMainHandle.removeMessages(MSG_EVENT_SHOW_HIDE_OVERLAY);
@@ -7414,14 +7413,28 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private void playerSetSubtitlesOn(boolean on, int index) {
-        try {
-            JSONArray args = new JSONArray();
-            args.put(index);
+        JSONArray args = new JSONArray();
+        args.put(index);
+        String invokeStr = "Player.setSubtitlesOn";
+
+        if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+            int subtitleIndex = -1;
+            if (on) {
+                int caption = CaptionTool.getInstance().getSavedDtvCcChannel();
+                if (caption != -1) {
+                    subtitleIndex = caption;
+                }
+            }
+            args.put(subtitleIndex);
+            invokeStr = "Player.setSubtitleStream";
+        } else {
             args.put(on);
-            DtvkitGlueClient.getInstance().request("Player.setSubtitlesOn", args);
-            Log.i(TAG, "playerSetSubtitlesOn on =  " + on);
+        }
+        try {
+            DtvkitGlueClient.getInstance().request(invokeStr, args);
+            Log.i(TAG, invokeStr + args);
         } catch (Exception e) {
-            Log.e(TAG, "playerSetSubtitlesOn = " + e.getMessage());
+            Log.e(TAG, invokeStr + e.getMessage());
         }
     }
 
@@ -9700,7 +9713,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 enableCC = true;
             }
         }
-        return enableCC || AtvCcTool.getInstance().supportAtv();
+        return enableCC || DtvkitHelper.supportAtv();
     }
     public boolean isSubtitleCTL() {
        return getSubtitleFlag() >= SUBTITLE_CTL_HK_DVB_SUB;

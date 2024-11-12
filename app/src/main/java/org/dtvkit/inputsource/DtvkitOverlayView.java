@@ -23,19 +23,16 @@ import androidx.annotation.NonNull;
 
 import com.amlogic.hbbtv.HbbTvManager;
 //import com.droidlogic.app.CCSubtitleView;
+import org.droidlogic.dtvkit.DtvkitHelper;
 import org.dtvkit.inputsource.caption.CCSubtitleView;
 
 import org.dtvkit.inputsource.EWBSAlarmOverlayView;
-import org.dtvkit.inputsource.caption.AtvCcTool;
 import org.dtvkit.inputsource.eas.EasOverlayView;
 import org.json.JSONArray;
 
-import com.droidlogic.dtvkit.inputsource.CiMenuView;
-import com.droidlogic.dtvkit.inputsource.HbbTvOverlayView;
 import org.droidlogic.dtvkit.SubtitleServerView;
 import org.droidlogic.dtvkit.MhegOverlayView;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
-import org.json.JSONException;
 import org.json.JSONObject;
 
 import com.droidlogic.dtvkit.inputsource.utils.Constant;
@@ -66,12 +63,12 @@ public class DtvkitOverlayView extends FrameLayout {
     public DtvkitOverlayView(Context context, Handler mainHandler, boolean enableCC) {
         super(context);
         Log.i(TAG, "Created" + this);
-        String dtvSystem = AtvCcTool.getInstance().getDtvSystem();
+        int dtvSystem = DtvkitHelper.getDtvSystem();
 
         mSubServerView = new SubtitleServerView(getContext(), mainHandler);
         addView(mSubServerView);
 
-        if ("dvb_server".equals(dtvSystem)) {
+        if (dtvSystem == DtvkitHelper.DTV_SYS_DVB) {
             nativeOverlayView = new MhegOverlayView(getContext(), mainHandler);
             addView(nativeOverlayView);
         }
@@ -83,7 +80,7 @@ public class DtvkitOverlayView extends FrameLayout {
 
         initRelativeLayout();
 
-        if ("dvb_server".equals(dtvSystem)) {
+        if (dtvSystem == DtvkitHelper.DTV_SYS_DVB) {
             mCasOsm = new TextView(getContext());
             addView(mCasOsm);
             mCasOsm.setVisibility(View.GONE);
@@ -91,17 +88,15 @@ public class DtvkitOverlayView extends FrameLayout {
             addView(ciOverlayView);
         }
 
-        if ("isdb_server".equals(dtvSystem)) {
+        if (dtvSystem == DtvkitHelper.DTV_SYS_ISDB) {
             mEwbsAlarmOverlayView = new EWBSAlarmOverlayView(getContext());
             addView(mEwbsAlarmOverlayView);
         }
 
-        if ("atsc_server".equals(dtvSystem)) {
+        if (dtvSystem == DtvkitHelper.DTV_SYS_ATSC) {
             mEasOverlayView = new EasOverlayView(getContext());
             addView(mEasOverlayView);
-        }
-
-        if (!"atsc_server".equals(dtvSystem)) {
+        } else {
             mHbbTvFrameLayout = new HbbTvOverlayView(getContext());
             addView(mHbbTvFrameLayout);
         }

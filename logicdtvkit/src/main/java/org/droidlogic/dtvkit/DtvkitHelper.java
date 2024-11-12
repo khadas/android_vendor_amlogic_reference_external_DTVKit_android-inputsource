@@ -13,6 +13,11 @@ import org.json.JSONObject;
 public class DtvkitHelper {
     private static final String TAG = "DtvkitHelper";
 
+    public static final int DTV_SYS_DVB = 0;
+    public static final int DTV_SYS_ISDB = 1;
+    public static final int DTV_SYS_ATSC = 2;
+    private static Integer mDtvSysMode = null;
+
     public DtvkitHelper() {
     }
 
@@ -79,5 +84,43 @@ public class DtvkitHelper {
             Log.e(TAG, "playerGetTvTime = " + e.getMessage());
         }
         return time;
+    }
+
+    public static int getDtvSystem() {
+        if (mDtvSysMode == null) {
+            try {
+                JSONObject o =
+                        DtvkitGlueClient.getInstance().request("Dvb.getDtvSystem",
+                                new JSONArray());
+                JSONObject data = o.optJSONObject("data");
+                if (data != null) {
+                    String dtvMode = data.optString("system_starting_mode");
+                    switch (dtvMode) {
+                        case "dvb_server":
+                            mDtvSysMode = DTV_SYS_DVB;
+                            break;
+                        case "isdb_server":
+                            mDtvSysMode = DTV_SYS_ISDB;
+                            break;
+                        case "atsc_server":
+                            mDtvSysMode = DTV_SYS_ATSC;
+                            break;
+                    }
+                }
+            } catch (Exception ignore) {
+            } finally {
+                if (mDtvSysMode == null) {
+                    mDtvSysMode = DTV_SYS_DVB;
+                }
+            }
+        }
+        return mDtvSysMode;
+    }
+
+    public static boolean supportAtv() {
+        if (mDtvSysMode == null) {
+            mDtvSysMode = getDtvSystem();
+        }
+        return mDtvSysMode == DTV_SYS_ISDB || mDtvSysMode == DTV_SYS_ATSC;
     }
 }
