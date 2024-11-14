@@ -2727,6 +2727,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         @Override
         protected void onFinish(boolean noStopATv, boolean ignoreFcc) {
+            mParameterManager.prepareParametersForLockStatus(1);
             playerPipStop();
         }
     }
@@ -2910,7 +2911,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             if (mTunedChannel == null) {
                 // first play
-                mParameterManager.prepareParametersForLockStatus();
+                mParameterManager.prepareParametersForLockStatus(0);
             }
             boolean mainMuteStatus = !FeatureUtil.getFeatureSupportFcc(); //Except for FCC, the Mute status of other scenes is controlled by LiveTV
             onFinish(Channel.isATV(newChannel), FeatureUtil.getFeatureSupportFcc() && !getFccBufferUri().isEmpty());
@@ -3393,7 +3394,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mHandlerThreadHandle != null) {
                 mHandlerThreadHandle.removeMessages(MSG_ON_TUNE);
                 Message mess = mHandlerThreadHandle.obtainMessage(MSG_ON_TUNE, 0, 0, channelUri);
-                mHandlerThreadHandle.sendMessageAtFrontOfQueue(mess);
+                mHandlerThreadHandle.sendMessage(mess);
                 Log.i(TAG, "onTune " + channelUri);
             }
             mIsTeletextStarted = false;
