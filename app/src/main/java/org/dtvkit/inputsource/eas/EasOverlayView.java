@@ -1,6 +1,5 @@
 package org.dtvkit.inputsource.eas;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Color;
 import android.text.TextUtils;
@@ -8,84 +7,95 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.FrameLayout;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.Animation;
+import android.animation.ObjectAnimator;
+import android.widget.TextView;
+import android.widget.HorizontalScrollView;
+import android.view.animation.TranslateAnimation;
 
-import java.lang.reflect.Field;
-
-public class EasOverlayView extends android.support.v7.widget.AppCompatTextView {
+public class EasOverlayView extends FrameLayout {
     private static final String TAG = "EasOverlayView";
+    private static final float SCROLL_V = 0.5f;
+    private TextView textView;
+    private ObjectAnimator animator;
+    protected HorizontalScrollView mEasScrollView;
+    protected TranslateAnimation mRightToLeftAnim;
 
     public EasOverlayView(Context context) {
         this(context, null);
-        init();
+        init(context);
     }
 
     public EasOverlayView(Context context, AttributeSet attrs) {
         this(context, attrs, 0);
-        init();
+        init(context);
     }
 
     public EasOverlayView(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
-        init();
+        init(context);
     }
 
-    private void init() {
-        setSingleLine();
-        setEllipsize(TextUtils.TruncateAt.MARQUEE);
-        setMarqueeRepeatLimit(-1);
-        setTextSize(30.0f);
-        setTextColor(Color.WHITE);
-        setTextAlignment(TEXT_ALIGNMENT_CENTER);
-        FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT);
-        params.gravity = Gravity.BOTTOM;
-        setLayoutParams(params);
+    private void init(Context context) {
+        mEasScrollView = new HorizontalScrollView(context);
+        FrameLayout.LayoutParams params = new LayoutParams(
+                LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT);
+        params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
+        mEasScrollView.setLayoutParams(params);
+        textView = new TextView(context);
+        textView.setSingleLine();
+        textView.setEllipsize(TextUtils.TruncateAt.MARQUEE);
+        textView.setMarqueeRepeatLimit(-1);
+        textView.setTextSize(30.0f);
+        textView.setTextColor(Color.WHITE);
+        mEasScrollView.addView(textView);
+        addView(mEasScrollView);
         setVisibility(GONE);
     }
 
     public void updateEasText(String text) {
         if (TextUtils.isEmpty(text)) {
-            setText(text);
+            textView.setText(text);
             setVisibility(GONE);
-            setBackgroundColor(Color.TRANSPARENT);
             return;
         }
-        if (TextUtils.equals(text, getText()))
+        if (TextUtils.equals(text, textView.getText()))
             return;
 
-        setText(text);
+        textView.setText(text);
         setVisibility(VISIBLE);
-        setBackgroundColor(Color.BLACK);
-    }
-
-    @Override
-    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-        super.onLayout(changed, left, top, right, bottom);
-        final float density = this.getContext().getResources().getDisplayMetrics().density;
-        int MARQUEE_DP_PER_SECOND = 60;
-        float newSpeed = MARQUEE_DP_PER_SECOND * density / 1000f;;
-        setMarqueeSpeed(newSpeed);
-    }
-
-    @SuppressLint("DiscouragedPrivateApi")
-    private void setMarqueeSpeed(float newSpeed) {
-        try {
-            Class<?> tvClass = Class.forName("android.widget.TextView");
-            Field marqueeField = tvClass.getDeclaredField("mMarquee");
-            marqueeField.setAccessible(true);
-            Object marquee = marqueeField.get(this);
-            if (marquee == null) {
-                return;
-            }
-
-            Class<?> marqueeClass = marquee.getClass();
-            Field speedField = marqueeClass.getDeclaredField("mPixelsPerMs");
-            speedField.setAccessible(true);
-            speedField.set(marquee, newSpeed);
-        } catch (Exception e) {
-            Log.e(TAG, "Error in reflect marquee for EasOverlayView");
+        if (animator != null) {
+            animator.end();
+            animator = null;
         }
+        post(new Runnable() {
+            @Override
+            public void run() {
+                mEasScrollView.setBackgroundColor(Color.BLACK);
+                if (mEasScrollView.getWidth() < textView.getWidth()) {
+                    startEasAnimation(true);
+                }else {
+                    startEasAnimation(false);
+                }
+            }
+        });
+    }
+
+    private void startEasAnimation(boolean isScroll) {
+        if (isScroll) {
+            mRightToLeftAnim = new TranslateAnimation(mEasScrollView.getWidth(), -textView.getWidth(), 0, 0);
+        } else {
+            mRightToLeftAnim = new TranslateAnimation(
+            (mEasScrollView.getWidth() - textView.getWidth()) / 2, (mEasScrollView.getWidth() - textView.getWidth()) / 2,
+            0, 0
+        );
+        }
+        mRightToLeftAnim.setRepeatCount(Animation.INFINITE);
+        mRightToLeftAnim.setInterpolator(new LinearInterpolator());
+        mRightToLeftAnim.setDuration((long) ((mEasScrollView.getWidth() + textView.getWidth()) / SCROLL_V));
+        textView.startAnimation(mRightToLeftAnim);
     }
 
     @Override
