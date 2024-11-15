@@ -24,6 +24,7 @@ public class ContentRatingAtscManager {
     private static final List<String> us_mv_rating_list = new ArrayList<>();
     private static final List<String> ca_en_rating_list = new ArrayList<>();
     private static final List<String> ca_fr_rating_list = new ArrayList<>();
+    private static List<int[]> previousRrt5Rating = new ArrayList<>();
 
     private static final int US_TV = 1;
     private static final int CAN_R = 2;
@@ -97,7 +98,14 @@ public class ContentRatingAtscManager {
         int us_mv_rating = 0;
         int ca_en_rating = 0;
         int ca_fr_rating = 0;
+        boolean existsInCurrent = false;
+        List<int[]> beforeRrt5Rating = new ArrayList<>(previousRrt5Rating);
         Map<Integer, int[]> rrt5RatingsMap = new HashMap<>();
+        Map<String, int[]> maxRatingMap = new HashMap<>();
+        List<int[]> currentRrt5Rating = new ArrayList<>();
+        List<int[]> tmpRrt5Rating = new ArrayList<>();
+        List<int[]> maxRatings = new ArrayList<>();
+
         if (rrt5obj == null || rrtEvent == null) {
             rrt5obj = rrt5DataBase.getRrt5Event();
             rrtEvent = rrt5DataBase.parseRrt5signal(rrt5obj);
@@ -170,6 +178,7 @@ public class ContentRatingAtscManager {
                     int[] rrt5_rating = rrt5DataBase.getRatingInfo(rating);
                     Log.i(TAG, "rrt5_rating: " + Arrays.toString(rrt5_rating));
                     int key = rrt5_rating[1];
+                    currentRrt5Rating.add(rrt5_rating);
                     if (!rrt5RatingsMap.containsKey(key) || rrt5_rating[2] < Objects.requireNonNull(rrt5RatingsMap.get(key))[2]) {
                         rrt5RatingsMap.put(key, rrt5_rating);
                     }
@@ -197,6 +206,33 @@ public class ContentRatingAtscManager {
             ca_rating_args.put(ca_rating);
             DtvkitGlueClient.getInstance().request("Dtv.setParentalControlRating", ca_rating_args);
 
+            // Identify rrt5 ratings that are not selected and put it to tmpRrt5Rating.
+            for (int[] beforeRating : beforeRrt5Rating) {
+                existsInCurrent = false;
+                for (int[] currentRating : currentRrt5Rating) {
+                    if (beforeRating[0] == currentRating[0] && beforeRating[1] == currentRating[1] && beforeRating[2] == currentRating[2]) {
+                        existsInCurrent = true;
+                        break;
+                    }
+                }
+                if (!existsInCurrent) {
+                    tmpRrt5Rating.add(beforeRating);
+                }
+            }
+            // Find the rating with the max rv_id among the same rr_id and dims_id
+            // from the unchecked ratings and place it in maxRatings.
+            for (int[] tmpRating : tmpRrt5Rating) {
+                String key = tmpRating[0] + "-" + tmpRating[1];
+                if (!maxRatingMap.containsKey(key)) {
+                    maxRatingMap.put(key, tmpRating);
+                } else {
+                    int[] existingRating = maxRatingMap.get(key);
+                    if (tmpRating[2] > existingRating[2])
+                        maxRatingMap.put(key, tmpRating);
+                }
+            }
+            maxRatings.addAll(maxRatingMap.values());
+            // Set the lock value of the selected rating to true and update it to dtvkit.
             for (Map.Entry<Integer, int[]> entry : rrt5RatingsMap.entrySet()) {
                 int[] minRrt5Rating = entry.getValue();
                 JSONArray rrt5_event_args = new JSONArray();
@@ -206,6 +242,16 @@ public class ContentRatingAtscManager {
                 rrt5_event_args.put(true);
                 DtvkitGlueClient.getInstance().request("Atsc.setParentalControlDRRT", rrt5_event_args);
             }
+            // Set the lock value of the unchecked rating to false and update it to dtvkit.
+            for (int[] rating : maxRatings) {
+                JSONArray rrt5_unlock_event_args = new JSONArray();
+                rrt5_unlock_event_args.put(rating[0]);
+                rrt5_unlock_event_args.put(rating[1]);
+                rrt5_unlock_event_args.put(rating[2]);
+                rrt5_unlock_event_args.put(false);
+                DtvkitGlueClient.getInstance().request("Atsc.setParentalControlDRRT", rrt5_unlock_event_args);
+            }
+            previousRrt5Rating = new ArrayList<>(currentRrt5Rating);
         } catch (Exception ignore) {}
     }
 
