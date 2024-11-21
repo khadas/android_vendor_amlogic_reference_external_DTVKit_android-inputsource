@@ -8097,7 +8097,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 track.setExtra(bundle);
                 subTracks.add(track.build());
             }
-            ConstantManager.ascendTrackInfoOderByPid(subTracks);
+            if (DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ATSC) {
+                ConstantManager.ascendTrackInfoOderByPid(subTracks);
+            }
             tracks.addAll(subTracks);
             List<TvTrackInfo> teleTracks = new ArrayList<>();
             JSONArray args1 = new JSONArray();
