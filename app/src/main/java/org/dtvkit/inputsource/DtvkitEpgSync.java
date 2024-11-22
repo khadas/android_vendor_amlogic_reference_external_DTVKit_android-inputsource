@@ -652,7 +652,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             startTime = event.getLong("startutc") * 1000;
             endTime = event.getLong("endutc") * 1000;
             parental_rating = event.getInt("rating");
-            atsc_rating = event.getJSONArray("astc_ratings");
+            if (event.has("astc_ratings")) {
+                atsc_rating = event.getJSONArray("astc_ratings");
+            }
             content_value = event.optInt("content_value");
             //for parse fvp event info
             int eventId = parseEventId(event.optString("uri"));
