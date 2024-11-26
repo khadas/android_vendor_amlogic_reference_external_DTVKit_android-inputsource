@@ -640,6 +640,8 @@ public class TvContractUtils {
                 String signal = (String) internalProviderData.get("signal_type");
                 tuneFreq += internalProviderData.getInt("fine_tune");
                 result.append("-").append(signal);
+            } else {
+                result.append("-").append(internalProviderData.get("dvbUri"));
             }
         } catch (Exception ignored) {}
         result = result.append("-").append((tuneFreq / 1000));

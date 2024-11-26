@@ -1669,17 +1669,22 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (signal.equals("DvbUpdatedChannel")) {
             Log.i(TAG, "DvbUpdatedChannel");
             DtvkitTvInputSession mainSession = getMainTunerSession();
+            int freq = -1;
             if (mainSession != null) {
+                freq = mainSession.mTunedChannel.getFrequency();
                 mainSession.mTuneInfo.update = true;
                 mainSession.mTuneInfo.isDTv = true;
                 mainSession.mTuneInfo.dvbUri = data.optString("uri");
             }
             checkAndUpdateLcn();
-            int dvbSource = getCurrentDvbSource();
-            EpgSyncJobService.setChannelTypeFilter(TvContractUtils.dvbSourceToChannelTypeString(dvbSource));
+            Bundle parameters = new Bundle();
+            parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE,
+                    EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL);
+            parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, freq);
             Intent intent = new Intent(this, DtvkitEpgSync.class);
             intent.putExtra("inputId", mInputId);
             intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
+            intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, parameters);
             startService(intent);
             sendEmptyMessageToInputThreadHandler(MSG_START_MONITOR_SYNCING);
         } else if (signal.equals("CiplusUpdateService")) {
@@ -5170,7 +5175,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL, false);
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID, mTunedChannel != null ? mTunedChannel.getId() : -1);
                     try {
-                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FREQUENCY, data.getInt("frequency"));
+                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, data.getInt("frequency"));
                     } catch (Exception e) {
 
                     }
@@ -5185,7 +5190,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     intent.putExtra("inputId", mInputId);
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL, false);
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID, mTunedChannel != null ? mTunedChannel.getId() : -1);
-                    intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FREQUENCY, data.optInt("frequency"));
+                    intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, data.optInt("frequency"));
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
                     startService(intent);
                 } else if (signal.equals("CiTuneServiceInfo")) {

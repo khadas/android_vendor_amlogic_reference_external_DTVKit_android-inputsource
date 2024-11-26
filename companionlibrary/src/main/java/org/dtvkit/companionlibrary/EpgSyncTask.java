@@ -4,11 +4,11 @@ import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.ACTION_SY
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_ERROR_REASON;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_INPUT_ID;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID;
-import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_FREQUENCY;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_FROM;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_REASON;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_CHANNEL;
+import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.ERROR_DATABASE_INSERT;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.ERROR_EPG_SYNC_CANCELED;
@@ -99,8 +99,8 @@ public class EpgSyncTask {
                     intent.getBooleanExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_REASON, false));
             persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM,
                     intent.getStringExtra(BUNDLE_KEY_SYNC_FROM));
-            persistableBundle.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_FREQUENCY,
-                    intent.getIntExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FREQUENCY, -1));
+            persistableBundle.putInt(BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY,
+                    intent.getIntExtra(BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, -1));
             persistableBundle.putBoolean(EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL,
                     intent.getBooleanExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL, true));
             persistableBundle.putLong(EpgSyncJobService.BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID,
@@ -181,7 +181,7 @@ public class EpgSyncTask {
             String syncSignalType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, null);
             boolean syncCurrent = !TextUtils.equals("full", syncSignalType);
             long currentChannelId = mBundle.getLong(BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID, -1);
-            int frequency = mBundle.getInt(BUNDLE_KEY_SYNC_FREQUENCY, -1);
+            int frequency = mBundle.getInt(BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, -1);
 
             if (isCanceled()) {
                 return "ERROR_EPG_SYNC_CANCELED";
@@ -492,7 +492,7 @@ public class EpgSyncTask {
             String syncSignalType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, null);
             boolean syncCurrent = !TextUtils.equals("full", syncSignalType);
             boolean updateChannel = mBundle.getBoolean(BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL, true);
-            int frequency = mBundle.getInt(BUNDLE_KEY_SYNC_FREQUENCY, -1);
+            int frequency = mBundle.getInt(BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, -1);
             Log.d(TAG, "doInBackground :: syncSignalType:" + syncSignalType
                 + ", frequency:" + frequency
                 + ", mInputId:" + mInputId
