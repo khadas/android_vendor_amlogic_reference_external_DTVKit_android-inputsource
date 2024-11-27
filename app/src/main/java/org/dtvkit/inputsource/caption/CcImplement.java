@@ -338,7 +338,7 @@ public class CcImplement {
         int video_width;
         int video_height_origin;
         int video_width_origin;
-        double video_h_v_rate_on_screen;
+        double video_h_v_rate_on_screen = 1.78; //ratio 16:9
         int video_h_v_rate_origin;
         double h_v_rate;
         double screen_left;
@@ -395,7 +395,6 @@ public class CcImplement {
                 video_h_v_rate_origin = 0x90;
                 Log.d(TAG, "ratio exception " + e.toString());
             }
-
         }
         private double originalAspectRatio() {
             return video_height_origin > 0 ? ((double)video_width_origin / (double)video_height_origin) : 0;
