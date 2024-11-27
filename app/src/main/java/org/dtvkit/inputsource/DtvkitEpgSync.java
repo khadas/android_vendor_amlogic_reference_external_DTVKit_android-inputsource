@@ -525,8 +525,15 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 boolean hidden = service.getBoolean("hidden");
                 String signal = service.getString("sig_name");
                 String listType = service.optString("list_type", signal);
-                int lcn = service.getInt("cn");
-                String displayNumber = (lcn >> 10) + "-" + (lcn & 0x3ff);
+                int majorlcn = service.getInt("major_lcn");
+                int minorlcn = service.getInt("minor_lcn");
+                String displayNumber;
+                if (minorlcn == 0xFFFF) {
+                    displayNumber = String.valueOf(majorlcn);
+                } else {
+                    displayNumber = majorlcn + "-" + minorlcn;
+                }
+                // Log.d(TAG, "majorlcn is :" + majorlcn + ", minorlcn is :" + minorlcn + ", displayNumber is :" + displayNumber);
                 InternalProviderData data = new InternalProviderData();
                 data.put("dvbUri", uri);
                 data.put("hidden", hidden);
