@@ -21,7 +21,7 @@ public class CountryTimeZone {
         "dza","jor","lby","irq","geo",
         "sau","sgp","mys","idn","tha",
         "ind","pak","phi","phl","guf",
-        "tto", "pry","ury","cst",
+        "tto","pry","ury","cst","usa",
     };
 
     String timezone[][] = {
@@ -134,6 +134,7 @@ public class CountryTimeZone {
         {"America/Asuncion"}, //pry
         {"America/Montevideo"}, //ury
         {"America/Managua"}, //cst
+        {"America/New_York"}, //usa
 };
 
     public String[] getTimezone(String name){
