@@ -3469,11 +3469,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             if (mHbbTvManager != null && mView != null) {
                 Log.d(TAG, "init HbbtvResource");
-                mHbbTvManager.setHbbTvManagerParams(this, mInputId, outService.getApplicationContext());
-                mHbbTvManager.initHbbTvResource();
-                mHbbTvManager.initBrowser();
-                setResourceOwnedByBrCallback();
-                mView.addHbbTvView(mHbbTvManager.getHbbTvView(), mHbbTvManager);
+                try {
+                    mHbbTvManager.setHbbTvManagerParams(this, mInputId, outService.getApplicationContext());
+                    mHbbTvManager.initHbbTvResource();
+                    mHbbTvManager.initBrowser();
+                    setResourceOwnedByBrCallback();
+                    mView.addHbbTvView(mHbbTvManager.getHbbTvView(), mHbbTvManager);
+                } catch(Exception e) {
+                    Log.d(TAG,"hbbtv init error" + e.getMessage());
+                }
             }
         }
 
