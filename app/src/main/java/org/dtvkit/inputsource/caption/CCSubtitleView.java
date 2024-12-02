@@ -175,7 +175,7 @@ public class CCSubtitleView extends ViewGroup {
                     mCaptionWindow.updateParent(CCSubtitleView.this);
                 }
                 mCaptionWindow.updateCaptionWindow(mJsonStr);
-                //mCaptionWindow.draw(canvas);
+                mCaptionWindow.draw(canvas);
                 mUpdateViewByJson = false;
             }
 
