@@ -532,6 +532,7 @@ public class DtvkitIsdbtSetup extends DtvkitActivity {
         // after startSearch then update status.
         if (mStartSearch) {
             UI.updateSearchButton(false);
+            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
         }
     }
 
@@ -643,6 +644,7 @@ public class DtvkitIsdbtSetup extends DtvkitActivity {
         }
         stopMonitoringSearch();
         stopSearch();
+        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
         //update search results as After the search is finished, the lcn will be reordered
         try {
             JSONArray dTvList = DtvkitEpgSync.getServicesList();

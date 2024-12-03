@@ -36,6 +36,7 @@ import com.droidlogic.dtvkit.inputsource.PvrStatusConfirmManager;
 import com.droidlogic.dtvkit.inputsource.R;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.ConstantManager;
+import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import droidlogic.dtvkit.tuner.TunerAdapter;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
@@ -450,6 +451,7 @@ public class DtvkitAtscSetup extends DtvkitActivity {
         // after startSearch then update status.
         if (mStartSearch) {
             UI.updateSearchButton(false);
+            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
         }
     }
 
@@ -509,6 +511,7 @@ public class DtvkitAtscSetup extends DtvkitActivity {
         UI.setSearchProgressIndeterminate(true);
         stopMonitoringSearch();
         stopSearch();
+        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
         //update search results as After the search is finished, the lcn will be reordered
 
         int airCableType = (ATSC_T.equals(UI.mAntennaType)) ? 0: 1;
