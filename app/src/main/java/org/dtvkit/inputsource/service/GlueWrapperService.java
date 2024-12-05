@@ -5,6 +5,7 @@ import static org.droidlogic.dtvkit.DtvkitGlueClient.INDEX_FOR_PIP;
 
 import android.app.Service;
 import android.content.BroadcastReceiver;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -15,6 +16,7 @@ import android.support.v4.content.LocalBroadcastManager;
 import android.util.Log;
 
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
+import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.droidlogic.dtvkit.IATFBroadCastReceiver;
@@ -298,8 +300,11 @@ public class GlueWrapperService extends Service {
         @Override
         public void startSync(Intent intent) {
             Log.d(TAG, "startSync");
-            intent.putExtra("inputId", EpgSyncJobService.DTVKIT_INPUTID);
-            startService(intent);
+            Intent it = new Intent(intent);
+            it.putExtra("inputId", EpgSyncJobService.DTVKIT_INPUTID);
+            ComponentName component = new ComponentName(GlueWrapperService.this, DtvkitEpgSync.class);
+            it.setComponent(component);
+            startService(it);
         }
     }
 }
