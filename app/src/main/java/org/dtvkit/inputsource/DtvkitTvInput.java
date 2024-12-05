@@ -4839,8 +4839,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (mTunedChannel == null) {
                                     return;
                                 }
-                                if (state.equals("audio_only_playing")
-                                    || mTunedChannel.getServiceType().equals(TvContract.Channels.SERVICE_TYPE_AUDIO)) {
+                                if (state.equals("audio_only_playing")) {
                                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY);
                                 } else {
                                     notifyVideoAvailable();
@@ -4889,8 +4888,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (mTunedChannel == null) {
                                     return;
                                 }
-                                if (state.equals("audio_only_playing")
-                                    || mTunedChannel.getServiceType().equals(TvContract.Channels.SERVICE_TYPE_AUDIO)) {
+                                if (state.equals("audio_only_playing")) {
                                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY);
                                 } else {
                                     notifyVideoAvailable();
