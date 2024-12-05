@@ -146,6 +146,7 @@ public class DtvkitDvbSettings extends Activity {
                     String iso = mParameterManager.getCurrentCountryIso3Name();
                     TimezoneSelect timezone = new TimezoneSelect(DtvkitDvbSettings.this);
                     timezone.selectTimeZone(iso);
+                    sendCountryToLiveTv(iso);
                     break;
                 default:
                     Log.d(TAG, "default");
@@ -218,7 +219,8 @@ public class DtvkitDvbSettings extends Activity {
     }
 
     private void checkPassWordInfo(int position) {
-        if ("fra".equals(mParameterManager.getCountryIso3NameByIndex(position))) {
+        String country = mParameterManager.getCountryIso3NameByIndex(position);
+        if ("fra".equals(country) || "ita".equals(country)) {
             String pinCode = mParameterManager.getStringParameters(ParameterManager.SECURITY_PASSWORD);
             if (TextUtils.isEmpty(pinCode) || "0000".equals(pinCode)) {
                 mHandler.removeMessages(MSG_SELECT_COUNTRY);
@@ -268,6 +270,13 @@ public class DtvkitDvbSettings extends Activity {
                 });
             }
         }
+    }
+
+    private void sendCountryToLiveTv(String country) {
+        // let live tv know
+        Intent it = new Intent(ConstantManager.ACTION_DTVKIT_COUNTRY_SET);
+        it.putExtra("country", country);
+        sendBroadcast(it);
     }
 
     private void initLayout(boolean update) {
