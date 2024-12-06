@@ -1,6 +1,7 @@
 package org.dtvkit.inputsource.caption;
 
 import android.content.Context;
+import android.os.Looper;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.Log;
@@ -13,6 +14,7 @@ import android.os.Message;
 import androidx.annotation.NonNull;
 
 import java.util.Locale;
+
 import com.droidlogic.app.SystemControlManager;
 
 /**
@@ -20,15 +22,11 @@ import com.droidlogic.app.SystemControlManager;
  */
 public class CCSubtitleView extends ViewGroup {
     private static final String TAG = "CCSubtitleView";
-    private static final String CC_ONTENT = "\"content\":";
-    private static int mInitCount = 0;//init_count = 0;
     private static CaptioningManager mCaptioningManager = null;
-    private static CcSubtitleFonts mCcSubtilteFont = null;//cf = null;
-    private static CcImplement mCcImplement = null; //mCcImplement = null;
-    private static CcImplement.CaptionWindow mCaptionWindow = null;
+    private CcImplement mCcImplement = null; //mCcImplement = null;
+    private CcImplement.CaptionWindow mCaptionWindow = null;
     private static SystemControlManager mSystemControlManager;
-    private static Object lock = new Object();
-    private Context mContext;
+    private static final Object lock = new Object();
     private static String mJsonStr;
     private static boolean mUpdateViewByJson;
     public static final int JSON_MSG_NORMAL = 0;
@@ -37,17 +35,17 @@ public class CCSubtitleView extends ViewGroup {
 
     private void init(Context context) {
         synchronized (lock) {
-            if (mInitCount == 0) {
+            {
                 mSystemControlManager = SystemControlManager.getInstance();
-                mCcSubtilteFont = new CcSubtitleFonts(context);
-                mCcImplement    = new CcImplement(context, mCcSubtilteFont);
+                CcSubtitleFonts mCcSubtitleFont = new CcSubtitleFonts(context);
+                mCcImplement    = new CcImplement(context, mCcSubtitleFont);
                 mCaptionWindow  = mCcImplement.new CaptionWindow(context, CCSubtitleView.this);
                 mCaptioningManager = (CaptioningManager) context.getSystemService(Context.CAPTIONING_SERVICE);
                 mCaptioningManager.addCaptioningChangeListener(new CaptioningManager.CaptioningChangeListener() {
                     @Override
                     public void onEnabledChanged(boolean enabled) {
                         super.onEnabledChanged(enabled);
-                        Log.e(TAG, "onenableChange from " + mCcImplement.cc_setting.is_enabled + " to " + mCaptioningManager.isEnabled());
+                        Log.e(TAG, "onEnabledChanged from " + mCcImplement.cc_setting.is_enabled + " to " + mCaptioningManager.isEnabled());
                         mCcImplement.cc_setting.is_enabled = mCaptioningManager.isEnabled();
                         if (enabled) {
                             mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
@@ -57,7 +55,7 @@ public class CCSubtitleView extends ViewGroup {
                     @Override
                     public void onFontScaleChanged(float fontScale) {
                         super.onFontScaleChanged(fontScale);
-                        Log.e(TAG, "onfontscaleChange");
+                        Log.e(TAG, "onFontScaleChanged");
                         mCcImplement.cc_setting.font_scale = mCaptioningManager.getFontScale();
                         if (mCcImplement.cc_setting.is_enabled) {
                             mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
@@ -67,7 +65,7 @@ public class CCSubtitleView extends ViewGroup {
                     @Override
                     public void onLocaleChanged(Locale locale) {
                         super.onLocaleChanged(locale);
-                        Log.e(TAG, "onlocaleChange");
+                        Log.e(TAG, "onLocaleChanged");
                         mCcImplement.cc_setting.cc_locale = mCaptioningManager.getLocale();
                         if (mCcImplement.cc_setting.is_enabled) {
                             mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
@@ -75,7 +73,7 @@ public class CCSubtitleView extends ViewGroup {
                     }
 
                     @Override
-                    public void onUserStyleChanged(CaptioningManager.CaptionStyle userStyle) {
+                    public void onUserStyleChanged(@NonNull CaptioningManager.CaptionStyle userStyle) {
                         super.onUserStyleChanged(userStyle);
                         Log.e(TAG, "onUserStyleChange");
                         mCcImplement.cc_setting.has_foreground_color = userStyle.hasForegroundColor();
@@ -103,34 +101,21 @@ public class CCSubtitleView extends ViewGroup {
                 mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
             }
             Log.d(TAG, "subtitle view init");
-            mInitCount += 1;
         }
     }
 
-    /**
-     * creat TVSubtitle
-     */
     public CCSubtitleView(Context context) {
         super(context);
-        mContext = context;
         init(context);
     }
 
-    /**
-     * creat TVSubtitle
-     */
     public CCSubtitleView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        mContext = context;
         init(context);
     }
 
-    /**
-     * creat TVSubtitle
-     */
     public CCSubtitleView(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
-        mContext = context;
         init(context);
     }
 
@@ -147,7 +132,7 @@ public class CCSubtitleView extends ViewGroup {
         String video_frame_width;
         String video_frame_height;
         synchronized(lock) {
-            Log.d(TAG, "dispatchDraw mUpdateViewByJson = " + mUpdateViewByJson);
+            Log.v(TAG, "dispatchDraw mUpdateViewByJson = " + mUpdateViewByJson);
             if (mUpdateViewByJson & !TextUtils.isEmpty(mJsonStr)) {
                 /* For atsc */
                 screen_mode = mSystemControlManager.readSysFs("/sys/class/video/screen_mode");
@@ -175,15 +160,18 @@ public class CCSubtitleView extends ViewGroup {
                     mCaptionWindow.updateParent(CCSubtitleView.this);
                 }
                 mCaptionWindow.updateCaptionWindow(mJsonStr);
-                mCaptionWindow.draw(canvas);
+                if (mCaptionWindow.init_flag) {
+                    mCaptionWindow.draw(canvas);
+                }
                 mUpdateViewByJson = false;
+            } else {
+                mCaptionWindow.draw(canvas);
             }
-
         }
         super.dispatchDraw(canvas);
     }
 
-    Handler mHandler = new Handler() {
+    final Handler mHandler = new Handler(Looper.getMainLooper()) {
         public void handleMessage(@NonNull Message msg) {
             //Log.d(TAG, "msg.what =" + msg.what);
             switch (msg.what) {
@@ -211,7 +199,7 @@ public class CCSubtitleView extends ViewGroup {
 
     public void showJsonStr(String str) {
         Log.d(TAG, "[showJsonStr]");
-        if (!TextUtils.isEmpty(str) && (str.equals(mJsonStr) == false)) {
+        if (!TextUtils.isEmpty(str) && (!str.equals(mJsonStr))) {
             mHandler.removeMessages(JSON_MSG_NORMAL);
             mHandler.obtainMessage(JSON_MSG_NORMAL, str).sendToTarget();
             mHandler.removeMessages(SUB_VIEW_SHOW);

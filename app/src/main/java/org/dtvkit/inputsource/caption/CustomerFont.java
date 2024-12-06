@@ -1,6 +1,7 @@
 package org.dtvkit.inputsource.caption;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -11,11 +12,13 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.file.Files;
 import java.util.Enumeration;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 public class CustomerFont {
+    private static final String TAG = "CustomerFont";
     public static void initFontInTread(@NonNull Context context) {
         new Thread(() -> {
             String unCryptDirStr = "font";
@@ -40,7 +43,7 @@ public class CustomerFont {
                         unCryptDir.getCanonicalPath() + "/");
             }
         } catch (IOException ex) {
-            ex.printStackTrace();
+            Log.i(TAG, "Exception in unzipUnCrypt: " + ex.getMessage());
         }
     }
 
@@ -83,7 +86,7 @@ public class CustomerFont {
                     fileParentDir.mkdirs();
                 }
             }
-            OutputStream out = new FileOutputStream(desFile);
+            OutputStream out = Files.newOutputStream(desFile.toPath());
             byte[] buffer = new byte[1024 * 1024];
             int realLength = in.read(buffer);
             while (realLength != -1) {

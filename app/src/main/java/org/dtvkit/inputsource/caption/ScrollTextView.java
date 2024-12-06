@@ -20,20 +20,18 @@ import android.graphics.Color;
 import android.graphics.Canvas;
 
 public class ScrollTextView extends TextView {
-    private static final String TAG = "ScrollTextView";
-    private static final int MINSPEED = 64;
-    private static final int MAXSPEED = 300;
-    private long scrollTime = -1;
+    //private static final String TAG = "ScrollTextView";
+    private static final int MIN_SPEED = 64;
+    private static final int MAX_SPEED = 300;
+    private long scrollTime;
     private long lastSetTextTime;
-    private Scroller mScroller;
-    private Context mContext;
+    private final Scroller mScroller;
     private Scroller mSetScroll;
     private boolean mHasBkColor;
     private boolean mStartScroll;
 
     public ScrollTextView(Context context) {
         super(context);
-        mContext = context;
         scrollTime = -1;
         mSetScroll = null;
         mScroller = new Scroller(context,new LinearInterpolator());
@@ -41,11 +39,6 @@ public class ScrollTextView extends TextView {
 
     public void setBkColor(int CcColor,int trans) {
         super.setBackgroundColor(Color.argb(trans & 0xff, Color.red(CcColor), Color.green(CcColor), Color.blue(CcColor)));
-        /*if (trans != 0) {
-            mHasBkColor = true;
-        } else {
-            mHasBkColor = false;
-        }*/
         mHasBkColor = true;
     }
     public boolean getHasBkColor() {
@@ -58,8 +51,8 @@ public class ScrollTextView extends TextView {
         }
         this.setScroller(mScroller);
         mStartScroll = true;
-        int adjustSpeed = -1;
-        if (scrollTime < speed && scrollTime > MINSPEED) {
+        int adjustSpeed;
+        if (scrollTime < speed && scrollTime > MIN_SPEED) {
             adjustSpeed = (int) scrollTime;
         } else {
             adjustSpeed = speed;
@@ -69,7 +62,7 @@ public class ScrollTextView extends TextView {
     @Override
     protected void onDraw(Canvas canvas) {
          ViewParent p = getParent();
-        if (p != null && p instanceof ViewGroup && ((ViewGroup)p).getVisibility() == View.VISIBLE) {
+        if (p instanceof ViewGroup && ((ViewGroup) p).getVisibility() == View.VISIBLE) {
             super.onDraw(canvas);
         }
     }
@@ -105,7 +98,7 @@ public class ScrollTextView extends TextView {
     }
 
     public void timeCount() {
-        if (lastSetTextTime < 0 || (System.currentTimeMillis()-lastSetTextTime ) > MAXSPEED) {
+        if (lastSetTextTime < 0 || (System.currentTimeMillis()-lastSetTextTime ) > MAX_SPEED) {
             lastSetTextTime = System.currentTimeMillis();
             scrollTime = -1;
         } else {

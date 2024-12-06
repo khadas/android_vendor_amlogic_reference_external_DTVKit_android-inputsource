@@ -22,18 +22,16 @@ import android.graphics.PorterDuffXfermode;
 import android.graphics.Typeface;
 import android.text.style.ReplacementSpan;
 import android.util.Log;
-import android.text.TextUtils;
+
+import androidx.annotation.NonNull;
+
 public class Spanning extends ReplacementSpan {
-    private static String TAG = "Spanning";
-    private int mWidth;
+    private static final String TAG = "Spanning";
     private WindowInfo mWindow;
-    private int mRowId;
-    private int mRStrId;
     private RowStrInfo mRowStr;
     private RowInfo mRow;
     private CcImplement.CaptionScreen mCapScreen;
     private boolean mStyleUseBroadcast;
-    private String mCCVersion;
 
     public Spanning() {
 
@@ -41,28 +39,26 @@ public class Spanning extends ReplacementSpan {
 
     @Override
     public int getSize(Paint paint, CharSequence text, int start, int end,Paint.FontMetricsInt fm) {
-        mWidth = (int) paint.measureText(text, start, end);
-        return mWidth;
+        return (int) paint.measureText(text, start, end);
     }
 
-    public void setCurrentRowStrID(CcImplement.CaptionWindow.Window w, int rowId, int StrId, CcImplement.CaptionScreen screen, boolean style_use_broadcast, String ccVersion/*, CcImplement.CaptionWindow capWindow*/) {
-        mRowId = rowId;
-        mRStrId = StrId;
+    public void setCurrentRowStrID(CcImplement.CaptionWindow.Window w, int rowId, int StrId,
+                                   CcImplement.CaptionScreen screen, boolean style_use_broadcast) {
         mCapScreen = screen;
         mStyleUseBroadcast = style_use_broadcast;
-        mCCVersion = ccVersion;
         mWindow = new WindowInfo(w);
-        CcImplement.CaptionWindow.Window.Rows row = w.rows[mRowId];
+        CcImplement.CaptionWindow.Window.Rows row = w.rows[rowId];
         if (row != null) {
-            mRowStr = new RowStrInfo(row.rowStrs[mRStrId], StrId == 0);
+            mRowStr = new RowStrInfo(row.rowStrArray[StrId], StrId == 0);
             mRow = new RowInfo(row);
         }
     }
 
     @Override
-    public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint paint) {
+    public void draw(@NonNull Canvas canvas, CharSequence text, int start, int end, float x,
+                     int top, int y, int bottom, @NonNull Paint paint) {
         if (mRowStr != null) {
-            RowStrDraw(canvas, text, start, end, x, top, y, bottom, paint);
+            RowStrDraw(canvas, text, start, end, top, paint);
         } else {
             canvas.drawText(text, start, end, x, y, paint);
         }
@@ -71,25 +67,23 @@ public class Spanning extends ReplacementSpan {
     /* Draw font and background
      * 1. Make sure background was drew first
      * */
-    void RowStrDraw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint fontpaint) {
+    void RowStrDraw(Canvas canvas, CharSequence text, int start, int end, int top, Paint fontpaint) {
         Paint background_paint = new Paint();
         int canvasWidth = canvas.getWidth();
-        Log.d("BBB","mRowStr"+mRowStr.pen_size+"fontscale"+mWindow.fontScale);
-        double str_top = top;
-        double str_bottom = bottom;
+        Log.d(TAG,"mRowStr " + mRowStr.pen_size + "font_scale" + mWindow.fontScale);
+        double str_bottom;
         if (mWindow.fontScale != 100 && mRowStr.pen_size.equalsIgnoreCase("small")) {
             str_bottom = (int) Math.ceil(top + mCapScreen.max_font_height *7/10);
-            canvasWidth = (int) Math.ceil(canvasWidth*7/10);
+            canvasWidth = (int) Math.ceil((double) (canvasWidth * 7) /10);
         }else if(mWindow.fontScale != 100 &&  mRowStr.pen_size.equalsIgnoreCase("standard")) {
             str_bottom = (int) Math.ceil(top + mCapScreen.max_font_height *85/100);
-            canvasWidth =(int) Math.ceil(canvasWidth*85/100);
+            canvasWidth = (int) Math.ceil((double) (canvasWidth * 85) /100);
         }else {
             str_bottom = (int) Math.ceil(top + mCapScreen.max_font_height);
-            canvasWidth =(int) Math.ceil(canvasWidth);
         }
         //top + mCapScreen.max_font_height;
         double str_left, str_right;
-        mRow.character_gap = canvasWidth/mWindow.col_count;
+        mRow.character_gap = (double) canvasWidth /mWindow.col_count;
 
         if (mWindow.justify.equalsIgnoreCase("right")) {
             str_right = canvasWidth;
@@ -101,14 +95,18 @@ public class Spanning extends ReplacementSpan {
             str_left = (canvasWidth - mRow.row_length_on_paint) / 2;
             str_right = str_left + mRowStr.string_length_on_paint;
         } else {
+            double start_x = mRow.row_start_x;
+            if (mRowStr.isStartStr && mRow.row_str_count == 1 && mRowStr.str_start_x == 1) {
+                start_x = 0.0;//workaround for C13/C14
+            }
             if (mRowStr.isStartStr) {
-                str_left = mRow.character_gap* mRowStr.str_start_x;
+                str_left = mRow.character_gap * start_x;
             }else {
-                str_left = mRowStr.pre_str_length + mRow.character_gap* mRow.row_start_x;
+                str_left = mRowStr.pre_str_length + mRow.character_gap * start_x;
             }
             str_right = str_left + mRowStr.string_length_on_paint;
             if (mRowStr.isStartStr && mRow.row_str_count == 1
-                && (str_right <  mRow.character_gap*mRow.row_start_x + mRow.row_length_on_paint)) {
+                && (str_right <  mRow.character_gap * start_x + mRow.row_length_on_paint)) {
                 str_right = mRow.character_gap * mRowStr.str_characters_count;
             }
         }
@@ -117,11 +115,7 @@ public class Spanning extends ReplacementSpan {
             if (text.toString().trim().isEmpty() && mRowStr.fg_opacity_int != 0) {
                 background_paint.setColor(mRowStr.fg_color);
                 background_paint.setAlpha(mRowStr.fg_opacity_int);
-                if (TextUtils.equals(android.os.Build.PRODUCT, "hazel")) {
-                    canvas.drawRect((float) str_left, (float) str_top, (float) canvas.getWidth(), (float) str_bottom, background_paint);
-                }else {
-                    canvas.drawRect((float) str_left, (float) str_top, (float) str_right, (float) str_bottom, background_paint);
-                }
+                canvas.drawRect((float) str_left, (float) (double) top, (float) str_right, (float) str_bottom, background_paint);
                 return;
             }
         }else {
@@ -130,7 +124,7 @@ public class Spanning extends ReplacementSpan {
             if (mWindow.fill_opacity_int != 0xff) {
                 background_paint.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SRC));
             }
-            canvas.drawRect((float) str_left, (float) str_top, (float) str_right, (float) str_bottom, background_paint);
+            canvas.drawRect((float) str_left, (float) (double) top, (float) str_right, (float) str_bottom, background_paint);
         }
         if (!mWindow.justify.equalsIgnoreCase("full")) {
             draw_text(canvas, text, start, end, mRowStr.font_face, mRowStr.font_size * mRowStr.font_scale,
@@ -141,8 +135,7 @@ public class Spanning extends ReplacementSpan {
         } else {
             double prior_character_position = str_left;
             //  int size = end - start;
-            int width = canvasWidth;
-            mRow.character_gap = width / mRow.row_characters_count;
+            mRow.character_gap = (double) canvasWidth / mRow.row_characters_count;
             for (int i = start; i < end; i++) {
                 draw_text(canvas, "" + text.charAt(i), 0, 1, mRowStr.font_face, mRowStr.font_size * mRowStr.font_scale,
                         (float) prior_character_position, (float) (str_bottom),
@@ -219,16 +212,11 @@ public class Spanning extends ReplacementSpan {
             raised = !edge_type.equalsIgnoreCase("depressed");
             int colorUp = raised ? fg_color : edge_color;
             int colorDown = raised ? edge_color : fg_color;
-            float offset = edge_width;
             paint.setColor(fg_color);
             paint.setStyle(Paint.Style.FILL);
-            paint.setShadowLayer(edge_width, -offset, -offset, colorUp);
+            paint.setShadowLayer(edge_width, -edge_width, -edge_width, colorUp);
             draw_str(canvas, text, start, end, left, distance, paint);
-            paint.setShadowLayer(edge_width, offset, offset, colorDown);
-            draw_str(canvas, text, start, end, left, distance, paint);
-        } else if (edge_type.equalsIgnoreCase("none")) {
-            paint.setColor(fg_color);
-            paint.setAlpha(opacity_int);
+            paint.setShadowLayer(edge_width, edge_width, edge_width, colorDown);
             draw_str(canvas, text, start, end, left, distance, paint);
         }
         if (underline) {
@@ -247,12 +235,12 @@ public class Spanning extends ReplacementSpan {
         int edge_color;
         int fg_color;
         int bg_color;
-        String pen_size = "standard";
-        String font_style = "default";
-        String offset = "normal";
-        String edge_type = "none";
-        String fg_opacity = "";
-        String bg_opacity = "";
+        String pen_size;
+        String font_style;
+        String offset;
+        String edge_type;
+        String fg_opacity;
+        String bg_opacity;
         double string_length_on_paint;
         double str_start_x;
         double str_left;
@@ -265,13 +253,13 @@ public class Spanning extends ReplacementSpan {
         Paint.FontMetricsInt fontMetrics;
 
         /* below is the actual parameters we used */
-        int fg_opacity_int = 0xff;
-        int bg_opacity_int = 0xff;
+        int fg_opacity_int;
+        int bg_opacity_int;
         double font_scale;
         Typeface font_face;
         double edge_width;
         boolean use_caption_manager_style;
-        boolean isStartStr = false;
+        boolean isStartStr;
 
         RowStrInfo(CcImplement.CaptionWindow.Window.Rows.RowStr str, boolean isStart) {
             isStartStr = isStart;
@@ -305,7 +293,7 @@ public class Spanning extends ReplacementSpan {
         }
     }
 
-    class RowInfo {
+    static class RowInfo {
         int row_str_count;
         double character_gap;
         double row_length_on_paint;
@@ -321,7 +309,7 @@ public class Spanning extends ReplacementSpan {
         }
     }
 
-    class WindowInfo {
+    static class WindowInfo {
         int heart_beat;
         int fill_opacity_int;
         String justify;
