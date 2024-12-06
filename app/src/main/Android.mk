@@ -41,7 +41,11 @@ else
 endif
 LOCAL_STATIC_JAVA_LIBRARIES += droidlogic.dtvkit.atf.aidl
 
-LOCAL_STATIC_JAVA_AAR_LIBRARIES += exo-player
+ifeq (1, $(shell expr $(PLATFORM_VERSION) \>= 14))
+    LOCAL_STATIC_JAVA_LIBRARIES += exoplayer-mediaprovider-core
+else
+    LOCAL_STATIC_JAVA_AAR_LIBRARIES += exo-player
+endif
 
 ifneq (0, $(shell expr $(PLATFORM_SDK_VERSION) \>= 29))
 LOCAL_STATIC_JAVA_LIBRARIES += android-support-constraint-layout
