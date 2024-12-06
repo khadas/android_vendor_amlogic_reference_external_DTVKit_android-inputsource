@@ -324,6 +324,7 @@ public class EpgSyncTask {
             // Compare the new programs with old programs one by one and update/delete the old one
             // or insert new program if there is no matching program in the database.
             ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+            long currentStreamTime = mMainService.getDTVRealTime();
             while (newProgramsIndex < fetchedProgramsCount) {
                 Program oldProgram = oldProgramsIndex < oldPrograms.size() ? oldPrograms.get(oldProgramsIndex) : null;
                 Program newProgram = newPrograms.get(newProgramsIndex);
@@ -357,6 +358,18 @@ public class EpgSyncTask {
                                 .build());
                         oldEventIdMap.remove(oldProgram.getEventId());
                         oldPrograms.remove(oldProgramsIndex);//No need to oldProgramsIndex++
+                    } else if ((oldProgram.getStartTimeUtcMillis() >= newProgram.getEndTimeUtcMillis()) &&
+                        (newProgram.getEndTimeUtcMillis() > currentStreamTime)) {
+                        //Log.d(TAG, "currentStreamTime is : " + currentStreamTime);
+                        if (!mMainService.shouldUpdateProgramMetadata(oldProgram, newProgram)) {
+                            ops.add(ContentProviderOperation
+                                .newInsert(TvContract.Programs.CONTENT_URI)
+                                .withValues(newProgram.toContentValues())
+                                .build());
+                            oldEventIdMap.remove(oldProgram.getEventId());
+                            oldPrograms.remove(oldProgramsIndex);
+                            newProgramsIndex++;
+                        }
                     } else {
                         // No match. The new program does not match any of the old programs. Insert
                         // it as a new program.

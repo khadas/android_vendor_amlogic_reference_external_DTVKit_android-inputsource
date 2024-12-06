@@ -150,6 +150,7 @@ public abstract class EpgSyncJobService extends Service {
     public abstract List<Program> getNowNextProgramsForChannel(Uri channelUri, Channel channel);
 
     public abstract List<EventPeriod> getListOfUpdatedEventPeriods();
+    public abstract long getDTVRealTime();
 
     private EpgSyncTask mEpgSyncTask;
 

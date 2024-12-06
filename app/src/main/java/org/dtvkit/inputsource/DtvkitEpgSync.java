@@ -780,6 +780,19 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     }
 
     @Override
+    public long getDTVRealTime() {
+        long realTime = 0;
+        try {
+            JSONArray array = new JSONArray();
+            realTime = DtvkitGlueClient.getInstance().request("Dvb.GetDTVRealTime", array).getLong("data");
+        } catch (Exception e) {
+          Log.e(TAG, "getDTVRealTime = " + e.getMessage());
+        }
+        Log.d(TAG, "getDTVRealTime, realTime is :" + realTime);
+        return realTime;
+    }
+
+    @Override
     public List<Program> getAllProgramsForChannel(Uri channelUri, Channel channel) {
         List<Program> programs = new ArrayList<>();
         String dvbUri = getDtvkitChannelUri(channel);
@@ -790,7 +803,6 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             JSONArray events = DtvkitGlueClient.getInstance()
                     .request("Dvb.getListOfEvents", args)
                     .getJSONArray("data");
-
             //JSONArray forwardEvents = getFvpForwardProgramInfo(events); //get fvp forward event and parse
             for (int i = 0; i < events.length(); i++) {
                 JSONObject event = events.getJSONObject(i);
