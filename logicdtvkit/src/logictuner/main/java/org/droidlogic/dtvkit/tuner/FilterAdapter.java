@@ -107,7 +107,7 @@ public class FilterAdapter {
 
     private int configure(FilterConfiguration config) {
         int result = Tuner.INVALID_FILTER_ID;
-        if (null != mFilter) {
+        if ((null != mFilter) && (Tuner.INVALID_FILTER_ID != mFilter.getId())) {
             if ((null != config) && (config instanceof FilterConfiguration)) {
                 result = mFilter.configure(config);
                 if (DEBUG) {
@@ -118,7 +118,7 @@ public class FilterAdapter {
                 Log.e(TAG, "configure error");
             }
         } else {
-            Log.e(TAG, "filter has close");
+            Log.e(TAG, "filter has close or filter id is invalid");
         }
         return result;
     }
@@ -139,7 +139,7 @@ public class FilterAdapter {
 
     private int setDataSource(Filter source) {
         int result = Tuner.INVALID_FILTER_ID;
-        if (null != mFilter) {
+        if ((null != mFilter) && (Tuner.INVALID_FILTER_ID != mFilter.getId())) {
             if ((null != source) && (source instanceof Filter)) {
                 result = mFilter.setDataSource(source);
                 mFilter = source;
@@ -151,48 +151,48 @@ public class FilterAdapter {
                 Log.e(TAG, "setDataSource error");
             }
         } else {
-            Log.e(TAG, "filter has close");
+            Log.e(TAG, "filter has close or filter id is invalid");
         }
         return result;
     }
 
     private int start() {
         int result = Tuner.INVALID_FILTER_ID;
-        if (null != mFilter) {
+        if ((null != mFilter) && (Tuner.INVALID_FILTER_ID != mFilter.getId())) {
             mFilterStatus = FILTER_START;
             result = mFilter.start();
             if (DEBUG) Log.d(TAG, "start filter id :" + mFilter.getId() + " result : " + result);
         } else {
-            Log.e(TAG, "filter has close");
+            Log.e(TAG,"filter has close or filter id is invalid");
         }
         return result;
     }
 
     private int stop() {
         int result = Tuner.INVALID_FILTER_ID;
-        if (null != mFilter) {
+        if ((null != mFilter) && (Tuner.INVALID_FILTER_ID != mFilter.getId())) {
             mFilterStatus = FILTER_STOP;
             result = mFilter.stop();
             if (DEBUG) Log.d(TAG, "stop filter id :" + mFilter.getId() + " result : " + result);
         } else {
-            Log.e(TAG, "filter has close");
+            Log.e(TAG, "filter has close or filter id is invalid");
         }
         return result;
     }
 
     private int flush() {
         int result = Tuner.INVALID_FILTER_ID;
-        if (null != mFilter) {
+        if ((null != mFilter) && (Tuner.INVALID_FILTER_ID != mFilter.getId())) {
             result = mFilter.flush();
             if (DEBUG) Log.d(TAG, "flush filter id :" + mFilter.getId() + " result : " + result);
         } else {
-            Log.e(TAG, "filter has close");
+            Log.e(TAG,"filter has close or filter id is invalid");
         }
         return result;
     }
 
     private void close() {
-        if (null != mFilter) {
+        if ((null != mFilter) && (Tuner.INVALID_FILTER_ID != mFilter.getId())) {
             if (DEBUG) Log.d(TAG, "close filter id :" + mFilter.getId());
             setCallback(0);
             synchronized (mLock) {
@@ -210,14 +210,14 @@ public class FilterAdapter {
             }
             if (DEBUG) Log.d(TAG, "close filter finish");
         } else {
-            Log.e(TAG, "filter has close");
+            Log.e(TAG, "filter has close or filter id is invalid");
         }
     }
 
     private int read(byte[] buffer, long offset, long size) {
         //TBD:need check array length
         int result = Tuner.INVALID_FILTER_ID;
-        if (null != mFilter) {
+        if ((null != mFilter) && (Tuner.INVALID_FILTER_ID != mFilter.getId())) {
             try {
                 result = mFilter.read(buffer, offset, size);
             } catch (Exception e) {
@@ -226,7 +226,7 @@ public class FilterAdapter {
             //Log.d(TAG, "read filter id :" + mFilter.getId() + " offset : " + offset +
             // " size : " + size + " buffer : " + buffer + " result : " + result);
         } else {
-            Log.e(TAG, "filter has close");
+            Log.e(TAG, "filter has close or filter id is invalid");
         }
 /* test code for dump filter buffer data
         if (null != buffer) {

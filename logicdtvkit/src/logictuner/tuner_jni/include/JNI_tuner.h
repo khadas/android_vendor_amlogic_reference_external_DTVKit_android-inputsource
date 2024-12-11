@@ -140,6 +140,17 @@ enum TUNER_TYPE {
     TUNER_TYPE_LIVE_2               = 6,
     TUNER_TYPE_BACKGROUND           = 7,
 };
+
+enum TUNER_RESULT {
+    RESULT_SUCCESS             = 0,
+    RESULT_UNAVAILABLE         = 1,
+    RESULT_NOT_INITIALIZED     = 2,
+    RESULT_INVALID_STATE       = 3,
+    RESULT_INVALID_ARGUMENT    = 4,
+    RESULT_OUT_OF_MEMORY       = 5,
+    RESULT_UNKNOWN_ERROR       = 6,
+};
+
 /*
 struct AMTuner : public RefBase {
     AMTuner(JNIEnv *env, jobject thiz);
