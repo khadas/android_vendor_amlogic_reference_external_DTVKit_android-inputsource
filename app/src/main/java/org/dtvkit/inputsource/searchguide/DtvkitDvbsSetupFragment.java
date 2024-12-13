@@ -211,7 +211,6 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
     @Override
     public void onActivityCreated(@Nullable Bundle savedInstanceState) {
         super.onActivityCreated(savedInstanceState);
-        initHandler();
         Intent cIntent = getActivity().getIntent();
         if (cIntent != null) {
             pvrStatus = cIntent.getStringExtra(ConstantManager.KEY_LIVETV_PVR_STATUS);
@@ -226,6 +225,7 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.sat_setup, container, false);
+        initHandler();
         mOptional = view.findViewById(R.id.option_set_btn);
         mOptional.setOnClickListener(v -> {
             Intent intentSet = new Intent();

@@ -168,7 +168,8 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
     }
 
     private boolean showSearchFragment(boolean show) {
-        if (getFragmentManager().isDestroyed()) {
+        if (getFragmentManager().isDestroyed() || getFragmentManager().isStateSaved()) {
+            Log.i(TAG, "showSearchFragment wrong status");
             return true;
         }
         List<Fragment> fragments = getFragmentManager().getFragments();
