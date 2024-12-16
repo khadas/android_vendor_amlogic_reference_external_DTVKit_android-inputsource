@@ -1191,6 +1191,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
         addTunerSession(session);
         createHbbTvManager();
+        setCIPlusServiceReady();
         return session;
     }
 
@@ -1208,6 +1209,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
         addTunerSession(session);
         createHbbTvManager();
+        setCIPlusServiceReady();
         return session;
     }
 
@@ -1745,11 +1747,36 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private final DtvkitGlueClient.SignalHandler mCIPLUSCardHandler = (signal, data) -> {
         if (signal.equals("CIPLUS_CARD_INSERT")) {
-            Log.i(TAG, "CIPLUS_CARD_INSERT");
             PropSettingManager.setProp(PropSettingManager.CIPLUS_CARD_INSERTED_STATE, "insert");
         } else if (signal.equals("CIPLUS_CARD_REMOVE")) {
-            Log.i(TAG, "CIPLUS_CARD_REMOVE");
             PropSettingManager.setProp(PropSettingManager.CIPLUS_CARD_INSERTED_STATE, "remove");
+        } else if (signal.equals("CIPLUS_PROFILE_SCAN_REQUIRED")) {
+            //tell app to search related module
+            try {
+                int module = data.getInt("value");
+                Log.d(TAG, "Ci operator request, need yes/no. module no. " + module);
+                if (getMainTunerSession() != null) {
+                    Bundle searchBundle = new Bundle();
+                    searchBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_REQUEST);
+                    searchBundle.putInt(ConstantManager.VALUE_CI_PLUS_SEARCH_MODULE, module);
+                    getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, searchBundle);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "CiOpSearchRequest Exception = " + e.getMessage());
+            }
+        } else if (signal.equals("CIPLUS_PROFILE_SCAN_PROGRESS")) {
+            // only a status and skip it for the moment
+            try {
+                if (data.getInt("value") == 3 && getMainTunerSession() != null) {
+                    Log.d(TAG, "Ci operator search has finished");
+                    Bundle finishBundle = new Bundle();
+                    finishBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_FINISHED);
+                    finishBundle.putBoolean(ConstantManager.VALUE_CI_PLUS_SEARCH_RESULT_IS_OPERATOR_PROFILE_SUPPORTED, isOperatorProfileSupported());
+                    getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, finishBundle);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "CiOpSearchFinished Exception = " + e.getMessage());
+            }
         }
     };
 
@@ -2965,7 +2992,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return false;
             }
             DtvkitGlueClient.getInstance().registerSignalHandler(mHandler);
-            setCIPlusServiceReady();
             if (mHbbTvManager != null) {
                 mHbbTvManager.setTuneChannelUri(channelUri);
             }
@@ -5235,39 +5261,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         channelBundle.putInt(ConstantManager.VALUE_CI_PLUS_TUNE_QUIETLY, 0);
                         sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, channelBundle);
                     }
-                } else if (signal.equals("CIPLUS_PROFILE_SCAN_REQUIRED")) {
-                    //tell app to search related module
-                    try {
-                        int module = data.getInt("value");
-                        Log.d(TAG, "Ci operator request, need yes/no. module no. " + module);
-                        if (PropSettingManager.getBoolean(PropSettingManager.CI_PROFILE_SEARCH_TEST, false)) {
-                            if (mMainHandle != null) {
-                                mMainHandle.removeMessages(MSG_CI_UPDATE_PROFILE_CONFIRM);
-                                mMainHandle.sendMessageDelayed(mMainHandle.obtainMessage(MSG_CI_UPDATE_PROFILE_CONFIRM, module, 0), MSG_SHOW_STREAM_CHANGE_DELAY);
-                            }
-                        } else {
-                            Bundle searchBundle = new Bundle();
-                            searchBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_REQUEST);
-                            searchBundle.putInt(ConstantManager.VALUE_CI_PLUS_SEARCH_MODULE, module);
-                            sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, searchBundle);
-                        }
-                    } catch (Exception e) {
-                        Log.e(TAG, "CiOpSearchRequest Exception = " + e.getMessage());
-                    }
-                } else if (signal.equals("CIPLUS_PROFILE_SCAN_PROGRESS")) {
-                    // only a status and skip it for the moment
-                    try {
-                        int status = data.getInt("value");
-                        if (status == 3) {
-                            Log.d(TAG, "Ci operator search has finished");
-                            Bundle finishBundle = new Bundle();
-                            finishBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_FINISHED);
-                            finishBundle.putBoolean(ConstantManager.VALUE_CI_PLUS_SEARCH_RESULT_IS_OPERATOR_PROFILE_SUPPORTED, isOperatorProfileSupported());
-                            sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, finishBundle);
-                        }
-                    } catch (Exception e) {
-                        Log.e(TAG, "CiOpSearchFinished Exception = " + e.getMessage());
-                    }
                 } else if (signal.equals("CIPLUS_HAS_TRICK_CONTROL")) {
                     Bundle playbackBundle = new Bundle();
                     playbackBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_TRICK_CONTROL);
@@ -5684,7 +5677,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         //ci plus update
         protected static final int MSG_CI_UPDATE_PROFILE_OVER = 50;
-        protected static final int MSG_CI_UPDATE_PROFILE_CONFIRM = 51;
         protected static final int MSG_CI_UPDATE_PROFILE_OVER_DELAY = 3000;//3S
 
         protected static final int MSG_CHECK_RESOLUTION_PERIOD = 1000;//MS
@@ -6229,9 +6221,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 session.mView.hideOverLay();
                             }
                         }
-                        break;
-                    case MSG_CI_UPDATE_PROFILE_CONFIRM:
-                        showOpSearchConfirmDialog(session.outService.getApplicationContext(), msg.arg1);
                         break;
                     case MSG_CAS_OSM_PREPARE_WINDOW:
                         if (session.mView != null) {
@@ -9639,42 +9628,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void showToast(String str) {
         Toast.makeText(DtvkitTvInput.this, str, Toast.LENGTH_SHORT).show();
-    }
-
-    private void showOpSearchConfirmDialog(final Context context, int module) {
-        if (context == null || module == -1) {
-            Log.d(TAG, "showOpSearchConfirmDialog null context or module");
-            return;
-        }
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        final AlertDialog alert = builder.create();
-        final View dialogView = View.inflate(context, R.layout.confirm_search, null);
-        final TextView title = dialogView.findViewById(R.id.dialog_title);
-        final Button confirm = dialogView.findViewById(R.id.confirm);
-        final Button cancel = dialogView.findViewById(R.id.cancel);
-
-        title.setText(R.string.ci_profile_update_available);
-        confirm.setText(R.string.ci_profile_channel_update_confirm);
-        cancel.setText(R.string.ci_profile_channel_update_cancel);
-        confirm.requestFocus();
-        cancel.setOnClickListener(v -> alert.dismiss());
-        confirm.setOnClickListener(v -> {
-            confirm.setEnabled(false);
-            cancel.setEnabled(false);
-            title.setText(R.string.ci_profile_channel_updating);
-            doOperatorSearch(module);
-            alert.dismiss();
-        });
-        alert.setOnDismissListener(dialog -> Log.d(TAG, "showOpSearchConfirmDialog onDismiss"));
-        alert.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-        alert.setView(dialogView);
-        alert.show();
-        WindowManager.LayoutParams params = alert.getWindow().getAttributes();
-        params.width = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP,
-                500, context.getResources().getDisplayMetrics());
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        alert.getWindow().setAttributes(params);
-        alert.getWindow().setBackgroundDrawableResource(R.drawable.dialog_background);
     }
 
     private void showTKGSUserMsgDialog(final Context context, String msg) {

@@ -39,7 +39,6 @@ public class PropSettingManager {
     //ci simulate test define
     public static final String CI_PROFILE_ADD_TEST = "vendor.sys.tv.add.profile";
     public static final String CI_PROFILE_TEST = "vendor.sys.tv.test.profile";
-    public static final String CI_PROFILE_SEARCH_TEST = "vendor.sys.tv.test.search";
     public static final String CI_MENU_ITEM_TEST = "vendor.sys.tv.test.ci_item";
     public static final String CIPLUS_CARD_INSERTED_STATE = "vendor.sys.tv.ciplus.card.state";
     //EWS simulate test define
