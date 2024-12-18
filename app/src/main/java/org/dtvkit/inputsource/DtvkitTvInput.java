@@ -4950,7 +4950,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         case "blocked":
                             boolean isAtv = type.equals("ATV");
                             boolean isAtsc = DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC;
-                            boolean isIsdb = mTunedChannel.getType().startsWith("TYPE_ISDB");
+                            boolean isIsdb = false;
+                            if (mTunedChannel != null && mTunedChannel.getType() != null) {
+                                isIsdb = mTunedChannel.getType().startsWith("TYPE_ISDB");
+                            }
                             playerState = PlayerState.BLOCKED;
                             if (mMainHandle != null) {
                                 mMainHandle.removeMessages(MSG_EVENT_SHOW_HIDE_OVERLAY);
