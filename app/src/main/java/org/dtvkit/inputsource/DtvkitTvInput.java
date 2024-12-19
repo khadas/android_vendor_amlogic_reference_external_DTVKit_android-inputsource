@@ -3024,7 +3024,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 if (Channel.isATV(newChannel)) {
                     playResult = playerPlay_ATV(newChannel);
-                    setATVMtsMode(mContext, newChannel.getInternalProviderData().getInt("audio_out_mode"));
+                    TvMTSSetting.MTSMode mode = mTvMTSSetting.getAtvMTSMode();
+                    if (mode != null) {
+                        int channelOutMode = newChannel.getInternalProviderData().getInt("audio_out_mode");
+                        if (mode.getSTD().getValue() == TvMTSSetting.BTSC_STD && channelOutMode < 0) {
+                            List<TvMTSSetting.Mode> mtsModeList = mode.getOutList();
+                            channelOutMode = mtsModeList.get(mtsModeList.size() - 1).getValue();
+                            Log.d(TAG, "Use prefer mode:" + channelOutMode);
+                        }
+                        setATVMtsMode(channelOutMode);
+                    }
                 } else {
                     playResult = playerPlay(INDEX_FOR_MAIN, dvbUri, mAudioADAutoStart,
                             mainMuteStatus, 0, previousUriStr, nextUriStr).equals("ok");
@@ -4405,7 +4414,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 playerSeekTo(seekTime / 1000);
             } else if (ConstantManager.ACTION_ATV_SET_MTS_OUTPUT_MODE.equals(action) && data != null) {
                 int value = data.getInt("mts_output_mode", 0);
-                setATVMtsMode(mContext, value);
+                setATVMtsMode(value);
             } else if (ConstantManager.ACTION_ATV_GET_MTS_INPUT_MODE.equals(action)) {
                 int value = TvMTSSetting.getInstance().getAtvMTSInModeValue();
                 DataProviderManager.putIntValue(mContext, action, value);
@@ -6007,7 +6016,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         TvChannelSetting test = new TvChannelSetting();
                         mTunedChannel = TvContractUtils.getChannel(mContentResolver, TvContract.buildChannelUri(mTunedChannel.getId()));
                         test.setAtvFineTune(getApplicationContext(), mTunedChannel, msg.arg1);
-                        setATVMtsMode(mContext, mMtsOutMode);
+                        setATVMtsMode(mMtsOutMode);
                     } break;
                     case MSG_UPDATE_UTC_TIME:
                         PropSettingManager.updateStreamTime(mParameterManager.getDTVRealTime(), mParameterManager.getBroadcastTime(),
@@ -8252,11 +8261,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
-    private void setATVMtsMode(Context context, int value) {
+    private void setATVMtsMode(int value) {
         int setmode = 0;
         int savedmode = Math.max(0, value);
         List<TvMTSSetting.Mode> supportMode = mTvMTSSetting.getAtvMTSMode().getOutList();
-        Collections.sort(supportMode);
         for (TvMTSSetting.Mode mode : supportMode) {
             if (mode.getValue() == savedmode) {
                 setmode = mode.getValue();

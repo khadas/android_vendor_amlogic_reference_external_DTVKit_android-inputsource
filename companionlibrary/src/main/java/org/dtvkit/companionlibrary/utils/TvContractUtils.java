@@ -91,6 +91,7 @@ public class TvContractUtils {
         {
             put(Channel.KEY_FREQUENCY, "0");
             put(Channel.KEY_FINE_TUNE, "0");
+            put(Channel.KEY_AUDIO_OUT_MODE, "-1");
         }
     };
 
@@ -135,7 +136,7 @@ public class TvContractUtils {
             sources.add("ISDB-T");
             sources.add("ATSC-T");
             sources.add("ATSC-C");
-            sources.add("ATV");
+            // sources.add("ATV");
         }
         for (String source : sources) {
             // 1.first get existed channels in tv.db

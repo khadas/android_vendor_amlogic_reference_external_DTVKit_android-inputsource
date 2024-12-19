@@ -10,6 +10,7 @@
 package org.droidlogic.dtvkit;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import android.util.Log;
@@ -162,6 +163,7 @@ public class TvMTSSetting {
         }
 
         public List<Mode> getOutList() {
+            Collections.sort(OutList);
             return OutList;
         }
 
