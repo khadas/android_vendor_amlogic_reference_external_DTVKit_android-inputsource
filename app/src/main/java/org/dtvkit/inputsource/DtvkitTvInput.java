@@ -253,6 +253,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private TunerAdapter mMainTuner = null;
     private final Object mMainTunerResourceLock = new Object();
     private Rrt5DataBaseManager mRrt5DataBaseManager = null;
+    private boolean mHbbtvInited = false;
 
     public DtvkitTvInput() {
         Log.i(TAG, "newInstance");
@@ -3030,6 +3031,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             }
             mParameterManager.saveChannelIdForSource(newChannel.getId());
+            //// hbbtv init at first tune
+            if (!mHbbtvInited) {
+                runOnMainThread(()->{
+                    Log.d(TAG,"do tune init hbbtv");
+                    initHbbtvResource();
+                    mHbbtvInited = true;
+                    if (mHbbTvManager != null) {
+                        mHbbTvManager.setTuneChannelUri(channelUri);
+                    }
+                });
+            }
             if (playResult) {
                 userDataStatus(true);
             } else {
@@ -3331,12 +3343,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mView.setOverlayTarget();
             mView.setOverlaySubtitleListener();
-            if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
+            /*if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
                 initHbbtvResource();
             } else {
                 mMainHandle.sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
                         MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
-            }
+            }*/
             return mView;
         }
 
@@ -3488,8 +3500,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
-        @MainThread
-        private void initHbbtvResource() {
+        public void initHbbtvResource() {
             if (mIsPip) {
                 return;
             }
@@ -3514,6 +3525,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             if (mHbbTvManager != null) {
                 Log.d(TAG, "deInit HbbtvResource");
+                mHbbtvInited = false;
                 mHbbTvManager.releaseHbbTvResource();
             }
         }
