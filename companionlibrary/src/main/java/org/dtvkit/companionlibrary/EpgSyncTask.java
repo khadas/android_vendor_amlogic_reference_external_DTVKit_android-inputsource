@@ -309,7 +309,7 @@ public class EpgSyncTask {
             // Skip the past programs. They will be automatically removed by the system.
             for (Program program : oldPrograms) {
                 if (/*program.getEndTimeUtcMillis() < System.currentTimeMillis() ||*/
-                        program.getEndTimeUtcMillis() > firstNewProgram.getStartTimeUtcMillis()) {
+                        program.getEndTimeUtcMillis() >= firstNewProgram.getStartTimeUtcMillis()) {
                     break;
                 } else {
                     oldProgramsIndex++;
@@ -400,7 +400,6 @@ public class EpgSyncTask {
                     if (DEBUG) Log.i(TAG, "updatePrograms newDelete oldProgram" + ops.size());
                     oldEventIdMap.remove(oldProgram.getEventId());
                     oldPrograms.remove(oldProgram);
-                    oldProgramsIndex--;
                 }
                 if (DEBUG) Log.i(TAG, "updatePrograms applyBatch ops " + ops.size() + ", newProgramsIndex = " + newProgramsIndex);
                 // Throttle the batch operation not to cause TransactionTooLargeException.
