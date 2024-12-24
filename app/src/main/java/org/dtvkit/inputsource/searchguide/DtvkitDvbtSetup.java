@@ -961,10 +961,10 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         } else {
             array.put(0);
         }
-        if (mDvbcFreqAutoEdit != null) {
-            array.put(mDvbcFreqAutoEdit.getValue() * 1000 *1000);//hz
-        } else {
-            array.put(0);
+        try {
+            array.put(mDvbcFreqAutoEdit != null ? mDvbcFreqAutoEdit.getFloatValue() * 1000 *1000 : 0);//hz
+        } catch (Exception e) {
+            Log.d(TAG, "initDvbcScanParamsEx put DvbcFreq error");
         }
         if (mDvbcSymAutoEdit != null) {
             array.put(mDvbcSymAutoEdit.getValue());
@@ -2274,9 +2274,9 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                         mEditText.setHint("" + mMinNumber + "~" + mMaxNumber + " " + mUnit);
                     } else {
                         String strValue = mEditText.getText().toString();
-                        int value = mDefault;
+                        float value = mDefault;
                         try {
-                            value = Integer.parseInt(strValue);
+                            value = Float.parseFloat(strValue);
                         } catch (Exception e) {
                         }
                         if (value > mMaxNumber || value < mMinNumber) {
@@ -2285,7 +2285,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                             }
                             mEditText.setHint(mDefaultHint);
                             mEditText.setText("");
-                        }else {
+                        } else {
                             if (mDefault != value) {
                                 mEditText.setHint(strValue);
                             } else {
@@ -2314,6 +2314,22 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             }
             try {
                 ret = Integer.parseInt(strValue);
+            } catch (Exception e) {
+            }
+            if (ret > mMaxNumber || ret < mMinNumber) {
+                ret = mDefault;
+            }
+            return ret;
+        }
+
+        public float getFloatValue() {
+            float ret = mDefault;
+            String strValue = mEditText.getText().toString();
+            if (TextUtils.isEmpty(strValue)) {
+                return ret;
+            }
+            try {
+                ret = Float.parseFloat(strValue);
             } catch (Exception e) {
             }
             if (ret > mMaxNumber || ret < mMinNumber) {
