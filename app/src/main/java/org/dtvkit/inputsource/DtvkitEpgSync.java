@@ -699,7 +699,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 } else {
                     String genre_str;
                     if (genres.length == 0) {
-                        genre_str = (content_value <= 0xff) ? content_level_1 : content_level_2;
+                        genre_str = !TextUtils.isEmpty(content_level_2) && content_value <= 0xff ? content_level_2 : content_level_1;
                         if (!TextUtils.isEmpty(genre_str)) {
                             data.put("genre", genre_str);
                         }
@@ -854,7 +854,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 } else {
                     String genre_str;
                     if (genres.length == 0) {
-                        genre_str = (content_value <= 0xff) ? content_level_1 : content_level_2;
+                        genre_str = !TextUtils.isEmpty(content_level_2) && content_value <= 0xff ? content_level_2 : content_level_1;
                         if (!TextUtils.isEmpty(genre_str)) {
                             data.put("genre", genre_str);
                         }
@@ -894,7 +894,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 } else {
                     String genre_str;
                     if (genres.length == 0) {
-                        genre_str = (content_value <= 0xff) ? content_level_1 : content_level_2;
+                        genre_str = !TextUtils.isEmpty(content_level_2) && content_value <= 0xff ? content_level_2 : content_level_1;
                         if (!TextUtils.isEmpty(genre_str)) {
                             data.put("genre", genre_str);
                         }
