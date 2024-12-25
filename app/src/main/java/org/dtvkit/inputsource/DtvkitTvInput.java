@@ -3066,7 +3066,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mParameterManager.saveChannelIdForSource(newChannel.getId());
             //// hbbtv init at first tune
-            if (!mHbbtvInited) {
+            if (!mHbbtvInited && DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ATSC
+                && DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ISDB) {
                 runOnMainThread(()->{
                     Log.d(TAG,"do tune init hbbtv");
                     initHbbtvResource();
