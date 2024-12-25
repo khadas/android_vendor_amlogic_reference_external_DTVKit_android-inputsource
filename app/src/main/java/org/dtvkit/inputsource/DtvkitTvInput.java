@@ -6202,7 +6202,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 } catch (InternalProviderData.ParseException e) {
                                     e.printStackTrace();
                                 }
-                                if (newUri.equals(dvb)) {
+                                if (TextUtils.equals(newUri, dvb)) {
                                     channel = nextChannel;
                                     break;
                                 }
