@@ -236,12 +236,55 @@ public class TIASGingaSetting implements GingaSettingInteractive, GingaModuleInt
             Log.e(TAG, "not bind ginga service");
             return;
         }
+
         try {
             Log.d(TAG, "stopAllGingaApplications");
             mAstrotvService.gingaApplicationListStopAllApplications();
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
+    }
+
+    public void setWindowTokenToGinga(IBinder windowToken, Rect frame) {
+        if (!checkAndWaitServiceForInitialize()) {
+            Log.e(TAG, "bind ginga service failed");
+        }
+
+        if (null == mAstrotvService) {
+            Log.e(TAG, "not bind ginga service");
+            return;
+        }
+        try {
+            Log.d(TAG, "setWindowTokenToGinga : " + windowToken);
+            mAstrotvService.setGraphicView(windowToken, frame);
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
+    /**
+     * @hide
+     * wait for ginga Astrotv Service initialize need 40S
+     */
+    private boolean checkAndWaitServiceForInitialize() {
+        int count = WAIT_MIRAKULO_SERVICE_READY_COUNT_FOR_INITIAL;
+        synchronized (this) {
+            do {
+                if (null != mAstrotvService) {
+                    if (count != WAIT_MIRAKULO_SERVICE_READY_COUNT_FOR_INITIAL)
+                        Log.w(TAG, "wait initialize " + (WAIT_MIRAKULO_SERVICE_READY_COUNT_FOR_INITIAL - count) * 100  + "ms Ginga Service available");
+                    return true;
+                } else {
+                    try {
+                        Thread.sleep(100L);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+                count--;
+            } while (count > 0);
+        }
+        Log.e(TAG,"wait initialize " + (WAIT_MIRAKULO_SERVICE_READY_COUNT_FOR_INITIAL - count) * 100  + "ms Ginga Service not available");
+        return false;
     }
 
     /**

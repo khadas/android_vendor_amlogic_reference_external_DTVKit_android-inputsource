@@ -3418,6 +3418,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
 
         private void setWindowToken() {
+            int dvbSource = getCurrentDvbSource();
+            if (ParameterManager.SIGNAL_ISDBT != dvbSource) {
+                Log.d(TAG, "don't create GingaManager, because not ISDB source");
+                return;
+            }
+            if (false == FeatureUtil.getFeatureSupportGinga()) {
+                return;
+            }
             try {
                 IBinder token = null;
                 TvInputService.Session session = DtvkitTvInputSession.this;
@@ -5021,9 +5029,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (pipFlag) {
                 return;
             }
-            if (null != mGingaManager) {
-                boolean ignoreAutoFlag= getRemGingaIgnoreAutoFlag();
-                mGingaManager.gingaLaunch(session, windowToken, frame, ignoreAutoFlag);
+            if (FeatureUtil.getFeatureSupportTunerFramework()) {
+                TIASGingaSetting.getInstance().setWindowTokenToGinga(windowToken, frame);
+            } else {
+                if (null != mGingaManager) {
+                    boolean ignoreAutoFlag= getRemGingaIgnoreAutoFlag();
+                    mGingaManager.gingaLaunch(session, windowToken, frame, ignoreAutoFlag);
+                }
             }
         }
 

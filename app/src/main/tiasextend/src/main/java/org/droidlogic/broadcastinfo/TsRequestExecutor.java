@@ -18,7 +18,7 @@ import android.media.tv.tuner.filter.Filter;
 import com.droidlogic.broadcastinfo.BroadcastRequestExecutor;
 
 public class TsRequestExecutor extends BroadcastRequestExecutor {
-    private static final String TAG = "TsRequestExecutor1";
+    private static final String TAG = "TsRequestExecutor";
 
     private static final long BUFFER_SIZE_SECTION_DEFAULT = 1024 * 4L;
     private static final long BUFFER_SIZE_SECTION_LARGE = 1024 * 16L;
@@ -38,11 +38,7 @@ public class TsRequestExecutor extends BroadcastRequestExecutor {
     @Override
     void onRelease() {
         if (null != mTsFilter) {
-        Log.d(TAG, "onRelease filter id : " + mTsFilter.getId() + " mShareFilterToken : " + mShareFilterToken);
-            if (null != mShareFilterToken) {
-                mTsFilter.freeSharedFilterToken(mShareFilterToken);
-                mShareFilterToken = null;
-            }
+            Log.d(TAG, "onRelease filter id : " + mTsFilter.getId());
             mTsFilter.stop();
             mTsFilter.close();
             mTsFilter = null;

@@ -47,7 +47,7 @@ public class PesRequestExecutor extends BroadcastRequestExecutor {
         int pid = pesRequest.getTsPid();
         int streamId = pesRequest.getStreamId();
 
-        Log.d(TAG, "getShareFilterToken request Pid : " + mRequest.getRequestId() + " pid :" + pid + " streamId : " + streamId);
+        Log.d(TAG, "getShareFilterToken request id : " + mRequest.getRequestId() + " pid :" + pid + " streamId : " + streamId);
         //Open Filter
         mPesFilter = mTuner.openFilter(Filter.TYPE_TS, Filter.SUBTYPE_PES, BUFFER_SIZE_PES_DEFAULT, null, null);
         if (null != mPesFilter) {
