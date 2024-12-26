@@ -1,54 +1,59 @@
 package com.droidlogic.dtvkit.inputsource.service;
 
 import android.app.Service;
-import android.content.Intent;
-import android.os.IBinder;
-import android.os.RemoteException;
-import android.os.RemoteCallbackList;
-import android.provider.Settings;
-import android.util.Log;
-import android.content.ComponentName;
 import android.content.BroadcastReceiver;
-import android.content.IntentFilter;
-import android.support.v4.content.LocalBroadcastManager;
 import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Message;
 import android.os.Parcelable;
 import android.os.PowerManager;
+
+import android.os.RemoteCallbackList;
+import android.os.RemoteException;
+import android.support.v4.content.LocalBroadcastManager;
+import android.util.Log;
+
+import com.amlogic.hbbtv.HbbTvUISetting;
+import com.droidlogic.app.SystemControlManager;
+import com.droidlogic.dtvkit.IDtvKitCallbackListener;
+import com.droidlogic.dtvkit.IDtvkitSetting;
+import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
+import com.droidlogic.dtvkit.inputsource.DtvKitScheduleManager;
+import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
+import com.droidlogic.fragment.ParameterManager;
+import com.droidlogic.settings.SysSettingManager;
+import com.droidlogic.settings.PropSettingManager;
+import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.droidlogic.dtvkit.ginga.GingaManager;
+import org.droidlogic.dtvkit.ginga.GingaSettingInteractive;
+import org.droidlogic.dtvkit.ginga.TIASGingaSetting;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-
-import com.droidlogic.app.SystemControlManager;
-import com.droidlogic.dtvkit.IDtvkitSetting;
-import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
-import com.droidlogic.fragment.ParameterManager;
-import org.droidlogic.dtvkit.DtvkitGlueClient;
-import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
-import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
-import com.droidlogic.settings.SysSettingManager;
-import com.amlogic.hbbtv.HbbTvUISetting;
-import com.droidlogic.dtvkit.inputsource.DtvKitScheduleManager;
-import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
-import com.droidlogic.dtvkit.IDtvKitCallbackListener;
 
 import java.io.File;
 import java.util.List;
 
 public class DtvkitSettingService extends Service {
     private static final String TAG = "DtvkitSettingService";
-    public static final String DTVKIT_INPUT_ID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW19";
+    public static final String DTVKIT_INPUT_ID = EpgSyncJobService.DTVKIT_INPUTID;
     private static final int SYNC_FINISHED = 0x01;
     private static final int SYNC_RUNNING  = 0x02;
     private static final int SYNC_ON_SIGNAL = 0x03;
     public static final String EPG_SYNC_STOPPED = "EPG_SYNC_STOPPED";
     public static final String EPG_SYNC_RUNNING = "EPG_SYNC_RUNNING";
     public static final String ON_SIGNAL        = "ONSIGNAL";
+    private static final String GINGA_IGNORE_AUTO_FLAG = "persist.vendor.tv.ginga_ignore_auto";
+    private static final String GINGA_AUTH_FLAG = "persist.sys.ginga.auth";
     protected ParameterManager mParameterManager;
     protected HbbTvUISetting mHbbTvUISetting;
     protected DtvKitScheduleManager mDtvKitScheduleManager;
+    protected GingaSettingInteractive mGingaSettingInteractive;
     public static final String SYS_TESTMODE_ENABLE = "persist.vendor.sys.testmode.enable";
     private PowerManager.WakeLock mRecordingWakeLock;
 
@@ -350,7 +355,7 @@ public class DtvkitSettingService extends Service {
             }
         }
 
-       @Override
+        @Override
         public String bookingAction(String action, String data) throws RemoteException {
             return actionBooking(action, data);
         }
@@ -358,7 +363,10 @@ public class DtvkitSettingService extends Service {
         @Override
         public void clearHbbtvWebviewCache() {
             mHbbTvUISetting.clearHbbTvWebviewCache();
+        }
 
+        public String gingaAction(String action, Bundle data) throws RemoteException {
+            return handleGingaAction(action, data);
         }
     }
 
@@ -505,4 +513,105 @@ public class DtvkitSettingService extends Service {
         Log.d(TAG, "actionBooking result = " + result);
         return result;
     }
+
+    private void setRemGingaIgnoreAutoFlag(boolean gingaProp) {
+        if (gingaProp)
+            PropSettingManager.setProp(GINGA_IGNORE_AUTO_FLAG, "true");
+        else
+            PropSettingManager.setProp(GINGA_IGNORE_AUTO_FLAG, "false");
+    }
+
+    private boolean isSupportGinga() {
+        return FeatureUtil.getFeatureSupportGinga() &&
+            PropSettingManager.getBoolean(GINGA_AUTH_FLAG, true);
+    }
+
+    private String handleGingaAction(String action, Bundle data) {
+        JSONObject jsonObject = new JSONObject();
+        Log.d(TAG, "handleGingaAction " + action + "| data = " + data);
+        if (isSupportGinga() == false) {
+             Log.d(TAG, "not support handleGingaAction!");
+            return jsonObject.toString();
+        } else {
+            if (null == mGingaSettingInteractive) {
+                if (FeatureUtil.getFeatureSupportTunerFramework()) {
+                    mGingaSettingInteractive = (GingaSettingInteractive) TIASGingaSetting.getInstance();
+                } else {
+                    mGingaSettingInteractive = (GingaSettingInteractive) GingaManager.getInstance();
+                }
+            }
+        }
+
+        try {
+            switch (action) {
+                case "GET_GINGA_AUTOSTART_FLAG": {
+                    boolean value = mGingaSettingInteractive.getGingaAutoStartFlag();
+                    jsonObject.put("result", value);
+                } break;
+                case "SET_GINGA_AUTOSTART_FLAG":
+                    mGingaSettingInteractive.setGingaAutoStartFlag(data.getBoolean("flag"));
+                    setRemGingaIgnoreAutoFlag(data.getBoolean("flag"));
+                    break;
+                case "GET_GINGA_APP_LIST_INFO": {
+                    List<Bundle> list = mGingaSettingInteractive.getGingaAppListInfo();
+                    JSONArray array = new JSONArray();
+                    if (list.size() > 0) {
+                        for (Bundle bundle: list) {
+                            JSONObject object = new JSONObject();
+                            object.put("handle", bundle.getInt("handle"));
+                            object.put("type", bundle.getInt("type"));
+                            object.put("name", bundle.getString("name"));
+                            object.put("state", bundle.getInt("state"));
+                            array.put(object);
+                        }
+                    }
+                    jsonObject.put("result", array);
+                } break;
+                case "START_GINGA_APP_BY_HANDLE":
+                    mGingaSettingInteractive.startGingaAppByHandle(data.getInt("handle"));
+                    break;
+                case "STOP_GINGA_APP_BY_HANDLE":
+                    mGingaSettingInteractive.stopGingaAppByHandle(data.getInt("handle"));
+                    break;
+                case "STOP_ALL_GINGA_APP":
+                    mGingaSettingInteractive.stopAllGingaApplications();
+                    break;
+                case "SERVICE_UNSELECT":
+                    mGingaSettingInteractive.gingaNotifySignalLost();
+                    break;
+                case "GET_GINGA_WEBSERVICES_REGISTRY_LIST": {
+                    List<Bundle> list = mGingaSettingInteractive.getGingaWebServicesRegistryList();
+                    JSONArray array = new JSONArray();
+                    if (list.size() > 0) {
+                        for (Bundle clientData: list) {
+                            JSONObject object = new JSONObject();
+                            object.put("handle", clientData.getInt("handle"));
+                            object.put("name", clientData.getString("name"));
+                            object.put("status", clientData.getInt("status"));
+                            array.put(object);
+                        }
+                    }
+                    jsonObject.put("result", array);
+                } break;
+                case "REMOVE_GINGA_WEBSERVICES_REGISTRY_ENTRY":
+                    mGingaSettingInteractive.removeGingaWebServicesRegistryEntry(data.getInt("handle"));
+                    break;
+                case "UPDATE_GINGA_WEBSERVICES_REGISTRY_ENTRY_STATUS":
+                    mGingaSettingInteractive.updateGingaWebServicesRegistryEntryStatus(
+                            data.getInt("handle"), data.getInt("status"));
+                    break;
+                case "GINGA_SCAN_SYNC_FINISHED":
+                    mGingaSettingInteractive.gingaNotifyChannelUpdate();
+                    break;
+                default:
+                    Log.d(TAG, "handleGingaAction error " + action);
+                    break;
+            }
+        } catch (JSONException e) {
+            Log.e(TAG, "handleGingaAction failed:" + e.getMessage());
+        }
+        Log.d(TAG, "handleGingaAction result = " + jsonObject.toString());
+        return jsonObject.toString();
+    }
+
 }

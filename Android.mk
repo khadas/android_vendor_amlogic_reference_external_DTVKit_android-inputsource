@@ -10,5 +10,6 @@ include $(LOCAL_PATH)/companionlibrary/src/main/Android.mk \
     $(LOCAL_PATH)/hbbtvclient/Android.mk \
     $(LOCAL_PATH)/exoplayer/Android.mk \
     $(LOCAL_PATH)/cas/src/main/Android.mk \
-    $(LOCAL_PATH)/atf_glueclient_wrapper/src/main/Android.mk
+    $(LOCAL_PATH)/atf_glueclient_wrapper/src/main/Android.mk \
+    $(LOCAL_PATH)/ginga/src/main/Android.mk
 

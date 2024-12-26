@@ -17,4 +17,6 @@ rootProject.name = "android-inputsource"
 include ':app'
 include ':companionlibrary'
 include ':cas'
+include ':ginga'
+include ':logicdtvkit'
 include ':atf_glueclient_wrapper'

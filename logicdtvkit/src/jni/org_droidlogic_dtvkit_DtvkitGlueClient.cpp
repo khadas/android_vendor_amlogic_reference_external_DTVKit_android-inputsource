@@ -35,6 +35,7 @@
 #include <android/hidl/memory/1.0/IMemory.h>
 #include <hidlmemory/mapping.h>
 #include "org_droidlogic_dtvkit_DtvkitGlueClient.h"
+#include "AmPesFilter.h"
 
 using namespace android;
 using ::android::hidl::memory::V1_0::IMemory;
@@ -59,11 +60,15 @@ static jmethodID notifySubtitleCbCtlEx;
 static jmethodID notifyCCSubtitleCallbackEx;
 static jmethodID notifyMixVideoEventCallback;
 static jmethodID notifyServerStateCallback;
+static jmethodID notifySectionFilterData;
+static jmethodID notifyPesFilterData;
 
 #define CALLBACK_SUB_TYPE_CLOSED_CAPTION 10
 #define SUBTITLE_SUB_TYPE_ARIB 12
 
 #define FMQ_QUEUE_SIZE 188
+#define MAP_INSERT_ITEM(__MAP__, __KEY__, __VALUE__) __MAP__.insert(std::make_pair(__KEY__, __VALUE__))
+
 
 static void postMixVideoEvent(int event);
 
@@ -207,6 +212,48 @@ static void postDvbParam(const std::string& resource, const std::string json, in
     }
 
 }
+
+static void postSectionFilterData(int filterHandle, int dataLength, uint8_t* data) {
+    bool attached = false;
+    JNIEnv *env = getJniEnv(&attached);
+    jbyteArray dataBuffer = env->NewByteArray(dataLength);
+    if (NULL == dataBuffer) {
+        DetachJniEnv();
+        ALOGE("%s: create read buffer error", __FUNCTION__);
+        return;
+    }
+    //for (int i = 0; i < 15; i++) {
+    //    ALOGD("postSectionFilterData test i = %d, data = 0x%x", i, data[i]);
+    //}
+    env->SetByteArrayRegion(dataBuffer, 0, dataLength, reinterpret_cast<jbyte*>(data));
+    env->CallVoidMethod(DtvkitObject, notifySectionFilterData, filterHandle, dataLength, dataBuffer);
+    env->DeleteLocalRef(dataBuffer);
+    if (attached) {
+        DetachJniEnv();
+    }
+}
+
+static void postPesFilterData(void *user_data, int pid, uint8_t *pes, int dataLength) {
+    bool attached = false;
+    JNIEnv *env = getJniEnv(&attached);
+    ALOGD("postPesFilterDat pid %d, len %d",pid, dataLength);
+    jbyteArray dataBuffer = env->NewByteArray(dataLength);
+    if (NULL == dataBuffer) {
+        DetachJniEnv();
+        ALOGE("%s: create read buffer error", __FUNCTION__);
+        return;
+    }
+    //for (int i = 0; i < 15; i++) {
+    //    ALOGD("postSectionFilterData test i = %d, data = 0x%x", i, data[i]);
+    //}
+    env->SetByteArrayRegion(dataBuffer, 0, dataLength, reinterpret_cast<jbyte*>(pes));
+    env->CallVoidMethod(DtvkitObject, notifyPesFilterData, pid, dataLength, dataBuffer);
+    env->DeleteLocalRef(dataBuffer);
+    if (attached) {
+        DetachJniEnv();
+    }
+}
+
 pthread_once_t once = PTHREAD_ONCE_INIT;
 pthread_t pid_thread;
 #ifndef DTVKIT_AIDL
@@ -221,6 +268,8 @@ DTVKitClientJni *DTVKitClientJni::GetInstance() {
     pthread_create(&pid_thread, NULL, pid_run, NULL);
     return mInstance;
 }
+
+static PES_MAP gPesFilterMap;
 
 void  DTVKitClientJni::once_run(void)
 {
@@ -316,13 +365,24 @@ void*  DTVKitClientJni::pid_run(void *arg)
                     ALOGE("fmq read failed!");
                     continue;
                 }
-                #ifdef DTVKIT_AIDL
-                postPidFilterData(FMQ_QUEUE_SIZE, data);
-                #else
-                int8_t intdata[FMQ_QUEUE_SIZE] = {0};
-                memcpy(intdata, data, FMQ_QUEUE_SIZE * sizeof(uint8_t));
-                postPidFilterData(FMQ_QUEUE_SIZE, intdata);
-                #endif
+
+                int pid = (((data[1] & 0x1f) << 8) | data[2]);
+                //ALOGD("fmq R pid  [%d] !", pid );
+
+                PES_MAP::iterator it = gPesFilterMap.find(pid);
+                if (gPesFilterMap.end() != it) {
+                    if (NULL != it->second) {
+                        it->second->extractPesDataFromTsPacket(pid, data, 188);
+                    }
+                } else {
+                    #ifdef DTVKIT_AIDL
+                    postPidFilterData(FMQ_QUEUE_SIZE, data);
+                    #else
+                    int8_t intdata[FMQ_QUEUE_SIZE] = {0};
+                    memcpy(intdata, data, FMQ_QUEUE_SIZE * sizeof(uint8_t));
+                    postPidFilterData(FMQ_QUEUE_SIZE, intdata);
+                    #endif
+                }
            } else {
                 usleep(100*1000);//100ms
            }
@@ -484,6 +544,26 @@ void DTVKitServerClientJni::notify(const parcel_t &parcel) {
         dvb_param.json     = parcel.bodyString[1];
         dvb_param.id       = parcel.bodyInt[0];
         postDvbParam(dvb_param.resource, dvb_param.json, dvb_param.id);
+    }
+
+    if (parcel.msgType == DTVKIT_FILTER) {
+        int filter_id = parcel.bodyInt[0] ;
+        int length = parcel.bodyInt[1];
+        //int filter_id = 1;
+        //int length = 15;
+        ALOGI("DTVKIT_FILTER [%d] [%d]", filter_id, length);
+        if (filter_id != 0xFF && length != 0) {
+            sp<IMemory> memory = mapMemory(parcel.mem);
+            if (memory == nullptr) {
+                ALOGE("[%s] memory map is null", __FUNCTION__);
+                return;
+            }
+            uint8_t *sectionData = static_cast<uint8_t*>(static_cast<void*>(memory->getPointer()));
+            memory->read();
+            memory->commit();
+            //uint8_t testData[] = {0x3c, 0xbf, 0xfd, 0x00, 0x06, 0xc3, 0x04, 0x15, 0x11, 0x03, 0x10, 0x03, 0x00, 0x00, 0x01};
+            postSectionFilterData(filter_id, length, sectionData);
+        }
     }
 }
 
@@ -675,6 +755,33 @@ static void enablePidListener(JNIEnv *env, jclass clazz __unused, jboolean enabl
     ALOGI("enablePidListener tid (%d), gPidListenerEnabled (%d)", gettid(), gPidListenerEnabled);
 }
 
+static int createPesFilter(JNIEnv *env, jclass clazz __unused, jint pid) {
+    PES_MAP::iterator iter = gPesFilterMap.find(pid);
+    if (iter == gPesFilterMap.end()) {
+        AmPesFilter* pesFilter =  new AmPesFilter(pid, postPesFilterData, NULL);
+        MAP_INSERT_ITEM(gPesFilterMap, pid, pesFilter);
+        return pid;
+    }
+    return 0xFFFF;
+}
+
+static bool destroyPesFilter(JNIEnv *env, jclass clazz __unused, jint pid) {
+    PES_MAP::iterator iter = gPesFilterMap.find(pid);
+    if (iter != gPesFilterMap.end()) {
+        if (NULL != iter->second) {
+            AmPesFilter *pesFilter = iter->second;
+            pesFilter->release();
+            delete iter->second;
+            iter->second = NULL;
+        }
+        gPesFilterMap.erase(iter);
+        return true;
+    } else {
+        ALOGE("PES Filter PID: %d, not create", pid);
+        return false;
+    }
+}
+
 static JNINativeMethod gMethods[] = {
 {
     "nativeConnectDtvkit", "(Lorg/droidlogic/dtvkit/DtvkitGlueClient;Ljava/nio/ByteBuffer;)V",
@@ -735,9 +842,17 @@ static JNINativeMethod gMethods[] = {
   (void*) enablePidListener
 },
 
+{
+  "native_createPesFilter", "(I)I",
+  (void*) createPesFilter
+},
+
+{
+  "native_destroyPesFilter", "(I)Z",
+  (void*) destroyPesFilter
+},
 
 };
-
 
 #define FIND_CLASS(var, className) \
         var = env->FindClass(className); \
@@ -774,6 +889,8 @@ int register_org_droidlogic_dtvkit_DtvkitGlueClient(JNIEnv *env)
     GET_METHOD_ID(notifyCCSubtitleCallbackEx, clazz, "notifyCCSubtitleCallbackEx", "(ZLjava/lang/String;I)V");
     GET_METHOD_ID(notifyMixVideoEventCallback, clazz, "notifyMixVideoEventCallback", "(I)V");
     GET_METHOD_ID(notifyServerStateCallback, clazz, "notifyServerStateCallback", "(I)V");
+    GET_METHOD_ID(notifySectionFilterData, clazz, "notifySectionFilterData", "(II[B)V");
+    GET_METHOD_ID(notifyPesFilterData, clazz, "notifyPesFilterData", "(II[B)V");
     return rc;
 }
 

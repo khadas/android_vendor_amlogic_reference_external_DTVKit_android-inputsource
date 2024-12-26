@@ -95,4 +95,10 @@ public class FeatureUtil {
         Log.d(TAG, "getFeatureSupportTunerFramework: " + isSupport);
         return isSupport;
     }
+
+    public static boolean getFeatureSupportGinga() {
+        boolean isSupport = PropSettingManager.getBoolean("vendor.tv.dtv.ginga.enable", false);
+        Log.d(TAG, "getFeatureSupportGinga: " + isSupport);
+        return isSupport;
+    }
 }
