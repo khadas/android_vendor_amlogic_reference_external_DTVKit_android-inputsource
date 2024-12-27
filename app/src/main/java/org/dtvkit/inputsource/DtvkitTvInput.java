@@ -3645,9 +3645,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     mHbbTvManager.initBrowser();
                     setResourceOwnedByBrCallback();
                     mView.addHbbTvView(mHbbTvManager.getHbbTvView(), mHbbTvManager);
-                } catch(Exception e) {
-                    Log.d(TAG,"hbbtv init error" + e.getMessage());
-                }
+                    HbbTvManager.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManager.HbbTvApplicationStartCallBack() {
+                        public void onHbbtvApplicationStart(boolean applicationStatus) {
+                            Log.d(TAG,"onHbbtvApplicationStart");
+                            Bundle request = new Bundle();
+                            request.putString("isRunning", applicationStatus ? "true" : "false");
+                            sendBundleToAppByTif(ConstantManager.ACTION_HBBTV_APPLICATION_RUNNING, request);
+                        }
+                    };
+                    mHbbTvManager.registerHbbtvApplicationStartCallBack(hbbTvApplicationCallback);
+                    } catch(Exception e) {
+                        Log.d(TAG,"hbbtv init error" + e.getMessage());
+                    }
             }
         }
 
@@ -4229,15 +4238,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         public void notifyVideoUnavailable(final int reason) {
             boolean broadcastResource = true;
             if (mHbbTvManager != null ) {
-                HbbTvManager.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManager.HbbTvApplicationStartCallBack() {
-                    public void onHbbtvApplicationStart(boolean applicationStatus) {
-                        Log.d(TAG,"onHbbtvApplicationStart");
-                        Bundle request = new Bundle();
-                        request.putString("isRunning", applicationStatus ? "true" : "false");
-                        sendBundleToAppByTif(ConstantManager.ACTION_HBBTV_APPLICATION_RUNNING, request);
-                    }
-                };
-                mHbbTvManager.registerHbbtvApplicationStartCallBack(hbbTvApplicationCallback);
                 broadcastResource = mHbbTvManager.isResourceOwnedByBr();
             }
             if (broadcastResource) {
