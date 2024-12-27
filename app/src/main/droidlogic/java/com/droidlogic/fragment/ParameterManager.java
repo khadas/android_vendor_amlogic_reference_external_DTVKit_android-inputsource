@@ -2327,8 +2327,20 @@ public class ParameterManager {
 
     public boolean needConfirmTargetRegion(JSONArray countryArray, JSONArray primaryArray, JSONArray secondaryArray, JSONArray tertiaryArray) {
         boolean result = false;
-        if ((countryArray != null && countryArray.length() > 1) || (primaryArray != null && primaryArray.length() > 1)
-                || (secondaryArray != null && secondaryArray.length() > 1) || (tertiaryArray != null && tertiaryArray.length() > 1)) {
+        if (countryArray != null && countryArray.length() > 1) {
+            Log.d(TAG, "needConfirmTargetRegion countryArray=" + countryArray.length());
+            result = true;
+        }
+        if (primaryArray != null && primaryArray.length() > 1) {
+            Log.d(TAG, "needConfirmTargetRegion primaryArray=" + primaryArray.length());
+            result = true;
+        }
+        if (secondaryArray != null && secondaryArray.length() > 1) {
+            Log.d(TAG, "needConfirmTargetRegion secondaryArray=" + secondaryArray.length());
+            result = true;
+        }
+        if (tertiaryArray != null && tertiaryArray.length() > 1) {
+            Log.d(TAG, "needConfirmTargetRegion tertiaryArray=" + tertiaryArray.length());
             result = true;
         }
         return result;

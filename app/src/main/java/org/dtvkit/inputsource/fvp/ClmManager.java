@@ -50,7 +50,7 @@ public class ClmManager {
     public boolean checkNeedIpScan() {
         boolean result = DtvkitFvp.getInstance().checkFvpNeedIpScan();
         Log.d(TAG, "checkNeedIpScan : " + result);
-        return checkFvpUkCountry() && result;
+        return result && checkFvpUkCountry();
     }
 
     public void clmHandleStart(int scanType) {

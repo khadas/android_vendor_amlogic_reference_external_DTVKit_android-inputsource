@@ -40,6 +40,7 @@ import android.widget.Toast;
 
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
+import com.droidlogic.dtvkit.inputsource.searchguide.DvbConflictHandler;
 import com.droidlogic.dtvkit.inputsource.DataManager;
 import com.droidlogic.dtvkit.inputsource.DtvKitScanSignalPresenter;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
@@ -1281,7 +1282,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
     }
 
-    private void stopSearch() {
+    private boolean stopSearch() {
         updateSearchButton(true);
         try {
             JSONArray args = new JSONArray();
@@ -1289,9 +1290,11 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             DtvkitGlueClient.getInstance().request(mIsDvbt ? "Dvbt.finishSearch" : "Dvbc.finishSearch", args);
         } catch (Exception e) {
             setSearchStatus("Failed to finish search", e.getMessage());
+            return false;
         } finally {
             mStartSearch = false;
         }
+        return true;
     }
 
     private void sendFinishSearch(boolean skipConfirmNetwork) {
@@ -1302,159 +1305,36 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             Log.d(TAG, "sendMessage MSG_FINISH_SEARCH " + info);
         }
     }
+
     private void prepareSearchFinished(boolean skipConfirmNetwork) {
-        boolean needSetTargetRegion = false;
         boolean autoSearch = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE) == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
-        try {
-            JSONArray countryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_COUNTRY, -1, -1, -1);
-            JSONArray primaryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_PRIMARY,
-                    countryArray.length() > 0 ? (int) (((JSONObject) (countryArray.get(0))).get("country_code")) : -1, -1, -1);
-            JSONArray secondaryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_SECONDARY,
-                    countryArray.length() > 0 ? (int) (((JSONObject) (countryArray.get(0))).get("country_code")) : -1,
-                    primaryArray.length() > 0 ? (int) (((JSONObject) (primaryArray.get(0))).get("region_code")) : -1,
-                    -1);
-            JSONArray tertiaryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_TERTIARY,
-                    countryArray.length() > 0 ? (int) (((JSONObject) (countryArray.get(0))).get("country_code")) : -1,
-                    primaryArray.length() > 0 ? (int) (((JSONObject) (primaryArray.get(0))).get("region_code")) : -1,
-                    secondaryArray.length() > 0 ? (int) (((JSONObject) (secondaryArray.get(0))).get("region_code")) : -1);
-            if (mParameterManager.needConfirmTargetRegion(countryArray, primaryArray, secondaryArray, tertiaryArray)) {
-                needSetTargetRegion = true;
-            }
-        } catch (Exception e) {
-            Log.i(TAG,"getTargetRegions error " + e.getMessage());
+
+        if (!autoSearch) {
+            onSearchFinished(skipConfirmNetwork);
+            return;
         }
-
-        ClmManager clmManager = new ClmManager(this);
-        if (clmManager.checkNeedIpScan() && autoSearch) {
-            Log.i(TAG,"handle ip scan");
-            final boolean finalNeedSetTargetRegion = needSetTargetRegion;
-            clmManager.addFinishCallback(new ClmManager.ClmFinishCallback() {
-                @Override
-                public void onClmFinishSuccess() {
-                    onSearchFinished(true);
-                }
-
-                @Override
-                public void onClmFinishFailed(boolean needRevert) {
-                    Log.i(TAG,"onClmFinishFailed needRevert : " + needRevert + " finalNeedSetTargetRegion = " + finalNeedSetTargetRegion
-                         + " autoSearch :" + autoSearch + " skipConfirmNetwork : " + skipConfirmNetwork);
-                    if (needRevert) {
-                        if (autoSearch && finalNeedSetTargetRegion && !skipConfirmNetwork) {
-                            regionSetup();
-                        } else {
-                            onSearchFinished(true);
-                        }
-                    } else {
-                        onSearchFinished(true);
-                    }
-                }
-            });
-            setSearchStatus("Handle IP Scan", "");
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    if (true == mUpdateSearchFlag) {
-                        clmManager.clmHandleStart(ClmManager.INTERACTIVE_RETUNE_SCAN);
-                    } else {
-                        clmManager.clmHandleStart(ClmManager.FTI_SCAN);
-                    }
-                }
-            });
-        } else {
-            Log.i(TAG,"not handle ip scan");
-            if (autoSearch && needSetTargetRegion && !skipConfirmNetwork) {
-                regionSetup();
+        DvbConflictHandler conflictHandler = new DvbConflictHandler(DtvkitDvbtSetup.this, mParameterManager, false);
+        boolean needSetTargetRegion = conflictHandler.needSetTargetRegion();
+        conflictHandler.setCallback(finish -> {
+            if (finish) {
+                onSearchFinished(true);
+            } else if (needSetTargetRegion && !skipConfirmNetwork) {
+                conflictHandler.regionSetup();
             } else {
-                onSearchFinished(skipConfirmNetwork);
+                onSearchFinished(true);
             }
-        }
+        });
 
- /*
-        if (autoSearch && needSetTargetRegion && !skipConfirmNetwork) {
-            final TargetRegionManager regionManager = new TargetRegionManager(DtvkitDvbtSetup.this);
-            regionManager.setRegionCallback(new TargetRegionManager.TargetRegionsCallbacks() {
-                @Override
-                public Map<String, Integer> requestRegionList(int target_id) {
-                    HashMap<String, Integer> map = new HashMap<String, Integer>();
-                    JSONArray array = null;
-                    switch (target_id) {
-                        case TargetRegionManager.TARGET_REGION_COUNTRY:
-                            array = mParameterManager.getTargetRegions(target_id, -1, -1, -1);
-                            break;
-                        case TargetRegionManager.TARGET_REGION_PRIMARY:
-                            array = mParameterManager.getTargetRegions(target_id,
-                                        regionManager.getRegionCode(regionManager.TARGET_REGION_COUNTRY),
-                                        -1, -1);
-                            break;
-                        case TargetRegionManager.TARGET_REGION_SECONDARY:
-                            array = mParameterManager.getTargetRegions(target_id,
-                                        regionManager.getRegionCode(regionManager.TARGET_REGION_COUNTRY),
-                                        regionManager.getRegionCode(regionManager.TARGET_REGION_PRIMARY),
-                                        -1);
-                            break;
-                        case TargetRegionManager.TARGET_REGION_TERTIARY:
-                            array = mParameterManager.getTargetRegions(target_id,
-                                        regionManager.getRegionCode(regionManager.TARGET_REGION_COUNTRY),
-                                        regionManager.getRegionCode(regionManager.TARGET_REGION_PRIMARY),
-                                        regionManager.getRegionCode(regionManager.TARGET_REGION_SECONDARY));
-                            break;
-                    }
-                    if (array != null && array.length() > 0) {
-                        JSONObject region = null;
-                        String region_name = null;
-                        int region_code = -1;
-                        for (int i = 0; i < array.length(); i++) {
-                            region = mParameterManager.getJSONObjectFromJSONArray(array, i);
-                            region_name = mParameterManager.getTargetRegionName(target_id, region);
-                            region_code = mParameterManager.getTargetRegionCode(target_id, region);
-                            map.put(region_name, region_code);
-                        }
-                    } else {
-                        Log.d(TAG, "No regions for target_id " + target_id);
-                    }
-                    if (map.size() > 0)
-                        return map;
-                    return null;
-                }
-
-                @Override
-                public boolean onRegionSelected(int target_id, int selection_id) {
-                    return true;
-                }
-
-                @Override
-                public void onFinishWithSelections(int country, int primary, int secondary, int tertiary) {
-                    if (country != -1) {
-                        mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_COUNTRY, country);
-                    }
-
-                    if (primary != -1) {
-                        mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_PRIMARY, primary);
-                    }
-                    if (secondary != -1) {
-                        mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_SECONDARY, secondary);
-                    }
-                    if (tertiary != -1) {
-                        mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_TERTIARY, tertiary);
-                    }
-                    onSearchFinished(skipConfirmNetwork);
-                }
-            });
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    regionManager.start(true);
-                }
-            });
-
+        boolean checkNeedIpScan = conflictHandler.checkNeedIpScan(DtvkitDvbtSetup.this,
+                mUpdateSearchFlag ? ClmManager.INTERACTIVE_RETUNE_SCAN : ClmManager.FTI_SCAN);
+        if (checkNeedIpScan) {
+            setSearchStatus("Handle IP Scan", "");
+        } else if (needSetTargetRegion && !skipConfirmNetwork) {
+            Log.i(TAG,"not handle ip scan");
+            conflictHandler.regionSetup();
         } else {
             onSearchFinished(skipConfirmNetwork);
         }
-  */
     }
 
     private void onSearchFinished(boolean skipConfirmNetwork) {
@@ -1466,44 +1346,29 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         setSearchProgressIndeterminate(true);
         stopMonitoringSearch();
 
-        try {
-            JSONArray args = new JSONArray();
-            args.put(true); // Commit
-            DtvkitGlueClient.getInstance().request(mIsDvbt ? "Dvbt.finishSearch" : "Dvbc.finishSearch", args);
-        } catch (Exception e) {
-            setSearchStatus("Failed to finish search", e.getMessage());
+        if (!stopSearch()) {
             return;
         }
-        boolean networksNeedUpdate = false;
-        boolean lcnConflictNeedUpdate = false;
+        final int toMode;
         boolean autoSearch = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE) == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
         JSONArray array = mParameterManager.getConflictLcn();
         if (mParameterManager.needConfirmLcnInformation(array)) {
-            lcnConflictNeedUpdate = true;
+            toMode = 0;
         } else {
             array = mParameterManager.getNetworksOfRegion();
-            if (mParameterManager.needConfirmNetWorkInformation(array)) {
-                networksNeedUpdate = true;
+            if (autoSearch && !skipConfirmNetwork && mParameterManager.needConfirmNetWorkInformation(array)) {
+                toMode = 1;
+            } else {
+                toMode = -1;
             }
         }
-        if (lcnConflictNeedUpdate) {
-            final JSONArray conflictLcnArray = array;
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    showLcnConflictServiceConfirmDialog(DtvkitDvbtSetup.this, conflictLcnArray);
-                }
-            });
-        } else if (autoSearch && !skipConfirmNetwork && networksNeedUpdate) {
-            final JSONArray networkArray = array;
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    showNetworkInfoConfirmDialog(DtvkitDvbtSetup.this, networkArray);
-                }
-            });
-        } else {
+        final JSONArray jsonArray = array;
+        if (toMode < 0) {
             updateChannelList();
+        } else {
+            DvbConflictHandler conflictHandler = new DvbConflictHandler(DtvkitDvbtSetup.this, mParameterManager, false);
+            conflictHandler.setCallback(value -> updateChannelList());
+            runOnUiThread(() -> { conflictHandler.show(toMode, jsonArray); });
         }
         PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
     }
@@ -1743,255 +1608,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
     }
 
-    private void showNetworkInfoConfirmDialog(final Context context, final JSONArray networkArray) {
-        Log.d(TAG, "showNetworkInfoConfirmDialog networkArray = " + networkArray);
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        final AlertDialog alert = builder.create();
-        final View dialogView = View.inflate(context, R.layout.confirm_region_network, null);
-        final TextView title = (TextView) dialogView.findViewById(R.id.dialog_title);
-        final ListView listView = (ListView) dialogView.findViewById(R.id.lv_dialog);
-        final List<HashMap<String, Object>> dataList = new ArrayList<HashMap<String, Object>>();
-        if (networkArray != null && networkArray.length() > 0) {
-            JSONObject networkObj = null;
-            String name = null;
-            for (int i = 0; i < networkArray.length(); i++) {
-                HashMap<String, Object> map = new HashMap<String, Object>();
-                networkObj = mParameterManager.getJSONObjectFromJSONArray(networkArray, i);
-                name = mParameterManager.getNetworkName(networkObj);
-                map.put("name", name);
-                dataList.add(map);
-            }
-        } else {
-            Log.d(TAG, "showNetworkInfoConfirmDialog no networkArray");
-            return;
-        }
-        SimpleAdapter adapter = new SimpleAdapter(context, dataList,
-                R.layout.region_network_list,
-                new String[] {"name"},
-                new int[] {R.id.name});
-
-        listView.setAdapter(adapter);
-        listView.setSelection(mParameterManager.getCurrentNetworkIndex(networkArray));
-        title.setText(R.string.search_confirm_network);
-        listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> adapterView, View view, final int position, long id) {
-                int currentNetWorkIndex = mParameterManager.getCurrentNetworkIndex(networkArray);
-                if (currentNetWorkIndex == position) {
-                    Log.d(TAG, "showNetworkInfoConfirmDialog same position = " + position);
-                    alert.dismiss();
-                    return;
-                }
-                //execute by child thread
-                mThreadHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        Log.d(TAG, "showNetworkInfoConfirmDialog onItemClick position = " + position);
-                        mParameterManager.setNetworkPreferredOfRegion(mParameterManager.getNetworkId(networkArray, position));
-                        //ui need to be updated in main handler
-                        runOnUiThread(new Runnable() {
-                            @Override
-                            public void run() {
-                                alert.dismiss();
-                            }
-                        });
-                    }
-                });
-            }
-        });
-        alert.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override
-            public void onDismiss(DialogInterface dialog) {
-                Log.d(TAG, "showNetworkInfoConfirmDialog onDismiss");
-                runOnUiThread(new Runnable() {
-                    @Override
-                    public void run() {
-                        updateChannelList();
-                    }
-                });
-            }
-        });
-
-        alert.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG);
-        alert.setView(dialogView);
-        alert.show();
-        WindowManager.LayoutParams params = alert.getWindow().getAttributes();
-        params.width = (int)TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 500, context.getResources().getDisplayMetrics());
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        alert.getWindow().setAttributes(params);
-        //alert.getWindow().setBackgroundDrawableResource(R.drawable.dialog_background);
-    }
-
-    private void showLcnConflictServiceConfirmDialog(final Context context, final JSONArray lcnConflictArray) {
-        Log.d(TAG, "showLcnConflictServiceConfirmDialog lcnConflictArray = " + lcnConflictArray);
-        final AlertDialog.Builder builder = new AlertDialog.Builder(context);
-        final AlertDialog alert = builder.create();
-        final View dialogView = View.inflate(context, R.layout.confirm_region_network, null);
-        final TextView title = (TextView) dialogView.findViewById(R.id.dialog_title);
-        final ListView listView = (ListView) dialogView.findViewById(R.id.lv_dialog);
-        final List<HashMap<String, Object>> DATALIST = new ArrayList<HashMap<String, Object>>();
-        final int[] DealtIndex = {0, 0};
-        final int[] FinalIndex = {0};
-        final boolean[] NeedShowNext = {false};
-        if (lcnConflictArray != null && lcnConflictArray.length() > 0) {
-            int[] updateDefaultIndex = getLcnConflictDataList(DATALIST, lcnConflictArray, DealtIndex[0]);
-            DealtIndex[0] = updateDefaultIndex[0];
-            DealtIndex[1] = updateDefaultIndex[1];
-        } else {
-            Log.d(TAG, "showLcnConflictServiceConfirmDialog no lcnConflictArray");
-            return;
-        }
-
-        listView.setAdapter(getLcnConflictDataListSimpleAdapter(context, DATALIST));
-        title.setText(R.string.search_confirm_lcn);
-        listView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
-            @Override
-            public void onItemClick(AdapterView<?> adapterView, View view, final int position, long id) {
-                boolean finalSelect = false;
-                if (DATALIST.size() < position) {
-                    Log.d(TAG, "showLcnConflictServiceConfirmDialog invalid position = " + position);
-                    return;
-                } else if (DATALIST.size() - 1 == position) {
-                    //select end
-                    Log.d(TAG, "showLcnConflictServiceConfirmDialog finalSelect position = " + position);
-                    finalSelect = true;
-                }
-                int realIndex = DealtIndex[0] + position;
-                JSONObject serviceObj = mParameterManager.getJSONObjectFromJSONArray(lcnConflictArray, realIndex);
-                if (serviceObj == null) {
-                    Log.d(TAG, "showLcnConflictServiceConfirmDialog service not found");
-                    return;
-                } else {
-                    Log.d(TAG, "showLcnConflictServiceConfirmDialog serviceObj = " + serviceObj);
-                }
-                FinalIndex[0] = realIndex;
-                //execute by child thread
-                mThreadHandler.post(new Runnable() {
-                    @Override
-                    public void run() {
-                        Log.d(TAG, "showLcnConflictServiceConfirmDialog onItemClick position = " + position + ", DealtIndex[0] = " + DealtIndex[0] + ", DealtIndex[1] = " + DealtIndex[1] + ", FinalIndex[0] = " + FinalIndex[0]);
-                        String uri = null;
-                        String tunerType = null;
-                        try {
-                            uri = serviceObj.getString("uri");
-                            tunerType = serviceObj.getString("sig_name");
-                        } catch (Exception e) {
-                            Log.d(TAG, "showLcnConflictServiceConfirmDialog get uri Exception = " + e.getMessage());
-                        }
-                        if (uri != null && tunerType != null) {
-                            Log.d(TAG, "showLcnConflictServiceConfirmDialog selectServiceKeepConflictLcn");
-                            mParameterManager.selectServiceKeepConflictLcn(uri, tunerType);
-                            //ui need to be updated in main handler
-                            if (mParameterManager.hasSelectToEnd(lcnConflictArray, FinalIndex[0])) {
-                                NeedShowNext[0] = false;
-                            } else {
-                                NeedShowNext[0] = true;
-                            }
-                            runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    //turn to next lcn
-                                    if (NeedShowNext[0]) {
-                                        Log.d(TAG, "showLcnConflictServiceConfirmDialog onItemClick select next");
-                                        int[] updateDefaultIndex = getLcnConflictDataList(DATALIST, lcnConflictArray, DealtIndex[1]);
-                                        DealtIndex[0] = updateDefaultIndex[0];
-                                        DealtIndex[1] = updateDefaultIndex[1];
-                                        listView.setAdapter(getLcnConflictDataListSimpleAdapter(context, DATALIST));
-                                    } else {
-                                        Log.d(TAG, "showLcnConflictServiceConfirmDialog onItemClick select over");
-                                        alert.dismiss();
-                                    }
-                                }
-                            });
-                        }
-                    }
-                });
-            }
-        });
-        alert.setOnDismissListener(new DialogInterface.OnDismissListener() {
-            @Override
-            public void onDismiss(DialogInterface dialog) {
-                if (mParameterManager.hasSelectToEnd(lcnConflictArray, FinalIndex[0])) {
-                    Log.d(TAG, "showLcnConflictServiceConfirmDialog select over onDismiss");
-                    runOnUiThread(new Runnable() {
-                        @Override
-                        public void run() {
-                            updateChannelList();
-                        }
-                    });
-                } else {
-                    Log.d(TAG, "showLcnConflictServiceConfirmDialog select default for the rest");
-                    mThreadHandler.post(new Runnable() {
-                        @Override
-                        public void run() {
-                            mParameterManager.dealRestLcnConflictAsDefault(lcnConflictArray, DealtIndex[0]);
-                            runOnUiThread(new Runnable() {
-                                @Override
-                                public void run() {
-                                    updateChannelList();
-                                }
-                            });
-                        }
-                    });
-                }
-            }
-        });
-
-        alert.getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_ATTACHED_DIALOG);
-        alert.setView(dialogView);
-        alert.show();
-        WindowManager.LayoutParams params = alert.getWindow().getAttributes();
-        params.width = (int)TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 500, context.getResources().getDisplayMetrics());
-        params.height = WindowManager.LayoutParams.WRAP_CONTENT;
-        alert.getWindow().setAttributes(params);
-        //alert.getWindow().setBackgroundDrawableResource(R.drawable.dialog_background);
-    }
-
-    /*
-    * return start index and next new index that need to be dealt
-    */
-    private int[] getLcnConflictDataList(List<HashMap<String, Object>> source, JSONArray values, int index) {
-        int[] result = {-1, -1};
-        result[0] = index;
-        if (source != null && values != null && values.length() > 0 && values.length() > index && index > -1) {
-            source.clear();
-            JSONObject lcnConflictObj = null;
-            String name = null;
-            int lcn = -1;
-            int previousLcn = -1;
-            for (int i = index; i < values.length(); i++) {
-                HashMap<String, Object> map = new HashMap<String, Object>();
-                lcnConflictObj = mParameterManager.getJSONObjectFromJSONArray(values, i);
-                name = mParameterManager.getLcnServiceName(lcnConflictObj);
-                lcn = mParameterManager.getLcnServiceLcnValue(lcnConflictObj);
-                if (previousLcn != -1 && previousLcn != lcn) {
-                    //record new start index
-                    result[1] = i;
-                    break;
-                } else if (i == (values.length() - 1)) {
-                    //search to the end
-                    result[1] = values.length() - 1;
-                }
-                previousLcn = lcn;
-                map.put("name", lcn + "  " + name);
-                source.add(map);
-            }
-        }
-        Log.d(TAG, "getLcnConflictDataList result[0] = " + result[0] + ", result[1] = " + result[1]);
-        return result;
-    }
-
-    private SimpleAdapter getLcnConflictDataListSimpleAdapter(Context context, List<HashMap<String, Object>> source) {
-        SimpleAdapter result = null;
-        if (context != null && source != null && source.size() > 0) {
-            result = new SimpleAdapter(context, source,
-                R.layout.region_network_list,
-                new String[] {"name"},
-                new int[] {R.id.name});
-        }
-        return result;
-    }
-
     private void trylockForScanParaChange(){
         if (isPipOrFccEnable()) {
             Log.d(TAG, "Pip and Fcc can't start signal check");
@@ -2092,146 +1708,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
         return false;
     }
-
-    private void regionSetup() {
-        Log.d(TAG, "regionSetup start");
-        final TargetRegionManager regionManager = new TargetRegionManager(DtvkitDvbtSetup.this);
-        regionManager.setRegionCallback(new TargetRegionManager.TargetRegionsCallbacks() {
-            @Override
-            public Map<String, Integer> requestRegionList(int target_id) {
-                HashMap<String, Integer> map = new HashMap<String, Integer>();
-                JSONArray array = null;
-                switch (target_id) {
-                    case TargetRegionManager.TARGET_REGION_COUNTRY:
-                        array = mParameterManager.getTargetRegions(target_id, -1, -1, -1);
-                        break;
-                    case TargetRegionManager.TARGET_REGION_PRIMARY:
-                        array = mParameterManager.getTargetRegions(target_id,
-                                regionManager.getRegionCode(regionManager.TARGET_REGION_COUNTRY),
-                                -1, -1);
-                        break;
-                    case TargetRegionManager.TARGET_REGION_SECONDARY:
-                        array = mParameterManager.getTargetRegions(target_id,
-                                regionManager.getRegionCode(regionManager.TARGET_REGION_COUNTRY),
-                                regionManager.getRegionCode(regionManager.TARGET_REGION_PRIMARY),
-                                -1);
-                        break;
-                    case TargetRegionManager.TARGET_REGION_TERTIARY:
-                        array = mParameterManager.getTargetRegions(target_id,
-                                regionManager.getRegionCode(regionManager.TARGET_REGION_COUNTRY),
-                                regionManager.getRegionCode(regionManager.TARGET_REGION_PRIMARY),
-                                regionManager.getRegionCode(regionManager.TARGET_REGION_SECONDARY));
-                        break;
-                }
-                if (array != null && array.length() > 0) {
-                    JSONObject region = null;
-                    String region_name = null;
-                    int region_code = -1;
-                    for (int i = 0; i < array.length(); i++) {
-                        region = mParameterManager.getJSONObjectFromJSONArray(array, i);
-                        region_name = mParameterManager.getTargetRegionName(target_id, region);
-                        region_code = mParameterManager.getTargetRegionCode(target_id, region);
-                        map.put(region_name, region_code);
-                    }
-                } else {
-                    Log.d(TAG, "No regions for target_id " + target_id);
-                }
-                if (map.size() > 0)
-                    return map;
-                return null;
-            }
-
-            @Override
-            public boolean onRegionSelected(int target_id, int selection_id) {
-                return true;
-            }
-
-            @Override
-            public void onFinishWithSelections(int country, int primary, int secondary, int tertiary) {
-                if (country != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_COUNTRY, country);
-                }
-
-                if (primary != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_PRIMARY, primary);
-                }
-                if (secondary != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_SECONDARY, secondary);
-                }
-                if (tertiary != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_TERTIARY, tertiary);
-                }
-                onSearchFinished(false);
-            }
-        });
-        runOnUiThread(new Runnable() {
-            @Override
-            public void run() {
-                regionManager.start(true);
-            }
-        });
-    }
-
-    /*private boolean hasSelectToEnd(JSONArray lcnConflictArray, int selectEndIndex) {
-        boolean result = false;
-        if (lcnConflictArray != null && lcnConflictArray.length() > 0) {
-            if (selectEndIndex >= lcnConflictArray.length() - 1) {
-                result = true;
-                return result;
-            }
-            int finalLcn = -1;
-            JSONObject lcnConflictObj = null;
-            int conflictLcn = -1;
-            for (int i = selectEndIndex; i < lcnConflictArray.length(); i++) {
-                lcnConflictObj = mParameterManager.getJSONObjectFromJSONArray(lcnConflictArray, i);
-                conflictLcn = mParameterManager.getLcnServiceLcnValue(lcnConflictObj);
-                if (selectEndIndex == i) {
-                    finalLcn = conflictLcn;
-                    continue;
-                }
-                if (finalLcn != conflictLcn) {
-                    result = false;
-                    break;
-                } else {
-                    result = true;
-                }
-            }
-        }
-        Log.d(TAG, "hasSelectToEnd result = " + result);
-        return result;
-    }
-
-    private void dealRestLcnConflictAsDefault(JSONArray lcnConflictArray, int restStartIndex) {
-        if (lcnConflictArray != null && lcnConflictArray.length() > 0) {
-            JSONObject lcnConflictObj = null;
-            int lcn = -1;
-            String tunerType = null;
-            int previousLcn = -1;
-            boolean needUpdate = false;
-            for (int i = restStartIndex; i < lcnConflictArray.length(); i++) {
-                lcnConflictObj = mParameterManager.getJSONObjectFromJSONArray(lcnConflictArray, i);
-                lcn = mParameterManager.getLcnServiceLcnValue(lcnConflictObj);
-                tunerType = mParameterManager.getLcnServiceTunerType(lcnConflictObj);
-                if (previousLcn == -1) {
-                    previousLcn = lcn;
-                    needUpdate = true;
-                } else if (previousLcn != lcn) {
-                    previousLcn = lcn;
-                    needUpdate = true;
-                } else {
-                    needUpdate = false;
-                }
-                if (needUpdate) {
-                    Log.d(TAG, "dealRestLcnConflictAsDefault needUpdate previousLcn = " + previousLcn + ", tunerType = " + tunerType);
-                    mParameterManager.selectDefaultLcnConflictProcess(previousLcn, tunerType);
-                }
-            }
-        }
-    }*/
 
     interface InvalidEditInputListener {
         public void onInputInvalid();

@@ -41,7 +41,7 @@ public class GlobalBroadcastManager {
     }
 
     public void init() {
-        mParameterManager = new ParameterManager(mContext, null);
+        mParameterManager = new ParameterManager(mContext, DtvkitGlueClient.getInstance());
         mDataManager = new DataManager(mContext);
         IntentFilter exportFilter = getExportedIntentFilter();
         mContext.registerReceiver(mExportedReceiver, exportFilter, Context.RECEIVER_EXPORTED);
@@ -102,7 +102,7 @@ public class GlobalBroadcastManager {
                 Log.i(TAG, "Recording in progress, give up channel search");
                 return;
             }
-            dtvkitBgSearch = new DtvkitBackGroundSearch(context, dvbSource, EpgSyncJobService.DTVKIT_INPUTID, mDataManager, mParameterManager);
+            dtvkitBgSearch = new DtvkitBackGroundSearch(context, dvbSource, mParameterManager, mDataManager);
             dtvkitBgSearch.handleAlarm(intent);
         }
 

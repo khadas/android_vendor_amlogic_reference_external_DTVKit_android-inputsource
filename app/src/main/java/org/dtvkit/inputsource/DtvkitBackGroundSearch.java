@@ -12,6 +12,7 @@ import android.icu.util.Calendar;
 import android.media.tv.TvInputInfo;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.os.SystemClock;
 import android.support.v4.content.LocalBroadcastManager;
@@ -29,6 +30,7 @@ import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 import com.droidlogic.dtvkit.inputsource.DataManager;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 import com.droidlogic.dtvkit.inputsource.TargetRegionManager;
+import com.droidlogic.dtvkit.inputsource.searchguide.DvbConflictHandler;
 import com.droidlogic.fragment.DvbsParameterManager;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.PropSettingManager;
@@ -41,10 +43,7 @@ import org.json.JSONObject;
 
 import java.lang.reflect.Method;
 import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 public class DtvkitBackGroundSearch {
@@ -60,20 +59,18 @@ public class DtvkitBackGroundSearch {
     private final Context mContext;
     private final int mCurrentDvbSource;
     private final String mInputId;
-    private final Handler mMainHandler = new Handler();
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
     public static final String AUTOMATIC_SEARCHING_ACTION = "com.droidlogic.dtvkit.inputsource.AutomaticSearching";
     public static final String SINGLE_FREQUENCY_STATUS_ITEM = "status_item";
     public static final String SINGLE_FREQUENCY_STATUS_SEARCH_START = "search_start";
     public static final String SINGLE_FREQUENCY_STATUS_SEARCH_TERMINATE = "search_terminate";
     public static final String SINGLE_FREQUENCY_STATUS_SEARCH_PROGRESS = "search_progress";
-    public static final String SINGLE_FREQUENCY_STATUS_SEARCH_CHANNEL_NUMBER = "search_channel_number";
     public static final String SINGLE_FREQUENCY_STATUS_SEARCH_FINISH = "search_finish";
     public static final String SINGLE_FREQUENCY_STATUS_SAVE_START = "save_start";
     public static final String SINGLE_FREQUENCY_STATUS_SAVE_FINISH = "save_finish";
-    public static final String SINGLE_FREQUENCY_CHANNEL_NAME = "channel_name";
-    public static final String SINGLE_FREQUENCY_CHANNEL_DISPLAY_NUMBER = "display_number";
     public static final String SINGLE_FREQUENCY_TKGS_USER_MSG = "user_msg";
     public static final String SINGLE_FREQUENCY_SET_TARGET_REGION = "set_target_region";
+    public static final String SINGLE_FREQUENCY_SET_LCN_CONFLICT = "set_lcn_conflict";
 
     // receiver used
     private static final String WAKE_LOCK_NAME = "AutomaticSearchingWakeLock";
@@ -81,7 +78,8 @@ public class DtvkitBackGroundSearch {
     private PendingIntent mAlarmIntent = null;
     private String mUserMsg = "";
     private boolean mNeedSetTargetRegion = false;
-    private boolean is_tkgs_standby_search = false;
+    private boolean mNeedLcnConflict = false;
+    private final DvbConflictHandler mDvbConflictHandler;
 
     private final DtvkitGlueClient.SignalHandler mHandler = (signal, data) -> mMainHandler.post(() -> responseOnSignal(signal, data));
 
@@ -92,14 +90,14 @@ public class DtvkitBackGroundSearch {
         }
     };
 
-    public DtvkitBackGroundSearch(Context context, int dvbSource, String inputId,
-                                  DataManager dataManager, ParameterManager parameterManager) {
+    public DtvkitBackGroundSearch(Context context, int dvbSource, ParameterManager parameterManager, DataManager dataManager) {
         //auto scan mode
         mContext = context;
         mCurrentDvbSource = dvbSource;
-        mInputId = inputId;
+        mInputId = EpgSyncJobService.DTVKIT_INPUTID;
         mDataManager = dataManager;
         mParameterManager = parameterManager;
+        mDvbConflictHandler = new DvbConflictHandler(mContext, mParameterManager, true);
     }
 
     private boolean isNotSupportBackgroundSearch() {
@@ -218,6 +216,7 @@ public class DtvkitBackGroundSearch {
         try {
             JSONArray args = new JSONArray();
             args.put(true); // Commit
+            args.put(true);
             String finishCommand = getFinishSearchCommand();
             if (!TextUtils.isEmpty(finishCommand)) {
                 DtvkitGlueClient.getInstance().request(getFinishSearchCommand(), args);
@@ -251,6 +250,7 @@ public class DtvkitBackGroundSearch {
         try {
             JSONArray args = new JSONArray();
             args.put(commitNewService);
+            args.put(true);
             String finishCommand = getFinishSearchCommand();
             if (!TextUtils.isEmpty(finishCommand)) {
                 DtvkitGlueClient.getInstance().request(getFinishSearchCommand(), args);
@@ -261,35 +261,20 @@ public class DtvkitBackGroundSearch {
     }
 
     private void refreshServiceList() {
-        try {
-            JSONArray args = new JSONArray();
-            args.put(mCurrentDvbSource);
-            DtvkitGlueClient.getInstance().request("Dvb.refreshServiceList", args);
-        } catch (Exception e) {
-            Log.e(TAG, "refreshServiceList failed " + e.getMessage());
+        if (ParameterManager.SIGNAL_COFDM == mCurrentDvbSource) {
+            try {
+                JSONArray args = new JSONArray();
+                DtvkitGlueClient.getInstance().request("Dvbt.refreshServiceList", args);
+            } catch (Exception e) {
+                Log.e(TAG, "refreshServiceList failed " + e.getMessage());
+            }
         }
     }
 
     private void onSearchFinished() {
         mStartSearch = false;
         Log.i(TAG, "onSearchFinished");
-        stopMonitoringSearch();
-        if (mCurrentDvbSource == ParameterManager.SIGNAL_QPSK
-                && "TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))) {
-            showTKGSUserMsg();
-        }
         PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
-        try {
-            JSONArray args = new JSONArray();
-            args.put(true); // Commit
-            String finishCommand = getFinishSearchCommand();
-            if (!TextUtils.isEmpty(finishCommand)) {
-                DtvkitGlueClient.getInstance().request(getFinishSearchCommand(), args);
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "onSearchFinished failed to finish search Exception " + e.getMessage());
-            return;
-        }
         //update search results as After the search is finished, the lcn will be reordered
         try {
             mServiceList = DtvkitEpgSync.getServicesList();
@@ -314,10 +299,11 @@ public class DtvkitBackGroundSearch {
         mContext.startService(intent);
     }
 
-    private void showTKGSUserMsg() {
+    private void setTKGSUserMsg() {
         try {
             JSONObject mess = new JSONObject();
             mess.put(SINGLE_FREQUENCY_STATUS_ITEM, SINGLE_FREQUENCY_TKGS_USER_MSG);
+            Log.i(TAG, "setTKGSUserMsg");
             handleBackgroundMessage(mess);
         } catch (JSONException ignored) {
         }
@@ -327,6 +313,17 @@ public class DtvkitBackGroundSearch {
         try {
             JSONObject mess = new JSONObject();
             mess.put(SINGLE_FREQUENCY_STATUS_ITEM, SINGLE_FREQUENCY_SET_TARGET_REGION);
+            Log.i(TAG, "setTargetRegion");
+            handleBackgroundMessage(mess);
+        } catch (JSONException ignored) {
+        }
+    }
+
+    private void setResolveLcnConflict() {
+        try {
+            JSONObject mess = new JSONObject();
+            mess.put(SINGLE_FREQUENCY_STATUS_ITEM, SINGLE_FREQUENCY_SET_LCN_CONFLICT);
+            Log.i(TAG, "setResolveLcnConflict");
             handleBackgroundMessage(mess);
         } catch (JSONException ignored) {
         }
@@ -391,49 +388,6 @@ public class DtvkitBackGroundSearch {
         }
     }
 
-    private JSONObject getFirstTwoSearchedChannel(int frequency, boolean error) {
-        JSONObject result = null;
-        String firstServiceName;
-        String firstServiceDisplayNumber;
-        int foundFrequency;
-        int foundCount = 0;
-        if (mServiceList == null || mServiceList.length() == 0 || error) {
-            try {
-                result = new JSONObject();
-                result.put(SINGLE_FREQUENCY_STATUS_ITEM, SINGLE_FREQUENCY_STATUS_SAVE_FINISH);
-            } catch (JSONException e) {
-                Log.e(TAG, "getFirstTwoSearchedChannel JSONException1 = " + e.getMessage());
-            }
-        } else {
-            try {
-                for (int i = 0; i < mServiceList.length(); i++) {
-                    firstServiceName = mServiceList.getJSONObject(i).getString("name");
-                    firstServiceDisplayNumber = String.format(Locale.ENGLISH, "%d", mServiceList.getJSONObject(i).getInt("lcn"));
-                    foundFrequency = mServiceList.getJSONObject(i).getInt("freq");
-                    if (foundFrequency == frequency) {
-                        if (result == null) {
-                            result = new JSONObject();
-                            result.put(SINGLE_FREQUENCY_STATUS_ITEM, SINGLE_FREQUENCY_STATUS_SAVE_FINISH);
-                        }
-                        result.put(SINGLE_FREQUENCY_CHANNEL_NAME + foundCount, firstServiceName);
-                        result.put(SINGLE_FREQUENCY_CHANNEL_DISPLAY_NUMBER + foundCount, firstServiceDisplayNumber);
-                        foundCount++;
-                        if (foundCount >= 2) {
-                            break;
-                        }
-                    }
-                }
-                if (result == null) {
-                    result = new JSONObject();
-                    result.put(SINGLE_FREQUENCY_STATUS_ITEM, SINGLE_FREQUENCY_STATUS_SAVE_FINISH);
-                }
-            } catch (JSONException e) {
-                Log.e(TAG, "getFirstTwoSearchedChannel JSONException2 = " + e.getMessage());
-            }
-        }
-        return result;
-    }
-
     private int getFoundServiceNumber() {
         int found = 0;
         try {
@@ -476,26 +430,8 @@ public class DtvkitBackGroundSearch {
                 } catch (JSONException ignored) {
                 }
             } else {
-                Log.d(TAG, "onSignal search finished");
-                ClmManager clmManager = new ClmManager(null);
-                if (clmManager.checkNeedIpScan() && (ParameterManager.SIGNAL_COFDM  == mCurrentDvbSource)) {
-                    Log.d(TAG, "need ip scan");
-                    clmManager.addFinishCallback(new ClmManager.ClmFinishCallback() {
-                        @Override
-                        public void onClmFinishSuccess() {
-                            prepareSearchFinished();
-                        }
-                        @Override
-                        public void onClmFinishFailed(boolean needRevert) {
-                            prepareSearchFinished();
-                        }
-                    });
-                    Handler handler = new Handler(mContext.getMainLooper());
-                    handler.post(() -> clmManager.clmHandleStart(ClmManager.BACKGROUND_SCAN));
-                } else {
-                    prepareSearchFinished();
-                    Log.d(TAG, "not need ip scan");
-                }
+                Log.d(TAG, "onSignal progress = 100");
+                prepareSearchFinished();
             }
         }
     }
@@ -522,143 +458,66 @@ public class DtvkitBackGroundSearch {
         }
     }
 
-    public boolean isBackGroundSearching() {
-        return mStartSearch;
-    }
-
     public void handleScreenOn() {
-        if (!mStartSync && mStartSearch) {
-           //If is in syncing, we do nothing wait sync finish
-           stopSearch(false);
-           onSearchTerminate();
-        }
         if (!TextUtils.isEmpty(mUserMsg)) {
             showTipsDialog(1, mUserMsg, false);
             mUserMsg = "";
-        }
-        if (mNeedSetTargetRegion) {
-            showDialogForSetTargetRegion(mContext);
+        } else if (mNeedSetTargetRegion) {
             mNeedSetTargetRegion = false;
+            mDvbConflictHandler.setCallback(finish -> {
+                Log.d(TAG, "Region Callback finish");
+                refreshServiceList();
+                onSearchFinished();
+            });
+            mDvbConflictHandler.regionSetup();
+        } else if (mNeedLcnConflict) {
+            mDvbConflictHandler.setCallback(finish -> {
+                Log.d(TAG, "Lcn Callback finish");
+                onSearchFinished();
+            });
+            mNeedLcnConflict = false;
+            JSONArray array = mParameterManager.getConflictLcn();
+            mDvbConflictHandler.show(0, array);
+        } else if (!mStartSync && mStartSearch) {
+            //If is in syncing, we do nothing wait sync finish
+            stopSearch(false);
+            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+            onSearchTerminate();
         }
     }
 
     private void prepareSearchFinished( ) {
-        if (is_tkgs_standby_search) {
-            onSearchFinished();
-        } else {
-            if (needConfirmTargetRegion()) {
+        Log.d(TAG, "prepare Search Finished");
+        stopSearch(true);
+        if (ParameterManager.SIGNAL_QAM == mCurrentDvbSource
+                || ParameterManager.SIGNAL_COFDM == mCurrentDvbSource) {
+            boolean setTarget = mDvbConflictHandler.needSetTargetRegion();
+            boolean checkNeedIp = ParameterManager.SIGNAL_COFDM  == mCurrentDvbSource
+                    && mDvbConflictHandler.checkNeedIpScan(null, ClmManager.BACKGROUND_SCAN);
+            if (setTarget) {
                 setTargetRegion();
-                // standby search,
-                // true: save region info
-                stopSearch(true);
                 onSearchTerminate();
+                // DON'T call finishSearch here
             } else {
-                onSearchFinished();
-            }
-        }
-    }
-
-    private boolean needConfirmTargetRegion() {
-        boolean needSetTargetRegion = false;
-        try {
-            JSONArray countryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_COUNTRY, -1, -1, -1);
-            JSONArray primaryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_PRIMARY,
-                    countryArray.length() > 0 ? (int) (((JSONObject) (countryArray.get(0))).get("country_code")) : -1, -1, -1);
-            JSONArray secondaryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_SECONDARY,
-                    countryArray.length() > 0 ? (int) (((JSONObject) (countryArray.get(0))).get("country_code")) : -1,
-                    primaryArray.length() > 0 ? (int) (((JSONObject) (primaryArray.get(0))).get("region_code")) : -1,
-                    -1);
-            JSONArray tertiaryArray = mParameterManager.getTargetRegions(TargetRegionManager.TARGET_REGION_TERTIARY,
-                    countryArray.length() > 0 ? (int) (((JSONObject) (countryArray.get(0))).get("country_code")) : -1,
-                    primaryArray.length() > 0 ? (int) (((JSONObject) (primaryArray.get(0))).get("region_code")) : -1,
-                    secondaryArray.length() > 0 ? (int) (((JSONObject) (secondaryArray.get(0))).get("region_code")) : -1);
-            needSetTargetRegion = mParameterManager.needConfirmTargetRegion(countryArray, primaryArray, secondaryArray, tertiaryArray);
-        } catch (Exception e) {
-            Log.e(TAG,"getTargetRegions error " + e.getMessage());
-        }
-        if (needSetTargetRegion) {
-            Log.i(TAG, "needConfirmTargetRegion");
-        }
-        return needSetTargetRegion;
-    }
-
-    public void showDialogForSetTargetRegion(Context context) {
-        final TargetRegionManager regionManager = new TargetRegionManager(context);
-        regionManager.setRegionCallback(new TargetRegionManager.TargetRegionsCallbacks() {
-            @Override
-            public Map<String, Integer> requestRegionList(int target_id) {
-                HashMap<String, Integer> map = new HashMap<String, Integer>();
-                JSONArray array = null;
-                switch (target_id) {
-                    case TargetRegionManager.TARGET_REGION_COUNTRY:
-                        array = mParameterManager.getTargetRegions(target_id, -1, -1, -1);
-                        break;
-                    case TargetRegionManager.TARGET_REGION_PRIMARY:
-                        array = mParameterManager.getTargetRegions(target_id,
-                                regionManager.getRegionCode(TargetRegionManager.TARGET_REGION_COUNTRY),
-                                -1, -1);
-                        break;
-                    case TargetRegionManager.TARGET_REGION_SECONDARY:
-                        array = mParameterManager.getTargetRegions(target_id,
-                                regionManager.getRegionCode(TargetRegionManager.TARGET_REGION_COUNTRY),
-                                regionManager.getRegionCode(TargetRegionManager.TARGET_REGION_PRIMARY),
-                                -1);
-                        break;
-                    case TargetRegionManager.TARGET_REGION_TERTIARY:
-                        array = mParameterManager.getTargetRegions(target_id,
-                                regionManager.getRegionCode(TargetRegionManager.TARGET_REGION_COUNTRY),
-                                regionManager.getRegionCode(TargetRegionManager.TARGET_REGION_PRIMARY),
-                                regionManager.getRegionCode(TargetRegionManager.TARGET_REGION_SECONDARY));
-                        break;
-                }
-                if (array != null && array.length() > 0) {
-                    JSONObject region;
-                    String region_name;
-                    int region_code;
-                    for (int i = 0; i < array.length(); i++) {
-                        region = mParameterManager.getJSONObjectFromJSONArray(array, i);
-                        region_name = mParameterManager.getTargetRegionName(target_id, region);
-                        region_code = mParameterManager.getTargetRegionCode(target_id, region);
-                        map.put(region_name, region_code);
+                if (!checkNeedIp) {
+                    JSONArray array = mParameterManager.getConflictLcn();
+                    if (mParameterManager.needConfirmLcnInformation(array)) {
+                        setResolveLcnConflict();
+                        refreshServiceList();
+                        onSearchTerminate();
+                    } else {
+                        refreshServiceList();
+                        onSearchFinished();
                     }
-                } else {
-                    Log.d(TAG, "No regions for target_id " + target_id);
                 }
-                if (!map.isEmpty())
-                    return map;
-                return null;
             }
-
-            @Override
-            public boolean onRegionSelected(int target_id, int selection_id) {
-                return true;
+        } else {
+            if (mCurrentDvbSource == ParameterManager.SIGNAL_QPSK
+                    && "TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))) {
+                setTKGSUserMsg();
             }
-
-            @Override
-            public void onFinishWithSelections(int country, int primary, int secondary, int tertiary) {
-                if (country != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_COUNTRY, country);
-                }
-
-                if (primary != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_PRIMARY, primary);
-                }
-                if (secondary != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_SECONDARY, secondary);
-                }
-                if (tertiary != -1) {
-                    mParameterManager.setTargetRegionSelection(
-                            TargetRegionManager.TARGET_REGION_TERTIARY, tertiary);
-                }
-                PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
-                refreshServiceList();
-                onSearchFinished();
-            }
-        });
-        regionManager.start(false);
+            onSearchFinished();
+        }
     }
 
     public void handleAlarm(Intent intent) {
@@ -684,7 +543,7 @@ public class DtvkitBackGroundSearch {
         // reset data
         mUserMsg = "";
         mNeedSetTargetRegion = false;
-        is_tkgs_standby_search = intent.getBooleanExtra("tkgs_standby_search", false);
+        mNeedLcnConflict = false;
         setNextAlarm(mContext);
         PowerManager powerManager = mContext.getSystemService(PowerManager.class);
         if (dvbSource != ParameterManager.SIGNAL_QPSK) {
@@ -762,7 +621,7 @@ public class DtvkitBackGroundSearch {
 
     private void handleBackgroundMessage(JSONObject msg) {
         {
-            Log.d(TAG, "onMessageCallback " + msg);
+            // Log.d(TAG, "onMessageCallback " + msg);
             String status;
             try {
                 status = msg.getString(DtvkitBackGroundSearch.SINGLE_FREQUENCY_STATUS_ITEM);
@@ -788,6 +647,11 @@ public class DtvkitBackGroundSearch {
                     PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "2");
                     break;
                 }
+                case DtvkitBackGroundSearch.SINGLE_FREQUENCY_SET_LCN_CONFLICT:
+                    mNeedLcnConflict = true;
+                    // live tv may use it
+                    PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "2");
+                    break;
             }
         }
     }
