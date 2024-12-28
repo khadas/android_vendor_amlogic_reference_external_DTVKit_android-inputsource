@@ -94,6 +94,7 @@ public class TunerAdapter {
         Log.d(TAG, "release mTunerClientId :" + mTunerClientId);
         if (true == nativeRelease(mTunerClientId)) {
             releaseCallbackThread();
+            clearOnTuneEventListener();
             if (null != mTuner) {
                 mTuner.close();
             }

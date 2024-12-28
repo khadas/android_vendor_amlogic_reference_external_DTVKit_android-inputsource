@@ -110,6 +110,7 @@ jobject filter_utils_getSectionTsFilterConfiguration(JNIEnv *env, TS_Filter_Conf
     jclass tsFilterConfigurationClass = env->FindClass(TS_FILTER_CONFIGURATION_CLASS);
     jmethodID tsFilterConfigurationInit = env->GetMethodID(tsFilterConfigurationClass, "<init>", "(Landroid/media/tv/tuner/filter/Settings;I)V");
     jobject tsFilterConfigurationObject = env->NewObject(tsFilterConfigurationClass, tsFilterConfigurationInit, sectionSettingObject, tsFilterConfiguration.pid);
+    env->DeleteLocalRef(sectionSettingObject);
 
     ALOGE("End:%s, %p", __FUNCTION__, tsFilterConfigurationObject);
     return tsFilterConfigurationObject;
@@ -188,6 +189,7 @@ jobject filter_utils_getAVTsFilterConfiguration(JNIEnv *env, TS_Filter_Configura
     jclass tsFilterConfigurationClass = env->FindClass(TS_FILTER_CONFIGURATION_CLASS);
     jmethodID tsFilterConfigurationInit = env->GetMethodID(tsFilterConfigurationClass, "<init>", "(Landroid/media/tv/tuner/filter/Settings;I)V");
     jobject tsFilterConfigurationObject = env->NewObject(tsFilterConfigurationClass, tsFilterConfigurationInit, avSettingObject, tsFilterConfiguration.pid);
+    env->DeleteLocalRef(avSettingObject);
 
     ALOGE("End:%s, %p", __FUNCTION__, tsFilterConfigurationObject);
     return tsFilterConfigurationObject;
@@ -266,6 +268,7 @@ jobject filter_utils_getPesTsFilterConfiguration(JNIEnv *env, TS_Filter_Configur
     jclass tsFilterConfigurationClass = env->FindClass(TS_FILTER_CONFIGURATION_CLASS);
     jmethodID tsFilterConfigurationInit = env->GetMethodID(tsFilterConfigurationClass, "<init>", "(Landroid/media/tv/tuner/filter/Settings;I)V");
     jobject tsFilterConfigurationObject = env->NewObject(tsFilterConfigurationClass, tsFilterConfigurationInit, pesSettingObject, tsFilterConfiguration.pid);
+    env->DeleteLocalRef(pesSettingObject);
 
     ALOGE("End:%s, %p", __FUNCTION__, tsFilterConfigurationObject);
     return tsFilterConfigurationObject;

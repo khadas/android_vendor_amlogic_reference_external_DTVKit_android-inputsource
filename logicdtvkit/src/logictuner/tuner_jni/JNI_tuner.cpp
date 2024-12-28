@@ -96,6 +96,7 @@ static lnb_fields gLnbFields;
 static descrambler_fields gDescramblerFields;
 static JavaVM *gJavaVM = NULL;
 static std::map<jint, jobject> gTunerMap;
+static std::map<jint, jobject> gOriginalTunerMap;
 static std::vector<long> gTunerStatusListener;
 static std::mutex gTunerLock;
 
@@ -154,6 +155,43 @@ static void notifyTunerStatusChange(int tunerClientId, TUNER_LIFECYCLE_STATUS st
     }
 }
 
+static jobject nativeSaveGlobalOriginalTuner(JNIEnv *env, int tunerClientId, jobject localOriginalTuner) {
+    jobject globalOriginalTuner;
+
+    ALOGD("%s : , tunerClientId:%d, map size :%d ", __FUNCTION__, tunerClientId, gOriginalTunerMap.size());
+    std::map<jint, jobject>::iterator iter = gOriginalTunerMap.find(tunerClientId);
+    if (iter != gOriginalTunerMap.end()) {
+        globalOriginalTuner = iter->second;
+        if (NULL != globalOriginalTuner) {
+            ALOGD("%s : , has globalOriginalTuner :%p", __FUNCTION__, globalOriginalTuner);
+            return globalOriginalTuner;
+        } else {
+            gOriginalTunerMap.erase(iter);
+            ALOGE("%s : , tunerClientId :%d has not have globalOriginalTuner", __FUNCTION__, tunerClientId);
+        }
+    }
+    if (NULL != localOriginalTuner) {
+        globalOriginalTuner = env->NewGlobalRef(localOriginalTuner);
+    }
+    gOriginalTunerMap.insert(std::pair<jint, jobject>(tunerClientId, globalOriginalTuner));
+    ALOGD("end:%s, globalOriginalTuner :%p", __FUNCTION__, globalOriginalTuner);
+    return globalOriginalTuner;
+}
+
+static void nativeDeleteGlobalOriginalTuner(JNIEnv *env, int tunerClientId) {
+    ALOGD("%s : , tunerClientId:%d, map size :%d ", __FUNCTION__, tunerClientId, gOriginalTunerMap.size());
+    std::map<jint, jobject>::iterator iter = gOriginalTunerMap.find(tunerClientId);
+    if (iter != gOriginalTunerMap.end()) {
+        jobject globalOriginalTuner = iter->second;
+        if (NULL != globalOriginalTuner) {
+            env->DeleteGlobalRef(globalOriginalTuner);
+        }
+        gOriginalTunerMap.erase(iter);
+    } else {
+        ALOGD("tunerClientId:%d not request globalOriginalTuner", tunerClientId);
+    }
+    ALOGD("end:%s", __FUNCTION__);
+}
 /*
 static void saveNativeTuner(JNIEnv *env, jobject thiz, const sp<AMTuner> &tuner) {
     sp<AMTuner> old = (AMTuner *)env->GetLongField(thiz, gTunerFields.nativeTunerContext);
@@ -202,7 +240,7 @@ void Am_tuner_detachJNIEnv() {
         ALOGE("thread detach failed: %#x", result);
     }
 }
-
+/*
 int Am_tuner_getTunerClientId() {
     ALOGD("start:%s", __FUNCTION__);
     int tunerClientId = TUNER_CONSTANT_INVALID_TUNER_CLIENT_ID;
@@ -215,7 +253,7 @@ int Am_tuner_getTunerClientId() {
     ALOGD("end:%s, tunerClientId:%d", __FUNCTION__, tunerClientId);
     return tunerClientId;
 }
-
+*/
 int Am_tuner_getTunerClientIdByType(int requestTunerType) {
     ALOGD("start:%s, requestTunerType : %d", __FUNCTION__, requestTunerType);
     bool attached = false;
@@ -252,10 +290,12 @@ int Am_tuner_getTunerClientIdByType(int requestTunerType) {
     ALOGD("end:%s, tunerClientId:%d", __FUNCTION__, tunerClientId);
     return tunerClientId;
 }
+
 jobject Am_tuner_getOriginalTuner(int tunerClientId) {
     ALOGE("Start:%s, Tuner ClientId : %d", __FUNCTION__, tunerClientId);
 
     bool attached = false;
+
     if (TUNER_CONSTANT_INVALID_TUNER_CLIENT_ID == tunerClientId) {
         ALOGE("end:%s, not have tuner", __FUNCTION__);
         return NULL;
@@ -270,11 +310,14 @@ jobject Am_tuner_getOriginalTuner(int tunerClientId) {
         return NULL;
     }
     jobject originalTuner = env->CallObjectMethod(tuner, gTunerFields.getTuenr);
-    ReleaseEnv(attached);
-    ALOGD("end:%s, Original Tuner object:%p", __FUNCTION__, originalTuner);
-    return originalTuner;
-}
+    jobject globalOriginalTuner = nativeSaveGlobalOriginalTuner(env, tunerClientId, originalTuner);
+    env->DeleteLocalRef(originalTuner);
 
+    ReleaseEnv(attached);
+    ALOGD("end:%s, Original Tuner object:%p", __FUNCTION__, globalOriginalTuner);
+    return globalOriginalTuner;
+}
+/*
 jobject Am_tuner_getRecordTuner() {
     ALOGE("Start:%s", __FUNCTION__);
 
@@ -298,7 +341,7 @@ jobject Am_tuner_getRecordTuner() {
     ALOGD("end:%s, recordTuner object:%p", __FUNCTION__, recordTuner);
     return recordTuner;
 }
-
+*/
 jobject Am_tuner_getDvrTunerByType(int tunerType) {
     ALOGD("Start:%s, tuner type : %d", __FUNCTION__, tunerType);
 
@@ -338,9 +381,12 @@ jobject Am_tuner_getDvrTunerByType(int tunerType) {
         return NULL;
     }
     jobject dvrTuner = env->CallObjectMethod(tuner, gTunerFields.getTuenr);
+    jobject globalOriginalTuner = nativeSaveGlobalOriginalTuner(env, tunerClientId, dvrTuner);
+    env->DeleteLocalRef(dvrTuner);
+
     ReleaseEnv(attached);
-    ALOGD("end:%s, dvrTuner object:%p", __FUNCTION__, dvrTuner);
-    return dvrTuner;
+    ALOGD("end:%s, dvrTuner object:%p", __FUNCTION__, globalOriginalTuner);
+    return globalOriginalTuner;
 }
 
 void Am_tuner_addTunerLifeCycleListener(long listenerContext) {
@@ -399,6 +445,7 @@ jobject Am_tuner_getFrontendIds(int tunerClientId) {
     jweak wList = NULL;
     if (NULL != list) {
         wList = env->NewWeakGlobalRef(list);
+        env->DeleteLocalRef(list);
     }
     ReleaseEnv(attached);
 
@@ -423,6 +470,7 @@ jobject Am_tuner_getFrontendInfo(int tunerClientId) {
     jweak wFrontendInfo = NULL;
     if (NULL != frontendInfo) {
         wFrontendInfo = env->NewWeakGlobalRef(frontendInfo);
+        env->DeleteLocalRef(frontendInfo);
     }
     ReleaseEnv(attached);
 
@@ -447,6 +495,7 @@ jobject Am_tuner_getFrontendInfoById(int tunerClientId, int id) {
     jweak wFrontendInfo = NULL;
     if (NULL != frontendInfo) {
         wFrontendInfo = env->NewWeakGlobalRef(frontendInfo);
+        env->DeleteLocalRef(frontendInfo);
     }
     ReleaseEnv(attached);
 
@@ -585,6 +634,7 @@ jobject Am_tuner_getFrontendStatus(int tunerClientId, jintArray statusTypes) {
     jweak wFrontendStatus = NULL;
     if (NULL != frontendStatus) {
         wFrontendStatus = env->NewWeakGlobalRef(frontendStatus);
+        env->DeleteLocalRef(frontendStatus);
     }
     ReleaseEnv(attached);
 
@@ -658,7 +708,9 @@ jobject Am_tuner_openFilter(int tunerClientId,
                                            privateCallback);
     if (NULL != filter) {
         globalFilter = env->NewGlobalRef(filter);
+        env->DeleteLocalRef(filter);
     }
+    nativeClearException(env);
     ReleaseEnv(attached);
 
     ALOGE("End:%s:globalFilter:%p", __FUNCTION__, globalFilter);
@@ -771,6 +823,7 @@ jobject Am_tuner_openLnbByName(int tunerClientId, const std::string &name, long 
     env->DeleteLocalRef(nameArray);
     env->DeleteLocalRef(encoding);
     env->DeleteLocalRef(lnbName);
+    env->DeleteLocalRef(stringClass);
     ReleaseEnv(attached);
 
     ALOGE("End:%s:globalLnb:%p", __FUNCTION__, globalLnb);
@@ -1004,6 +1057,7 @@ jint Am_filter_configure(jobject filter, jobject config) {
 
     env->DeleteLocalRef(localFilter);
     env->DeleteLocalRef(localConfig);
+    env->DeleteLocalRef(config);
     nativeClearException(env);
     ReleaseEnv(attached);
 
@@ -1057,6 +1111,7 @@ jint Am_filter_setDataSource(jobject filter, jobject source) {
     jint result = env->CallIntMethod(localFilter, gFilterFields.setDataSource, localSource);
 
     env->DeleteLocalRef(localFilter);
+    env->DeleteLocalRef(localSource);
     nativeClearException(env);
     ReleaseEnv(attached);
 
@@ -1586,6 +1641,7 @@ static bool dtvkit_tuner_native_release(JNIEnv *env, jobject thiz, jint tunerCli
             env->DeleteGlobalRef(tuner);
         }
         gTunerMap.erase(iter);
+        nativeDeleteGlobalOriginalTuner(env, tunerClientId);
         notifyTunerStatusChange(tunerClientId, TUNER_RELEASE);
         result = true;
     } else {

@@ -165,7 +165,7 @@ private:
  * get open tuner client id.
  * @return tuner client id.
  */
-int Am_tuner_getTunerClientId();
+//int Am_tuner_getTunerClientId();
 
 /**
  * get open tuner client id by type.
@@ -192,7 +192,7 @@ jobject Am_tuner_getOriginalTuner(int tunerClientId);
  * get record tuner object.
  * @return record tuner jobject or null.
  */
-jobject Am_tuner_getRecordTuner();
+//jobject Am_tuner_getRecordTuner();
 
 /**
  * get dvr tuner object.

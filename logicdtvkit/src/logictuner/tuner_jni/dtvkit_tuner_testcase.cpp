@@ -47,7 +47,7 @@ static auto testFailLeave = [](bool attached){if (attached) Am_tuner_detachJNIEn
 
 void tuner_test_checkTunerClient() {
     ALOGD("start:%s", __FUNCTION__);
-    gTunerClient = Am_tuner_getTunerClientId();
+    gTunerClient = Am_tuner_getTunerClientIdByType(TUNER_TYPE_LIVE_0);
     if (INVALID_TUNER_ID == gTunerClient) {
         ALOGD("%s : test fail", __FUNCTION__);
     }
