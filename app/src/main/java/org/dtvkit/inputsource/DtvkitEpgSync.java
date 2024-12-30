@@ -437,10 +437,10 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     tryToPutBooleanToInternalProviderData(data, "is_virtual_channel", service, "is_virtual_channel");
                     tryToPutStringToInternalProviderData(data, "service_type_label", service, "service_type_label");
                 }
-                if (service.has("raw_name")) {
-                    data.put(Channel.KEY_RAW_DISPLAYNAME, service.getString("raw_name"));
-
-                } else {
+//                if (service.has("raw_name")) {
+//                    data.put(Channel.KEY_RAW_DISPLAYNAME, service.getString("raw_name"));
+//                }
+                if (service.has("name")) {
                     data.put(Channel.KEY_RAW_DISPLAYNAME, service.getString("name"));
                 }
                 if (service.has("raw_lcn")) {
