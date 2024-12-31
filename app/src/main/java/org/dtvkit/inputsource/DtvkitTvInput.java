@@ -1693,9 +1693,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (signal.equals("DvbUpdatedChannel")) {
             Log.i(TAG, "DvbUpdatedChannel");
             DtvkitTvInputSession mainSession = getMainTunerSession();
-            int freq = -1;
             if (mainSession != null) {
-                freq = mainSession.mTunedChannel.getFrequency();
                 mainSession.mTuneInfo.update = true;
                 mainSession.mTuneInfo.isDTv = true;
                 mainSession.mTuneInfo.dvbUri = data.optString("uri");
@@ -1704,7 +1702,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Bundle parameters = new Bundle();
             parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE,
                     EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL);
-            parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, freq);
+            /* freq=-1 for special stream trigger update when play */
+            parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, -1);
             Intent intent = new Intent(this, DtvkitEpgSync.class);
             intent.putExtra("inputId", mInputId);
             intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);

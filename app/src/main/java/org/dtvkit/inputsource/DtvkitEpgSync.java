@@ -557,6 +557,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 }
                 data.put("signal_type", channelType);
                 if (messageDigest != null) {
+                    service.remove("new_service"); // it influences checksum
+                    service.remove("quality");
+                    service.remove("strength");
                     putMd5ToInternalProviderData(messageDigest, data, service.toString());
                 }
                 channels.add(new Channel.Builder()

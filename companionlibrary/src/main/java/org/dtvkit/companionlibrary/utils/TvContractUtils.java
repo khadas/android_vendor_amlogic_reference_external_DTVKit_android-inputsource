@@ -417,18 +417,15 @@ public class TvContractUtils {
                     values.remove(TvContract.Channels.COLUMN_APP_LINK_ICON_URI);
                     values.remove(TvContract.Channels.COLUMN_APP_LINK_INTENT_URI);
                 }
-                // improve channels sync when boot up.
-                if (!TextUtils.equals(EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL, searchMode)) {
-                    try {
-                        String oldHex = checkData.get(rowId);
-                        String newHex = (String) channel.getInternalProviderData().get("md5");
-                        if (TextUtils.equals(oldHex, newHex)) {
-                            numberToStable++;
-                            continue;
-                        }
-                    } catch (Exception e) {
-                        Log.w(TAG, "updateChannels not support md5 " + e.getMessage());
+                try {
+                    String oldHex = checkData.get(rowId);
+                    String newHex = (String) channel.getInternalProviderData().get("md5");
+                    if (oldHex != null && TextUtils.equals(oldHex, newHex)) {
+                        numberToStable++;
+                        continue;
                     }
+                } catch (Exception ignored) {
+                    // Log.w(TAG, "updateChannels not support md5 " + e.getMessage());
                 }
                 numberToUpdate++;
                 values.put(Channels._ID, rowId);
