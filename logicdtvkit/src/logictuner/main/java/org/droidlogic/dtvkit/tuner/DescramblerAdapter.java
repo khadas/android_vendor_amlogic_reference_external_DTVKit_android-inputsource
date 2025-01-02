@@ -26,10 +26,22 @@ public class DescramblerAdapter {
             Filter filter = filterAdapter.getFilter();
             if (null != filter) {
                 Log.d(TAG, "filter id : " + filter.getId());
-                result = mDescrambler.addPid(pidType, pid, filter);
+                if (null != mDescrambler) {
+                    try {
+                        result = mDescrambler.addPid(pidType, pid, filter);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
             }
         } else {
-            result = mDescrambler.addPid(pidType, pid, null);
+            if (null != mDescrambler) {
+                try {
+                    result = mDescrambler.addPid(pidType, pid, null);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
         }
         return result;
     }
@@ -41,21 +53,40 @@ public class DescramblerAdapter {
             Filter filter = filterAdapter.getFilter();
             if (null != filter) {
                 Log.d(TAG, "filter id : " + filter.getId());
-                result = mDescrambler.removePid(pidType, pid, filter);
+                if (null != mDescrambler) {
+                    try {
+                        result = mDescrambler.removePid(pidType, pid, filter);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                }
             }
         } else {
-            result = mDescrambler.removePid(pidType, pid, null);
+            if (null != mDescrambler) {
+                try {
+                    result = mDescrambler.removePid(pidType, pid, null);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
         }
         return result;
     }
 
     private int setKeyToken(byte[] keyToken) {
+        int result = 0;
         if (DEBUG) Log.d(TAG, "setKeyToken");
         if (null == keyToken) {
             return Tuner.RESULT_INVALID_ARGUMENT;
         }
         if (Descrambler.isValidKeyToken(keyToken)) {
-            int result = mDescrambler.setKeyToken(keyToken);
+            if (null != mDescrambler) {
+                try {
+                    result = mDescrambler.setKeyToken(keyToken);
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+            }
             return result;
         }
         Log.e(TAG, "keyToken is invalid");
@@ -64,7 +95,13 @@ public class DescramblerAdapter {
 
     private void close() {
         if (DEBUG) Log.d(TAG, "close");
-        mDescrambler.close();
+        if (null != mDescrambler) {
+            try {
+                mDescrambler.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
         mDescrambler = null;
         return;
     }
