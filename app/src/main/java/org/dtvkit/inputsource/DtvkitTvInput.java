@@ -5885,6 +5885,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else if (signal.equals("UTC_TIME_CHANGED")) {
                     if (FeatureUtil.getFeatureSupportTunerFramework()) {
                         mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_UPDATE_UTC_TIME, 500);
+                        Log.i(TAG, "UTC_TIME_CHANGED");
+                        //update epg
+                        checkAndUpdateLcn();
+                        int dvbSource = getCurrentDvbSource();
+                        EpgSyncJobService.setChannelTypeFilter(TvContractUtils.dvbSourceToChannelTypeString(dvbSource));
+                        Intent intent = new Intent(outService, DtvkitEpgSync.class);
+                        intent.putExtra("inputId", mInputId);
+                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL, false);
+                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID, mTunedChannel != null ? mTunedChannel.getId() : -1);
+                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, mTunedChannel.getFrequency());
+                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
+                        startService(intent);
                     }
                     mHandlerThreadHandle.postDelayed(() -> sendBundleToAppByTif(signal, new Bundle()), 1000);
                 } else if (signal.equals("OadSwUpdateFound")) {
