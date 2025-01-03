@@ -728,6 +728,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
 
         CasHelper.getInstance().init(this);
+
+        if (mHbbTvManager == null) {
+            createHbbTvManager();
+        }
+        if (mHbbTvManager != null) {
+            mHbbTvManager.switchToSystemWebView();
+        }
     }
 
     //input work handler define
