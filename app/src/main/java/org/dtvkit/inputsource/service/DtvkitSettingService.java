@@ -398,13 +398,13 @@ public class DtvkitSettingService extends Service {
         @Override
         public void onReceive(Context context, final Intent intent) {
             String status = intent.getStringExtra(EpgSyncJobService.SYNC_STATUS);
-            if (status.equals(EpgSyncJobService.SYNC_FINISHED)) {
+            if (EpgSyncJobService.SYNC_FINISHED.equals(status) || EpgSyncJobService.SYNC_ERROR.equals(status)) {
                 //mStartSync = false;
                 Log.d(TAG,"EpgSyncJobService.SYNC_FINISHED");
                 //MGRMessage message = new MGRMessage(SYNC_FINISHED, 0 , "SYNC_FINISHED");
                 String message = EPG_SYNC_STOPPED;
                 sendMGRMessage(SYNC_FINISHED,0,0,message);
-            }else if (status.equals(EpgSyncJobService.SYNC_STARTED)) {
+            } else if (EpgSyncJobService.SYNC_STARTED.equals(status)) {
                 Log.d(TAG,"EpgSyncJobService.SYNC_STARTED");
                 String message = EPG_SYNC_RUNNING;
                 sendMGRMessage(SYNC_RUNNING,0,0,message);
