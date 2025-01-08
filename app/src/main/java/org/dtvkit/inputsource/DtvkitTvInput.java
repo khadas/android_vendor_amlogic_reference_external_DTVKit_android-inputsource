@@ -6108,10 +6108,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         break;
                     case MSG_UPDATE_TRACK_INFO:
-                        if (!mResourceOwnedByBr) {
+                        if (!mResourceOwnedByBr && mHbbTvManager != null) {
                             mHbbTvManager.getBroadbandTracksAndNotify();
                         }
-                        if (mHandlerThreadHandle != null) {
+                        if (mHandlerThreadHandle != null && mHbbTvManager != null && mHbbTvManager.getVendorOfHbbTV() == 0) {
                             mHandlerThreadHandle.removeMessages(MSG_UPDATE_TRACK_INFO);
                             mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_UPDATE_TRACK_INFO,
                                     MSG_UPDATE_TRACK_INFO_DELAY);
