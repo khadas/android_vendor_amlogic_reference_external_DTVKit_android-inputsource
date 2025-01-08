@@ -6,7 +6,7 @@ import android.os.Bundle;
 import android.os.RemoteException;
 import android.util.Log;
 
-import com.droidlogic.app.AudioEffectManager;
+import com.droidlogic.app.DroidAudioEffect;
 import com.droidlogic.app.SystemControlManager;
 import com.mirakulo.astrotv.IVendorFacade;
 import com.mirakulo.astrotv.TransportStream;
@@ -25,12 +25,12 @@ public class VendorFacadeImpl extends IVendorFacade.Stub implements IVendorFacad
     private final Context mContext;
     private final GingaModuleInteractive mInternalMediator;
     private static final int INDEX_FOR_MAIN = 0;
-    private final AudioEffectManager mAudioEffectManager;
+    private final DroidAudioEffect mDroidAudioEffect;
 
     public VendorFacadeImpl(Context context, GingaModuleInteractive internalMediator) {
         mContext = context;
         mInternalMediator = internalMediator;
-        mAudioEffectManager = AudioEffectManager.getInstance(mContext);
+        mDroidAudioEffect = DroidAudioEffect.getInstance(mContext);
     }
 
     @Override
@@ -57,9 +57,9 @@ public class VendorFacadeImpl extends IVendorFacade.Stub implements IVendorFacad
             Log.d(TAG, "setMainAudioSoundBalanceLevel " + level);
         }
         try {
-            mAudioEffectManager.setBalance((int) value);
+            mDroidAudioEffect.setBalance((int) value);
         } catch (Exception e) {
-            Log.d(TAG, "AudioEffectManager getInstance error :" + e.getMessage());
+            Log.d(TAG, "DroidAudioEffect getInstance error :" + e.getMessage());
         }
     }
 
@@ -92,9 +92,9 @@ public class VendorFacadeImpl extends IVendorFacade.Stub implements IVendorFacad
             Log.d(TAG, "setMainAudioSoundBassLevel " + level);
         }
         try {
-            mAudioEffectManager.setBass((int) value);
+            mDroidAudioEffect.setBass((int) value);
         } catch (Exception e) {
-            Log.d(TAG, "AudioEffectManager getInstance error :" + e.getMessage());
+            Log.d(TAG, "DroidAudioEffect getInstance error :" + e.getMessage());
         }
     }
 
@@ -108,9 +108,9 @@ public class VendorFacadeImpl extends IVendorFacade.Stub implements IVendorFacad
             Log.d(TAG, "setMainAudioSoundTrebleLevel " + level);
         }
         try {
-            mAudioEffectManager.setTreble((int) value);
+            mDroidAudioEffect.setTreble((int) value);
         } catch (Exception e) {
-            Log.d(TAG, "AudioEffectManager getInstance error :" + e.getMessage());
+            Log.d(TAG, "DroidAudioEffect getInstance error :" + e.getMessage());
         }
     }
 
