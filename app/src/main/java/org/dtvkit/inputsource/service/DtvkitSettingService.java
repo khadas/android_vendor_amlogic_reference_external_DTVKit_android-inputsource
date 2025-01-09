@@ -603,6 +603,9 @@ public class DtvkitSettingService extends Service {
                 case "GINGA_SCAN_SYNC_FINISHED":
                     mGingaSettingInteractive.gingaNotifyChannelUpdate();
                     break;
+                case "GINGA_SET_VISIBLE":
+                    mGingaSettingInteractive.setGingaVisible(data.getBoolean("flag", false));
+                    break;
                 default:
                     Log.d(TAG, "handleGingaAction error " + action);
                     break;

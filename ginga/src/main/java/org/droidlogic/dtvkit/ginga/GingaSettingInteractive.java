@@ -18,5 +18,6 @@ public interface GingaSettingInteractive {
     default void updateGingaWebServicesRegistryEntryStatus(int handle, int status) {};
     default void gingaNotifySignalLost() {};
     default void gingaNotifyChannelUpdate() {};
+    default void setGingaVisible(boolean flag) {};
 }
 

@@ -478,7 +478,9 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
         }
     }
 
+    @Override
     public void setGingaVisible(boolean flag) {
+        if (DEBUG) Log.d(TAG, "setGingaVisible flag : " + flag);
         if (!checkAndWaitService()) {
             return;
         }

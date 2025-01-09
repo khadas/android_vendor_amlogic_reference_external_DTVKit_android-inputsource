@@ -230,6 +230,20 @@ public class TIASGingaSetting implements GingaSettingInteractive, GingaModuleInt
         }
     };
 
+    @Override
+    public void stopAllGingaApplications() {
+        if (null == mAstrotvService) {
+            Log.e(TAG, "not bind ginga service");
+            return;
+        }
+        try {
+            Log.d(TAG, "stopAllGingaApplications");
+            mAstrotvService.gingaApplicationListStopAllApplications();
+        } catch (RemoteException e) {
+            throw e.rethrowFromSystemServer();
+        }
+    }
+
     /**
      * @hide
     */

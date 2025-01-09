@@ -7182,7 +7182,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             InternalProviderData data = channel.getInternalProviderData();
             if (null != data) {
                 try {
-                    isIpChannel = TextUtils.equals(data.get("service_type").toString(), "IP");
+                    String serviceType = (String)data.get("service_type");
+                    if (null != serviceType) {
+                        isIpChannel = TextUtils.equals(serviceType, "IP");
+                    }
                 } catch (Exception e) {
                     Log.d(TAG, "isIpChannel Exception : " + e);
                 }
