@@ -5887,6 +5887,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             startService(intent);
                             sendEmptyMessageToInputThreadHandler(MSG_START_MONITOR_SYNCING);
                         }
+                    } else if (("Wrong FreqID").equals(status)) {
+                        runOnMainThread(() -> {
+                            Toast.makeText(getApplicationContext(), R.string.number_search_error, Toast.LENGTH_SHORT).show();
+                            exitNumberSearch();
+                            if (mTunedChannel != null) {
+                                onTune(TvContract.buildChannelUri(mTunedChannel.getId()), null);
+                            }
+                        });
                     }
                 } else if (signal.equals("UTC_TIME_CHANGED")) {
                     if (FeatureUtil.getFeatureSupportTunerFramework()) {
