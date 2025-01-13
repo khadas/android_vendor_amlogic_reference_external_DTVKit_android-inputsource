@@ -6370,8 +6370,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 args.put(type);
                 args.put(String.valueOf(channelNumber));
             } else if (system.contains("ATSC")) {
+                String searchType = mDataManager.getStringParameters(ParameterManager.TV_KEY_TV_SEARCH_TYPE);
                 command = "TvScan.startChannelChange";
                 args.put(channelNumber);
+                args.put("ATSC-C-AUTO".equals(searchType));
             }
             if (command != null) {
                 try {
