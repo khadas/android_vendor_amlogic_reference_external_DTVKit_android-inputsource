@@ -193,9 +193,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         } else {
             channels = new ArrayList<>(getDvbChannels(syncCurrent));
         }
-        if (dvbSource == SIGNAL_ISDBT || dvbSource == SIGNAL_ATSC_T || dvbSource == SIGNAL_ATSC_C) {
-            channels.addAll(getAtvChannels(dvbSource));
-        }
+
+        channels.addAll(getAtvChannels(dvbSource));
+
         return channels;
     }
 
