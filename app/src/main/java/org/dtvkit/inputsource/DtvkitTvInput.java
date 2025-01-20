@@ -5861,7 +5861,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         intent.putExtra("inputId", mInputId);
                         intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL, false);
                         intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID, mTunedChannel != null ? mTunedChannel.getId() : -1);
-                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, mTunedChannel.getFrequency());
+                        intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY,  mTunedChannel != null ? mTunedChannel.getFrequency() : -1);
                         intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
                         startService(intent);
                     }

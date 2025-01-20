@@ -1167,8 +1167,10 @@ public class TvContractUtils {
                 break;
             case SIGNAL_ATSC_C:
                 result = TvContract.Channels.TYPE_ATSC_C;
+                break;
             case SIGNAL_ANALOG:
                 result = TvContract.Channels.TYPE_PAL;
+                break;
             default:
                 break;
         }
