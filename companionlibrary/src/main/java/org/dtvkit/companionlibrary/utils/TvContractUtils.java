@@ -67,6 +67,7 @@ public class TvContractUtils {
     private static final int SIGNAL_COFDM = 2; // digital terrestrial
     private static final int SIGNAL_QAM   = 4; // digital cable
     private static final int SIGNAL_ISDBT = 5;
+    private static final int SIGNAL_ANALOG = 8;
     private static final int SIGNAL_ATSC_T = 16;
     private static final int SIGNAL_ATSC_C = 64;
     private static final int ATV_VIDEO_STD_PAL  = 1;
@@ -1105,6 +1106,9 @@ public class TvContractUtils {
             case "ATSC_C":
                 result = TvContract.Channels.TYPE_ATSC_C;
                 break;
+            case "ATV":
+                result = TvContract.Channels.TYPE_PAL;
+                break;
             default:
                 break;
         }
@@ -1163,6 +1167,8 @@ public class TvContractUtils {
                 break;
             case SIGNAL_ATSC_C:
                 result = TvContract.Channels.TYPE_ATSC_C;
+            case SIGNAL_ANALOG:
+                result = TvContract.Channels.TYPE_PAL;
             default:
                 break;
         }
