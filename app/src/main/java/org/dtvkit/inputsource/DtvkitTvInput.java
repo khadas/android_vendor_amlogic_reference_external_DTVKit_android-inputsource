@@ -6069,7 +6069,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     case MSG_SET_STREAM_VOLUME:
                         if (!mTuneInfo.isDTv) {
                             if (msg.arg1 != 0) {
-                                mDroidAudioManager.openTvAudio(DroidAudioManager.SOURCE_TYPE_DTV);
+                                mDroidAudioManager.openTvAudio(DroidAudioManager.SOURCE_TYPE_ATV);
                             }
                             mAudioManager.setParameters("hal_param_tv_mute=" + ((msg.arg1 == 0) ? 1 : 0));
                         } else {
