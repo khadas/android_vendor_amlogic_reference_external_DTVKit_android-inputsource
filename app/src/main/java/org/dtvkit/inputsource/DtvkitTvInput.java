@@ -114,12 +114,8 @@ import java.io.FileDescriptor;
 import java.io.PrintWriter;
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
-import java.lang.reflect.Constructor;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -127,10 +123,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
-import java.util.concurrent.TimeUnit;
 import java.util.function.Predicate;
-import java.util.stream.Collectors;
-import java.util.Collections;
 import droidlogic.dtvkit.tuner.TunerAdapter;
 
 public class DtvkitTvInput extends TvInputService implements SystemControlEvent.DisplayModeListener {
@@ -229,7 +222,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     SystemControlManager mSystemControlManager;
 
-    private AutomaticSearchingReceiver mAutomaticSearchingReceiver = null;
     public final int SUBTITLE_CTL_HK_DVB_SUB = 0x02;
     public final int SUBTITLE_CTL_HK_TTX_SUB = 0x04;
     public final int SUBTITLE_CTL_HK_SCTE27 = 0x08;
@@ -354,30 +346,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     };
 
-    protected final BroadcastReceiver mBootBroadcastReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (intent != null) {
-                String action = intent.getAction();
-                if (action.equals(Intent.ACTION_LOCKED_BOOT_COMPLETED)) {
-                    Log.d(TAG, "onReceive ACTION_LOCKED_BOOT_COMPLETED");
-                    //can't init here as storage may not be ready
-                } else if (action.equals(Intent.ACTION_BOOT_COMPLETED)) {
-                    Log.d(TAG, "onReceive ACTION_BOOT_COMPLETED");
-                    sendEmptyMessageToInputThreadHandler(MSG_CHECK_TV_PROVIDER_READY);
-                } else if (Intent.ACTION_SCREEN_OFF.equals(action)) {
-                    updateTKGSAlarmTime();
-                    CiPowerMonitor.getInstance(context).onReceiveScreenOff();
-                } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
-                    if (mAutomaticSearchingReceiver != null) {
-                        mAutomaticSearchingReceiver.onReceiveScreenOn();
-                    }
-                    CiPowerMonitor.getInstance(context).onReceiveScreenOn();
-                }
-            }
-        }
-    };
-
     protected final BroadcastReceiver mStorageEventReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -405,18 +373,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             } else {
                 Log.d(TAG, "mStorageEventReceiver other action");
-            }
-        }
-    };
-
-    protected final BroadcastReceiver mNetStateChangeReceiver = new BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            if (intent == null) {
-                return;
-            }
-            if (ConnectivityManager.CONNECTIVITY_ACTION.equals(intent.getAction())) {
-                setDnsProp();
             }
         }
     };
@@ -691,19 +647,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         parentalControl.addAction(TvInputManager.ACTION_PARENTAL_CONTROLS_ENABLED_CHANGED);
         registerReceiver(mParentalControlsBroadcastReceiver, parentalControl, 2/*RECEIVER_EXPORTED*/);
 
-        IntentFilter boot = new IntentFilter();
-        boot.addAction(Intent.ACTION_LOCKED_BOOT_COMPLETED);
-        boot.addAction(Intent.ACTION_BOOT_COMPLETED);
-        boot.addAction(Intent.ACTION_SCREEN_ON);
-        boot.addAction(Intent.ACTION_SCREEN_OFF);
-        boot.addAction(Intent.ACTION_SHUTDOWN);
-        registerReceiver(mBootBroadcastReceiver, boot);
-
-        mAutomaticSearchingReceiver = new AutomaticSearchingReceiver();
-        IntentFilter automaticSearch = new IntentFilter();
-        automaticSearch.addAction(DtvkitBackGroundSearch.AUTOMATIC_SEARCHING_ACTION);
-        registerReceiver(mAutomaticSearchingReceiver, automaticSearch, 2/*RECEIVER_EXPORTED*/);
-
         IntentFilter ciTest = new IntentFilter();
         ciTest.addAction(ConstantManager.ACTION_CI_PLUS_INFO);
         registerReceiver(mCiTestBroadcastReceiver, ciTest, 4/*RECEIVER_NOT_EXPORTED*/);
@@ -713,10 +656,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         storage.addAction(Intent.ACTION_MEDIA_EJECT);
         storage.addDataScheme(ContentResolver.SCHEME_FILE);
         registerReceiver(mStorageEventReceiver, storage);
-
-        IntentFilter netState = new IntentFilter();
-        netState.addAction(ConnectivityManager.CONNECTIVITY_ACTION);
-        registerReceiver(mNetStateChangeReceiver, netState);
 
         IntentFilter ewsTest = new IntentFilter();
         ewsTest.addAction(ConstantManager.ACTION_EWS);
@@ -1142,12 +1081,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         super.onDestroy();
         Log.i(TAG, "onDestroy");
         unregisterReceiver(mParentalControlsBroadcastReceiver);
-        unregisterReceiver(mBootBroadcastReceiver);
-        unregisterReceiver(mAutomaticSearchingReceiver);
         unregisterReceiver(mCiTestBroadcastReceiver);
         unregisterReceiver(mEwsTestBroadcastReceiver);
         unregisterReceiver(mStorageEventReceiver);
-        unregisterReceiver(mNetStateChangeReceiver);
         if (mAutoTimeManager != null) {
             mAutoTimeManager.release();
         }
@@ -3092,7 +3028,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (mHbbTvManager != null) {
                     mHbbTvManager.setTuneChannelUri(null);
                 }
-                if (mAutomaticSearchingReceiver.isBackGroundSearching()) {
+                if (PropSettingManager.getInt(PropSettingManager.TV_SEARCHING_STATUS, 0) != 0) {
                     //Channel switching will fail during background search
                     Log.i(TAG, "onTuneByHandlerThreadHandle : isBackGroundSearching");
                     Bundle event = new Bundle();
@@ -9633,7 +9569,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         return active;
     }
 
-
     private int recordingGetNumActiveRecordings() {
         int numRecordings = 0;
         JSONArray activeRecordings = recordingGetActiveRecordings();
@@ -10057,38 +9992,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
-    public class AutomaticSearchingReceiver extends BroadcastReceiver {
-        private static final String TAG = "AutomaticSearchingReceiver";
-        private DtvkitBackGroundSearch dtvkitBgSearch = null;
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            Log.d(TAG, "Automatic searching onReceive");
-            if (intent == null) return;
-            int dvbSource = getCurrentDvbSource();
-            int recordingNum = recordingGetNumActiveRecordings();
-            if (recordingNum > 0) {
-                Log.i(TAG, "Recording in progress, give up channel search");
-                return;
-            }
-            dtvkitBgSearch = new DtvkitBackGroundSearch(context, dvbSource, mInputId, mDataManager, mParameterManager);
-            dtvkitBgSearch.handleAlarm(intent);
-        }
-
-        public boolean isBackGroundSearching() {
-            if (dtvkitBgSearch != null) {
-                return dtvkitBgSearch.isBackGroundSearching();
-            } else {
-                return false;
-            }
-        }
-
-        public void onReceiveScreenOn() {
-            if (dtvkitBgSearch != null) {
-                dtvkitBgSearch.handleScreenOn();
-            }
-        }
-    }
-
     private void showToast(int stringRes) {
         Toast.makeText(DtvkitTvInput.this, stringRes, Toast.LENGTH_SHORT).show();
     }
@@ -10181,22 +10084,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "CIPlusService initialize: set vendor.tv.dtv.ciservice.ready = true");
         }
     }
-
-    private void updateTKGSAlarmTime() {
-        if (getCurrentDvbSource()== ParameterManager.SIGNAL_QPSK && "TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))) {
-            Intent intent = new Intent(DtvkitBackGroundSearch.AUTOMATIC_SEARCHING_ACTION);
-            intent.putExtra("tkgs_standby_search", true);
-            PendingIntent mAlarmIntent = PendingIntent.getBroadcast(DtvkitTvInput.this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-            if (mAlarmIntent != null) {
-                mAlarmManager.cancel(mAlarmIntent);
-            }
-            long current = System.currentTimeMillis();
-            long alarmTime = current + TimeUnit.MINUTES.toMillis(5);
-            Log.d(TAG, "current =" + new Date(current).toString() + "   alarmTime =" + new Date(alarmTime).toString());
-            mAlarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarmTime, mAlarmIntent);
-        }
-    }
-
 
     /**************Ginga Interface for global****************/
     private void createGingaManager() {

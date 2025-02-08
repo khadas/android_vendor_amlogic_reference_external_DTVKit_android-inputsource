@@ -14,7 +14,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-class CiPowerMonitor {
+public class CiPowerMonitor {
     private String TAG = CiPowerMonitor.class.getSimpleName();
     private Context mContext;
     private boolean mIsStarted;
