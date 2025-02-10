@@ -979,7 +979,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mAutoTimeManager.start();
         }
         firstSync();
-        if (FeatureUtil.getFeatureSupportTunerFramework()) {
+        if (mBackgroundTuner == null && FeatureUtil.getFeatureSupportTunerFramework()) {
             Tuner tuner = new Tuner(this, null, PRIORITY_HINT_USE_CASE_TYPE_BACKGROUND);
             mBackgroundTuner = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_BACKGROUND);
         }
