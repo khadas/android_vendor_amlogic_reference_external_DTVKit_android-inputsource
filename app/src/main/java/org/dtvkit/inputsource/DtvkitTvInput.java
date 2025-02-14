@@ -6648,7 +6648,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mAudioADAutoStart = mDataManager.getIntParameters(DataManager.TV_KEY_AD_SWITCH) == 1;
                 mIsTimeshiftingPlayed = true;
                 if (playerPlay(INDEX_FOR_MAIN, recordedProgram.getRecordingDataUri(),
-                        mAudioADAutoStart, false, 0, "", "").equals("ok")) {
+                        mAudioADAutoStart, true, 0, "", "").equals("ok")) {
                     notifyChannelRetuned(uri);
                 } else {
                     DtvkitGlueClient.getInstance().unregisterSignalHandler(mHandler);
