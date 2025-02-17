@@ -1123,7 +1123,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         int dvbSource = getCurrentDvbSource();
         if (ParameterManager.SIGNAL_ISDBT == dvbSource
             || ParameterManager.SIGNAL_ATSC_T == dvbSource
-            || ParameterManager.SIGNAL_ATSC_C == dvbSource) {
+            || ParameterManager.SIGNAL_ATSC_C == dvbSource
+            || ParameterManager.SIGNAL_ANALOG == dvbSource) {
             Log.d(TAG, "createHbbTvManager not dvb source");
             return;
         }
@@ -3007,8 +3008,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mParameterManager.saveChannelIdForSource(newChannel.getId());
             //// hbbtv init at first tune
-            if (!mHbbtvInited && DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ATSC
-                && DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ISDB) {
+            if (!mHbbtvInited && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
                 runOnMainThread(()->{
                     Log.d(TAG,"do tune init hbbtv");
                     initHbbtvResource();
@@ -3660,6 +3660,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Channel firstDbValidChannel = getFirstChannel(dvbSource);
                 if (firstDbValidChannel == null) {
                     if (ParameterManager.SIGNAL_ISDBT == dvbSource
+                        || ParameterManager.SIGNAL_ANALOG == dvbSource
                         || ParameterManager.SIGNAL_ATSC_T == dvbSource
                         || ParameterManager.SIGNAL_ATSC_C == dvbSource) {
                         firstDbValidChannel = createDummyATvChannel();
@@ -7026,6 +7027,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     break;
                 case ParameterManager.SIGNAL_ISDBT:
                     result = "type=\"TYPE_ISDB_T\" or type=\"TYPE_PAL\" or type=\"TYPE_NTSC\" or type=\"TYPE_SECAM\"";
+                    break;
+                case ParameterManager.SIGNAL_ANALOG:
+                    result = "type=\"TYPE_PAL\" or type=\"TYPE_NTSC\" or type=\"TYPE_SECAM\"";
                     break;
                 default:
                     break;

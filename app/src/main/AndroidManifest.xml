@@ -107,6 +107,12 @@
                 <action android:name="android.intent.action.MAIN" />
             </intent-filter>
         </activity>
+        <activity android:exported="false"
+            android:name=".searchguide.DtvkitATvSetup">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+        </activity>
         <activity android:exported="true"
             android:name=".searchguide.SearchGuideActivity">
             <intent-filter>

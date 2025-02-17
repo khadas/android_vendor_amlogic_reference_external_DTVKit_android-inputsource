@@ -162,7 +162,7 @@ public class TvContractUtils {
         syncToDb(ops, context);
 
         //notify immediately as livetv may be in background and android r sends such contentprovider notification after 10s in ContentService
-        if (VERSION.SDK_INT > VERSION_CODES.P + 1 && ops.size() > 0) {
+        if (!ops.isEmpty()) {
             context.getContentResolver().notifyChange(Channels.CONTENT_URI, null, 1 << 15/*ContentResolver.NOTIFY_NO_DELAY*/);
         }
         ops.clear();
@@ -1194,6 +1194,8 @@ public class TvContractUtils {
             source = SIGNAL_ATSC_T;
         } else if (handle.contains("ATSC_C")) {
             source = SIGNAL_ATSC_C;
+        } else if (handle.contains("ATV") || handle.contains("PAL")) {
+            source = SIGNAL_ANALOG;
         }
         return source;
     }
@@ -1253,6 +1255,9 @@ public class TvContractUtils {
                 break;
             case SIGNAL_ATSC_C:
                 result = "ATSC-C";
+                break;
+            case SIGNAL_ANALOG:
+                result = "ATV";
                 break;
             default:
                 break;

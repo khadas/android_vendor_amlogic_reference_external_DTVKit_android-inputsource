@@ -1,6 +1,7 @@
 package com.droidlogic.dtvkit.inputsource.searchguide;
 
 import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_ATSC_ACTIVITY;
+import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_ATV_ACTIVITY;
 import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_DVBC_ACTIVITY;
 import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_DVBS_ACTIVITY;
 import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_DVBT_ACTIVITY;
@@ -90,6 +91,9 @@ public class SearchGuideActivity extends Activity implements OnNextListener {
                     } else {
                         currentDvbSource = ParameterManager.SIGNAL_ATSC_T;
                     }
+                    break;
+                case "atv":
+                    currentDvbSource = ParameterManager.SIGNAL_ANALOG;
                     break;
                 case ("terrestrial"):
                 default:
@@ -278,6 +282,9 @@ public class SearchGuideActivity extends Activity implements OnNextListener {
                 className = DataManager.KEY_ACTIVITY_ATSC;
                 requestCode = REQUEST_CODE_START_ATSC_ACTIVITY;
                 break;
+            case ParameterManager.SIGNAL_ANALOG:
+                className = DataManager.KEY_ACTIVITY_ATV;
+                requestCode = REQUEST_CODE_START_ATV_ACTIVITY;
             default:
                 break;
         }
@@ -325,6 +332,7 @@ public class SearchGuideActivity extends Activity implements OnNextListener {
             case REQUEST_CODE_START_DVBS_ACTIVITY:
             case REQUEST_CODE_START_ISDBT_ACTIVITY:
             case REQUEST_CODE_START_ATSC_ACTIVITY:
+            case REQUEST_CODE_START_ATV_ACTIVITY:
                 if (resultCode == RESULT_OK) {
                     setResult(RESULT_OK, data);
                 } else {

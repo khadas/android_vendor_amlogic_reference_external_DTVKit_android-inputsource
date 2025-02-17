@@ -487,8 +487,8 @@ public class EpgSyncTask {
             }
             Log.i(TAG, "Send SYNC_FINISHED broadcast");
             LocalBroadcastManager.getInstance(mMainService.getApplicationContext()).sendBroadcast(intent);
-
-            if (reason == 0) {
+            String signallType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE);
+            if (reason == 0 && !"ATV".equals(signallType)) {
                 getEventList();
             }
         }
@@ -519,6 +519,7 @@ public class EpgSyncTask {
             if (syncCurrent) {
                 if (!TextUtils.isEmpty(syncSignalType) && !mMainService.checkSignalTypesMatch(syncSignalType)) {
                     //dvb source changed, should cancel this job
+                    Log.w(TAG, "doInBackground :: checkSignalTypes Mismatch");
                     return ERROR_EPG_SYNC_CANCELED;
                 }
             }

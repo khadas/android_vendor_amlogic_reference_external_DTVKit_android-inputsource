@@ -28,6 +28,7 @@ import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.SysSettingManager;
 import com.droidlogic.settings.PropSettingManager;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.droidlogic.dtvkit.DtvkitHelper;
 import org.droidlogic.dtvkit.ginga.GingaManager;
 import org.droidlogic.dtvkit.ginga.GingaSettingInteractive;
 import org.droidlogic.dtvkit.ginga.TIASGingaSetting;
@@ -61,7 +62,9 @@ public class DtvkitSettingService extends Service {
     public void onCreate() {
         super.onCreate();
         mParameterManager = new ParameterManager(this, DtvkitGlueClient.getInstance());
-        mHbbTvUISetting   = new HbbTvUISetting();
+        if (FeatureUtil.getFeatureSupportHbbTV() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
+            mHbbTvUISetting = new HbbTvUISetting();
+        }
         mDtvKitScheduleManager = new DtvKitScheduleManager(this, DtvkitGlueClient.getInstance(), false);
     }
 
@@ -261,57 +264,84 @@ public class DtvkitSettingService extends Service {
 
         @Override
         public boolean getHbbTvFeature() {
-            return mHbbTvUISetting.getHbbTvFeature();
+            if (mHbbTvUISetting != null) {
+                return mHbbTvUISetting.getHbbTvFeature();
+            }
+            return false;
         }
 
         @Override
         public void setHbbTvFeature(boolean status) {
-            mHbbTvUISetting.setHbbTvFeature(status);
+            if (mHbbTvUISetting != null) {
+                mHbbTvUISetting.setHbbTvFeature(status);
+            }
         }
 
         @Override
         public boolean getHbbTvServiceStatusForCurChannel() {
-            return mHbbTvUISetting.getHbbTvServiceStatusForCurChannel();
+            if (mHbbTvUISetting != null) {
+                return mHbbTvUISetting.getHbbTvServiceStatusForCurChannel();
+            }
+            return false;
         }
 
         @Override
         public void setHbbTvServiceStatusForCurChannel(boolean status) {
-            mHbbTvUISetting.setHbbTvServiceStatusForCurChannel(status);
+            if (mHbbTvUISetting != null) {
+                mHbbTvUISetting.setHbbTvServiceStatusForCurChannel(status);
+            }
         }
 
         @Override
         public boolean getHbbTvDistinctiveIdentifierStatus() {
-            return mHbbTvUISetting.getHbbTvDistinctiveIdentifierStatus();
+            if (mHbbTvUISetting != null) {
+                return mHbbTvUISetting.getHbbTvDistinctiveIdentifierStatus();
+            }
+            return false;
         }
 
         @Override
         public void setHbbTvDistinctiveIdentifierStatus(boolean status) {
-            mHbbTvUISetting.setHbbTvDistinctiveIdentifierStatus(status);
+            if (mHbbTvUISetting != null) {
+                mHbbTvUISetting.setHbbTvDistinctiveIdentifierStatus(status);
+            }
         }
 
         @Override
         public boolean getHbbtvCookiesStatus() {
-            return mHbbTvUISetting.getHbbtvCookiesStatus();
+            if (mHbbTvUISetting != null) {
+                return mHbbTvUISetting.getHbbtvCookiesStatus();
+            }
+            return false;
         }
 
         @Override
         public void setHbbTvCookiesStatus(boolean status) {
-            mHbbTvUISetting.setHbbTvCookiesStatus(status);
+            if (mHbbTvUISetting != null) {
+                mHbbTvUISetting.setHbbTvCookiesStatus(status);
+            }
         }
 
         @Override
         public boolean getHbbTvTrackingStatus() {
-            return mHbbTvUISetting.getHbbTvTrackingStatus();
+            if (mHbbTvUISetting != null) {
+                return mHbbTvUISetting.getHbbTvTrackingStatus();
+            }
+            return false;
         }
 
         @Override
         public void setHbbTvTrackingStatus(boolean status) {
-            mHbbTvUISetting.setHbbTvTrackingStatus(status);
+            if (mHbbTvUISetting != null) {
+                mHbbTvUISetting.setHbbTvTrackingStatus(status);
+            }
         }
 
         @Override
         public void clearHbbTvCookies() {
-            mHbbTvUISetting.clearHbbTvCookies();
+            if (mHbbTvUISetting != null) {
+                mHbbTvUISetting.clearHbbTvCookies();
+            }
         }
 
         @Override
@@ -362,7 +392,9 @@ public class DtvkitSettingService extends Service {
 
         @Override
         public void clearHbbtvWebviewCache() {
-            mHbbTvUISetting.clearHbbTvWebviewCache();
+            if (mHbbTvUISetting != null) {
+                mHbbTvUISetting.clearHbbTvWebviewCache();
+            }
         }
 
         public String gingaAction(String action, Bundle data) throws RemoteException {

@@ -46,7 +46,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     public static final int SIGNAL_COFDM = 2; // digital terrestrial
     public static final int SIGNAL_QAM = 4; // digital cable
     public static final int SIGNAL_ISDBT = 5;
-//  public static final int SIGNAL_ANALOG = 8;
+  public static final int SIGNAL_ANALOG = 8;
     public static final int SIGNAL_ATSC_T = 16;
     public static final int SIGNAL_ATSC_C = 64;
 
@@ -160,40 +160,42 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         if (syncCurrent && TextUtils.isEmpty(getChannelTypeFilter())) {
             setChannelTypeFilter(TvContractUtils.dvbSourceToChannelTypeString(getCurrentDvbSource()));
         }
-        int countryCode = ParameterManager.getCurrentCountryCode();
-        mIsUK = "gbr".equals(ParameterManager.getIso3NameByCountryCode(countryCode));
-        JSONArray refChTable = null;
-        if (TvContractUtils.dvbSourceToInt(getChannelTypeFilter()) == SIGNAL_COFDM) {
-            if (mDataManager == null) {
-                mDataManager = new com.droidlogic.dtvkit.inputsource.DataManager(this);
-            }
-            boolean isDvbt2 = mDataManager.getIntParameters(com.droidlogic.dtvkit.inputsource.DataManager.KEY_DVBT_TYPE) == 1;
-            refChTable = ParameterManager.getRfChannelTable(countryCode, ParameterManager.DTV_TYPE_DVBT, isDvbt2);
-        } else if (TvContractUtils.dvbSourceToInt(getChannelTypeFilter()) == SIGNAL_QAM) {
-            refChTable = ParameterManager.getRfChannelTable(countryCode, ParameterManager.DTV_TYPE_DVBC, false);
-        }
-        // save CH_ID.
-        mChIdMap.clear();
-        if (refChTable != null) {
-            for (int i = 0; i < refChTable.length(); i++) {
-                JSONObject item = (JSONObject) refChTable.opt(i);
-                if (item == null) {
-                    continue;
-                }
-                int freq = item.optInt("freq", 0);
-                String chId = item.optString("name", "");
-                mChIdMap.put(freq, chId);
-            }
-        }
-
-        List<Channel> channels;
         int dvbSource = TvContractUtils.dvbSourceToInt(getChannelTypeFilter());
+        if (dvbSource != SIGNAL_ANALOG) {
+            int countryCode = ParameterManager.getCurrentCountryCode();
+            mIsUK = "gbr".equals(ParameterManager.getIso3NameByCountryCode(countryCode));
+            JSONArray refChTable = null;
+            if (TvContractUtils.dvbSourceToInt(getChannelTypeFilter()) == SIGNAL_COFDM) {
+                if (mDataManager == null) {
+                    mDataManager = new com.droidlogic.dtvkit.inputsource.DataManager(this);
+                }
+                boolean isDvbt2 = mDataManager.getIntParameters(com.droidlogic.dtvkit.inputsource.DataManager.KEY_DVBT_TYPE) == 1;
+                refChTable = ParameterManager.getRfChannelTable(countryCode, ParameterManager.DTV_TYPE_DVBT, isDvbt2);
+            } else if (TvContractUtils.dvbSourceToInt(getChannelTypeFilter()) == SIGNAL_QAM) {
+                refChTable = ParameterManager.getRfChannelTable(countryCode, ParameterManager.DTV_TYPE_DVBC, false);
+            }
+            // save CH_ID.
+            mChIdMap.clear();
+            if (refChTable != null) {
+                for (int i = 0; i < refChTable.length(); i++) {
+                    JSONObject item = (JSONObject) refChTable.opt(i);
+                    if (item == null) {
+                        continue;
+                    }
+                    int freq = item.optInt("freq", 0);
+                    String chId = item.optString("name", "");
+                    mChIdMap.put(freq, chId);
+                }
+            }
+        }
+        List<Channel> channels;
         if (dvbSource == SIGNAL_ATSC_T || dvbSource == SIGNAL_ATSC_C) {
             channels = new ArrayList<>(getAtscChannels(syncCurrent));
+        } else if (dvbSource == SIGNAL_ANALOG) {
+            channels = new ArrayList<>();
         } else {
             channels = new ArrayList<>(getDvbChannels(syncCurrent));
         }
-
         channels.addAll(getAtvChannels(dvbSource));
 
         return channels;
