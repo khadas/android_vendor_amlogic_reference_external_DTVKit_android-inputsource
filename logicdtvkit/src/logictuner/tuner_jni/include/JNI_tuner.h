@@ -31,6 +31,7 @@
 
 #define INVALID_VALUE  0xFFFF;
 #define ANDROID_SDK_R 30
+#define ANDROID_SDK_S 32
 #define ANDROID_SDK_T 33
 
 using namespace android;
