@@ -32,14 +32,17 @@ public class PesRequestExecutor extends BroadcastRequestExecutor {
     @Override
     void onRelease() {
         if (null != mPesFilter) {
-        Log.d(TAG, "onRelease filter id : " + mPesFilter.getId());
-            mPesFilter.stop();
-            mPesFilter.close();
+            try {
+                Log.d(TAG, "onRelease filter id : " + mPesFilter.getId());
+                mPesFilter.stop();
+                mPesFilter.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             mPesFilter = null;
         } else {
             Log.e(TAG, "onRelease filter not open");
         }
-        //TBD:need send failed response?
     }
 
     private String getShareFilterToken() {

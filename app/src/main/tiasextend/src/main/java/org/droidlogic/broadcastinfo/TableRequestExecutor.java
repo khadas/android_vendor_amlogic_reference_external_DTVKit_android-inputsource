@@ -35,9 +35,13 @@ public class TableRequestExecutor extends BroadcastRequestExecutor {
     @Override
     void onRelease() {
         if (null != mTableFilter) {
-            Log.d(TAG, "onRelease filter id : " + mTableFilter.getId());
-            mTableFilter.stop();
-            mTableFilter.close();
+            try {
+                Log.d(TAG, "onRelease filter id : " + mTableFilter.getId());
+                mTableFilter.stop();
+                mTableFilter.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             mTableFilter = null;
         } else {
             Log.e(TAG, "onRelease filter not open");

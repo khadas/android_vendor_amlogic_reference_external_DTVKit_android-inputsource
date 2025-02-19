@@ -68,10 +68,14 @@ public class SectionRequestExecutor extends BroadcastRequestExecutor {
     @Override
     void onRelease() {
         if (null != mSectionFilter) {
-            Log.d(TAG, "onRelease filter id : " + mSectionFilter.getId());
-            mSectionFilter.stop();
-            mSectionFilter.flush();
-            mSectionFilter.close();
+            try {
+                Log.d(TAG, "onRelease filter id : " + mSectionFilter.getId());
+                mSectionFilter.stop();
+                mSectionFilter.flush();
+                mSectionFilter.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             mSectionFilter = null;
         } else {
             Log.e(TAG, "onRelease filter not open");

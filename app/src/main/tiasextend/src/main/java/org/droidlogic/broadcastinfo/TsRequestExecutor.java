@@ -38,9 +38,13 @@ public class TsRequestExecutor extends BroadcastRequestExecutor {
     @Override
     void onRelease() {
         if (null != mTsFilter) {
-            Log.d(TAG, "onRelease filter id : " + mTsFilter.getId());
-            mTsFilter.stop();
-            mTsFilter.close();
+            try {
+                Log.d(TAG, "onRelease filter id : " + mTsFilter.getId());
+                mTsFilter.stop();
+                mTsFilter.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             mTsFilter = null;
         } else {
             Log.e(TAG, "onRelease filter not open");

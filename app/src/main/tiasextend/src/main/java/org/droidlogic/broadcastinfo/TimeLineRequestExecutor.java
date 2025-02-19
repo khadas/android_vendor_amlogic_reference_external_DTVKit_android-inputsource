@@ -62,9 +62,13 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
     @Override
     void onRelease() {
         if (null != mTemiFilter) {
-            Log.d(TAG, "onRelease filter id : " + mTemiFilter.getId());
-            mTemiFilter.stop();
-            mTemiFilter.close();
+            try {
+                Log.d(TAG, "onRelease filter id : " + mTemiFilter.getId());
+                mTemiFilter.stop();
+                mTemiFilter.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             mTemiFilter = null;
         } else {
             Log.e(TAG, "onRelease filter not open");
