@@ -1124,7 +1124,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (ParameterManager.SIGNAL_ISDBT == dvbSource
             || ParameterManager.SIGNAL_ATSC_T == dvbSource
             || ParameterManager.SIGNAL_ATSC_C == dvbSource
-            || ParameterManager.SIGNAL_ANALOG == dvbSource) {
+            || ParameterManager.SIGNAL_ANALOG == dvbSource
+            || ParameterManager.SIGNAL_DTMB == dvbSource) {
             Log.d(TAG, "createHbbTvManager not dvb source");
             return;
         }
@@ -7031,6 +7032,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 case ParameterManager.SIGNAL_ANALOG:
                     result = "type=\"TYPE_PAL\" or type=\"TYPE_NTSC\" or type=\"TYPE_SECAM\"";
                     break;
+                case ParameterManager.SIGNAL_DTMB:
+                    result = "type=\"TYPE_DTMB\"";
+                    break;
                 default:
                     break;
             }
@@ -7056,7 +7060,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 boolean ignoreDTv = false;
                 if (dvbSource == ParameterManager.SIGNAL_COFDM
                     || dvbSource == ParameterManager.SIGNAL_QAM
-                    || dvbSource == ParameterManager.SIGNAL_QPSK) {
+                    || dvbSource == ParameterManager.SIGNAL_QPSK
+                    || dvbSource == ParameterManager.SIGNAL_DTMB) {
                     ATvFlag = -1;
                 } else if (dvbSource == ParameterManager.SIGNAL_ISDBT) {
                     String dtvType = mDataManager.getStringParameters(DataManager.KEY_TV_DTV_TYPE);

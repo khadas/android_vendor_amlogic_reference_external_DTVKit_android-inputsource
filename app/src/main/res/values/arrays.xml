@@ -126,4 +126,8 @@
         <item>DTV</item>
         <item>Radio</item>
     </string-array>
+
+    <string-array name="dtmb_type_entries">
+        <item>DTMB</item>
+    </string-array>
 </resources>

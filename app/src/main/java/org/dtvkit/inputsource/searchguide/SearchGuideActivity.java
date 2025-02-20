@@ -6,6 +6,7 @@ import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.R
 import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_DVBS_ACTIVITY;
 import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_DVBT_ACTIVITY;
 import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_ISDBT_ACTIVITY;
+import static com.droidlogic.dtvkit.inputsource.searchguide.DtvkitScanSelector.REQUEST_CODE_START_DTMB_ACTIVITY;
 
 import android.app.Activity;
 import android.app.Fragment;
@@ -83,6 +84,9 @@ public class SearchGuideActivity extends Activity implements OnNextListener {
                     break;
                 case ("isdb"):
                     currentDvbSource = ParameterManager.SIGNAL_ISDBT;
+                    break;
+                case ("dtmb"):
+                    currentDvbSource = ParameterManager.SIGNAL_DTMB;
                     break;
                 case ("atsc"):
                     String dtvType = mDataPresenter.getParameterManager().getStringParameters(ParameterManager.TV_KEY_DTVKIT_SYSTEM);
@@ -277,6 +281,10 @@ public class SearchGuideActivity extends Activity implements OnNextListener {
                 className = DataManager.KEY_ACTIVITY_ISDBT;
                 requestCode = REQUEST_CODE_START_ISDBT_ACTIVITY;
                 break;
+            case ParameterManager.SIGNAL_DTMB:
+                className = DataManager.KEY_ACTIVITY_DTMB;
+                requestCode = REQUEST_CODE_START_DTMB_ACTIVITY;
+                break;
             case ParameterManager.SIGNAL_ATSC_T:
             case ParameterManager.SIGNAL_ATSC_C:
                 className = DataManager.KEY_ACTIVITY_ATSC;
@@ -331,6 +339,7 @@ public class SearchGuideActivity extends Activity implements OnNextListener {
             case REQUEST_CODE_START_DVBT_ACTIVITY:
             case REQUEST_CODE_START_DVBS_ACTIVITY:
             case REQUEST_CODE_START_ISDBT_ACTIVITY:
+            case REQUEST_CODE_START_DTMB_ACTIVITY:
             case REQUEST_CODE_START_ATSC_ACTIVITY:
             case REQUEST_CODE_START_ATV_ACTIVITY:
                 if (resultCode == RESULT_OK) {

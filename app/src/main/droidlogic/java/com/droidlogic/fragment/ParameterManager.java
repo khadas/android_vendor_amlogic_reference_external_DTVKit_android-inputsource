@@ -185,11 +185,13 @@ public class ParameterManager {
     public static final int DTV_TYPE_ISDBT = 2;
     public static final int DTV_TYPE_ATV = 3;
     public static final int ATV_TYPE_ATV = 4;
+    public static final int DTV_TYPE_DTMB = 5;
 
     public static final int SIGNAL_QPSK = 1; // digital satellite
     public static final int SIGNAL_COFDM = 2; // digital terrestrial
     public static final int SIGNAL_QAM   = 4; // digital cable
     public static final int SIGNAL_ISDBT  = 5;
+    public static final int SIGNAL_DTMB  = 6;
     public static final int SIGNAL_ANALOG = 8;
     public static final int SIGNAL_ATSC_T  = 16;
     public static final int SIGNAL_ATSC_C  = 64;
@@ -1523,6 +1525,11 @@ public class ParameterManager {
     public JSONArray getIsdbtChannelTable(int countryCode) {
         return getRfChannelTable(countryCode, DTV_TYPE_ISDBT, false);
     }
+
+    public JSONArray getDtmbChannelTable(int countryCode) {
+        return getRfChannelTable(countryCode, DTV_TYPE_DTMB, false);
+    }
+
     public static JSONArray getRfChannelTable(int countryCode, int dtvType, boolean isDvbt2) {
         JSONArray result = new JSONArray();
         try {
@@ -1544,6 +1551,9 @@ public class ParameterManager {
             } else if (dtvType == ATV_TYPE_ATV) {
                 args.put(0);
                 resultObj = DtvkitGlueClient.getInstance().request("Atv.getRfChannelTable", args);
+            } else if (dtvType == DTV_TYPE_DTMB) {
+                args.put(countryCode);
+                resultObj = DtvkitGlueClient.getInstance().request("Dtmb.getDtmbRfChannelTable", args);
             }
 
             if (resultObj != null) {

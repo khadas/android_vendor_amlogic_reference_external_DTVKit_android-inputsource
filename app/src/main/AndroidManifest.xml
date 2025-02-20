@@ -96,6 +96,12 @@
             </intent-filter>
         </activity>
         <activity android:exported="false"
+            android:name=".searchguide.DtvkitDtmbSetup">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+            </intent-filter>
+        </activity>
+        <activity android:exported="false"
              android:name=".searchguide.DtvkitDvbtSetup">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

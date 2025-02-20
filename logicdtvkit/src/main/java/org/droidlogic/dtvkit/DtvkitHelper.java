@@ -17,6 +17,8 @@ public class DtvkitHelper {
     public static final int DTV_SYS_ISDB = 1;
     public static final int DTV_SYS_ATSC = 2;
     public static final int DTV_SYS_ATV = 3;
+    public static final int DTV_SYS_DTMB = 4;
+
     private static Integer mDtvSysMode = null;
 
     public DtvkitHelper() {
@@ -108,6 +110,9 @@ public class DtvkitHelper {
                             break;
                         case "atv_server":
                             mDtvSysMode = DTV_SYS_ATV;
+                            break;
+                        case "dtmb_server":
+                            mDtvSysMode = DTV_SYS_DTMB;
                             break;
                     }
                 }

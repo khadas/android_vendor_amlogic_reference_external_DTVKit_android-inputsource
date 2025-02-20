@@ -29,6 +29,7 @@ public class DtvkitScanSelector extends com.droidlogic.dtvkit.inputsource.search
     public static final int REQUEST_CODE_START_ISDBT_ACTIVITY = 5;
     public static final int REQUEST_CODE_START_ATSC_ACTIVITY = 6;
     public static final int REQUEST_CODE_START_ATV_ACTIVITY = 7;
+    public static final int REQUEST_CODE_START_DTMB_ACTIVITY = 8;
 
     public static final String SEARCH_TYPE_MANUAL_AUTO = "search_manual_auto";
     public static final String SEARCH_TYPE_DVBS_DVBT_DVBC = "search_dvbs_dvbt_dvbc";

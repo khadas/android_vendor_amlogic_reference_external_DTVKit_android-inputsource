@@ -67,6 +67,7 @@ public class TvContractUtils {
     private static final int SIGNAL_COFDM = 2; // digital terrestrial
     private static final int SIGNAL_QAM   = 4; // digital cable
     private static final int SIGNAL_ISDBT = 5;
+    private static final int SIGNAL_DTMB = 6;
     private static final int SIGNAL_ANALOG = 8;
     private static final int SIGNAL_ATSC_T = 16;
     private static final int SIGNAL_ATSC_C = 64;
@@ -137,8 +138,10 @@ public class TvContractUtils {
             sources.add("ISDB-T");
             sources.add("ATSC-T");
             sources.add("ATSC-C");
+            sources.add("DTMB");
             // sources.add("ATV");
         }
+
         for (String source : sources) {
             // 1.first get existed channels in tv.db
             cacheRelatedChannel(channelMap, checkData, channelUseSettingValueMap, context, inputId,
@@ -1055,6 +1058,8 @@ public class TvContractUtils {
                 return "ATSC-T";
             case Channels.TYPE_ATSC_C:
                 return "ATSC-C";
+            case Channels.TYPE_DTMB:
+                return "DTMB";
             default:
                 return type;
         }
@@ -1111,6 +1116,8 @@ public class TvContractUtils {
             case "ATV":
                 result = TvContract.Channels.TYPE_PAL;
                 break;
+            case "DTMB":
+                result = TvContract.Channels.TYPE_DTMB;
             default:
                 break;
         }
@@ -1143,6 +1150,8 @@ public class TvContractUtils {
                 return new String[] {Channels.TYPE_ATSC_T};
             case "ATSC-C":
                 return new String[] {Channels.TYPE_ATSC_C};
+            case "DTMB":
+                return new String[] {Channels.TYPE_DTMB};
             default:
                 break;
         }
@@ -1173,6 +1182,8 @@ public class TvContractUtils {
             case SIGNAL_ANALOG:
                 result = TvContract.Channels.TYPE_PAL;
                 break;
+            case SIGNAL_DTMB:
+                result = TvContract.Channels.TYPE_DTMB;
             default:
                 break;
         }
@@ -1196,6 +1207,8 @@ public class TvContractUtils {
             source = SIGNAL_ATSC_C;
         } else if (handle.contains("ATV") || handle.contains("PAL")) {
             source = SIGNAL_ANALOG;
+        } else if (handle.contains("DTMB")) {
+            source = SIGNAL_DTMB;
         }
         return source;
     }
@@ -1258,6 +1271,9 @@ public class TvContractUtils {
                 break;
             case SIGNAL_ANALOG:
                 result = "ATV";
+                break;
+            case SIGNAL_DTMB:
+                result = "DTMB";
                 break;
             default:
                 break;

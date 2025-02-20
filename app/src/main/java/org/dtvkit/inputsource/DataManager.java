@@ -129,6 +129,7 @@ public class DataManager {
     public static final String KEY_ACTIVITY_DVBT = "com.droidlogic.dtvkit.inputsource.searchguide.DtvkitDvbtSetup";
     public static final String KEY_ACTIVITY_DVBS = "com.droidlogic.dtvkit.inputsource.searchguide.DtvkitDvbsSetup";
     public static final String KEY_ACTIVITY_ISDBT = "com.droidlogic.dtvkit.inputsource.searchguide.DtvkitIsdbtSetup";
+    public static final String KEY_ACTIVITY_DTMB = "com.droidlogic.dtvkit.inputsource.searchguide.DtvkitDtmbSetup";
     public static final String KEY_ACTIVITY_ATSC = "com.droidlogic.dtvkit.inputsource.searchguide.DtvkitAtscSetup";
     public static final String KEY_ACTIVITY_ATV = "com.droidlogic.dtvkit.inputsource.searchguide.DtvkitATvSetup";
     public static final String KEY_ACTIVITY_SETTINGS = "com.droidlogic.settings.DtvkitDvbSettings";
@@ -168,6 +169,7 @@ public class DataManager {
     public static final String KEY_SEARCH_DVBC_CHANNEL_NAME = "dvbc_channel_name";
     public static final String KEY_SEARCH_DVBT_CHANNEL_NAME = "dvbt_channel_name";
     public static final String KEY_SEARCH_ISDBT_CHANNEL_NAME = "isdbt_channel_name";
+    public static final String KEY_SEARCH_DTMB_CHANNEL_NAME = "dtmb_channel_name";
     public static final int VALUE_SEARCH_CHANNEL_NAME_INDEX_DEFAULT = 0;
 
     //add for pvr record path setting
