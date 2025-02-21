@@ -5724,7 +5724,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             int start_end_flag = data.getInt("start_end_flag");
                             if (start_end_flag == 1) {
                                 mMainHandle.post(() -> {
-                                    mView.showEWBSAlarmView(data);
+                                    if (mView != null) {
+                                        mView.showEWBSAlarmView(data);
+                                    }
                                 });
 
                                 // Is there an alarm built-in sound, if there is a need to play an alarm MP3 file
@@ -5740,7 +5742,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 EWBSEvent.putInt("builtin_sound_id", builtin_sound_id);
                             } else {
                                 mMainHandle.post(() -> {
-                                    mView.hideEWBSAlarmView();
+                                    if (mView != null) {
+                                        mView.hideEWBSAlarmView();
+                                    }
                                 });
                                 Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 0, 0);
                                 mHandlerThreadHandle.sendMessage(msg);
