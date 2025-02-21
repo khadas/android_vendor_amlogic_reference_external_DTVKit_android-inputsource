@@ -166,7 +166,7 @@ public class ContentRatingAtscManager {
                     if (index == 0) {
                         ca_fr_rating |= 0x80;
                     } else {
-                        if (ca_fr_rating == 0 || (ca_en_rating & 0x70) > (index * 16 )) {
+                        if (ca_fr_rating == 0 || (ca_fr_rating & 0x70) > (index * 16 )) {
                             ca_fr_rating = (ca_fr_rating & 0x80) + (index * 16);
                         }
                     }
