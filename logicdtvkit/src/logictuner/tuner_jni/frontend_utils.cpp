@@ -104,80 +104,86 @@ bool frontend_utils_parseFrontendStatus(JNIEnv *env, jobject jFrontendStatus, Fr
         return false;
     }
 
+    jobject localFrontendStatus(env->NewLocalRef(jFrontendStatus));
+    if (env->IsSameObject(localFrontendStatus, nullptr)) {
+        ALOGE("localFrontendStatus is null");
+        return false;
+    }
+
     jclass clazz = env->FindClass(FRONTEND_STATUS_CLASS);
 
     jfieldID demodLockedField = env->GetFieldID(clazz, "mIsDemodLocked", "Ljava/lang/Boolean;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, demodLockedField, &(pFrontendStatus->is_demod_locked));
+    TypeChangeUtils::getValue(env, localFrontendStatus, demodLockedField, &(pFrontendStatus->is_demod_locked));
 
     jfieldID snrField = env->GetFieldID(clazz, "mSnr", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, snrField, &(pFrontendStatus->snr));
+    TypeChangeUtils::getValue(env, localFrontendStatus, snrField, &(pFrontendStatus->snr));
 
     jfieldID berField = env->GetFieldID(clazz, "mBer", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, berField, &(pFrontendStatus->ber));
+    TypeChangeUtils::getValue(env, localFrontendStatus, berField, &(pFrontendStatus->ber));
 
     jfieldID pefField = env->GetFieldID(clazz, "mPer", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, pefField, &(pFrontendStatus->per));
+    TypeChangeUtils::getValue(env, localFrontendStatus, pefField, &(pFrontendStatus->per));
 
     jfieldID perberField = env->GetFieldID(clazz, "mPerBer", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, perberField, &(pFrontendStatus->per_ber));
+    TypeChangeUtils::getValue(env, localFrontendStatus, perberField, &(pFrontendStatus->per_ber));
 
     jfieldID qualityField = env->GetFieldID(clazz, "mSignalQuality", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, qualityField, &(pFrontendStatus->signal_quality));
+    TypeChangeUtils::getValue(env, localFrontendStatus, qualityField, &(pFrontendStatus->signal_quality));
 
     jfieldID strengthField = env->GetFieldID(clazz, "mSignalStrength", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, strengthField, &(pFrontendStatus->signal_strength));
+    TypeChangeUtils::getValue(env, localFrontendStatus, strengthField, &(pFrontendStatus->signal_strength));
 
     jfieldID symbolRataField = env->GetFieldID(clazz, "mSymbolRate", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, symbolRataField, &(pFrontendStatus->symbol_rate));
+    TypeChangeUtils::getValue(env, localFrontendStatus, symbolRataField, &(pFrontendStatus->symbol_rate));
 
     jfieldID innerFecField = env->GetFieldID(clazz, "mInnerFec", "Ljava/lang/Long;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, innerFecField, &(pFrontendStatus->inner_fec));
+    TypeChangeUtils::getValue(env, localFrontendStatus, innerFecField, &(pFrontendStatus->inner_fec));
 
     jfieldID modulationField = env->GetFieldID(clazz, "mModulation", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, modulationField, &(pFrontendStatus->modulation));
+    TypeChangeUtils::getValue(env, localFrontendStatus, modulationField, &(pFrontendStatus->modulation));
 
     jfieldID inversionField = env->GetFieldID(clazz, "mInversion", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, inversionField, &(pFrontendStatus->inversion));
+    TypeChangeUtils::getValue(env, localFrontendStatus, inversionField, &(pFrontendStatus->inversion));
 
     jfieldID lnbVoltageField = env->GetFieldID(clazz, "mLnbVoltage", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, lnbVoltageField, &(pFrontendStatus->lnb_voltage));
+    TypeChangeUtils::getValue(env, localFrontendStatus, lnbVoltageField, &(pFrontendStatus->lnb_voltage));
 
     jfieldID plpIdField = env->GetFieldID(clazz, "mPlpId", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, plpIdField, &(pFrontendStatus->plp_id));
+    TypeChangeUtils::getValue(env, localFrontendStatus, plpIdField, &(pFrontendStatus->plp_id));
 
     jfieldID isEwbsField = env->GetFieldID(clazz, "mIsEwbs", "Ljava/lang/Boolean;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, isEwbsField, &(pFrontendStatus->is_ewbs));
+    TypeChangeUtils::getValue(env, localFrontendStatus, isEwbsField, &(pFrontendStatus->is_ewbs));
 
     jfieldID agcField = env->GetFieldID(clazz, "mAgc", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, agcField, &(pFrontendStatus->agc));
+    TypeChangeUtils::getValue(env, localFrontendStatus, agcField, &(pFrontendStatus->agc));
 
     jfieldID isLnaOnField = env->GetFieldID(clazz, "mIsLnaOn", "Ljava/lang/Boolean;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, isLnaOnField, &(pFrontendStatus->is_lna_on));
+    TypeChangeUtils::getValue(env, localFrontendStatus, isLnaOnField, &(pFrontendStatus->is_lna_on));
 
     jfieldID merField = env->GetFieldID(clazz, "mMer", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, merField, &(pFrontendStatus->mer));
+    TypeChangeUtils::getValue(env, localFrontendStatus, merField, &(pFrontendStatus->mer));
 
     jfieldID freqOffsetField = env->GetFieldID(clazz, "mFreqOffset", "Ljava/lang/Long;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, freqOffsetField, &(pFrontendStatus->freq_offset));
+    TypeChangeUtils::getValue(env, localFrontendStatus, freqOffsetField, &(pFrontendStatus->freq_offset));
 
     jfieldID hierarchyField = env->GetFieldID(clazz, "mHierarchy", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, hierarchyField, &(pFrontendStatus->hierarchy));
+    TypeChangeUtils::getValue(env, localFrontendStatus, hierarchyField, &(pFrontendStatus->hierarchy));
 
     jfieldID transmissionField = env->GetFieldID(clazz, "mTransmissionMode", "Ljava/lang/Integer;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, transmissionField, &(pFrontendStatus->transmission));
+    TypeChangeUtils::getValue(env, localFrontendStatus, transmissionField, &(pFrontendStatus->transmission));
 
     jfieldID isRfLockedField = env->GetFieldID(clazz, "mIsRfLocked", "Ljava/lang/Boolean;");
-    TypeChangeUtils::getValue(env, jFrontendStatus, isRfLockedField, &(pFrontendStatus->is_rf_locked));
+    TypeChangeUtils::getValue(env, localFrontendStatus, isRfLockedField, &(pFrontendStatus->is_rf_locked));
 
     if (ANDROID_SDK_R < Am_tuner_getAndroidVersion()) {
         jfieldID codeRatesField = env->GetFieldID(clazz, "mCodeRates", "[I");
-        jintArray codeRatesArray = (jintArray)env->GetObjectField(jFrontendStatus, codeRatesField);
+        jintArray codeRatesArray = (jintArray)env->GetObjectField(localFrontendStatus, codeRatesField);
         if (NULL != codeRatesArray) {
             TypeChangeUtils::getIntVector(env, codeRatesArray, &pFrontendStatus->code_rate);
         }
 
         jfieldID dvbtCellIdsField = env->GetFieldID(clazz, "mDvbtCellIds", "[I");
-        jintArray dvbtCellIdsArray = (jintArray)env->GetObjectField(jFrontendStatus, dvbtCellIdsField);
+        jintArray dvbtCellIdsArray = (jintArray)env->GetObjectField(localFrontendStatus, dvbtCellIdsField);
         if (NULL != dvbtCellIdsArray) {
             TypeChangeUtils::getIntVector(env, dvbtCellIdsArray, &pFrontendStatus->dvbt_cell_ids);
         }
@@ -186,6 +192,7 @@ bool frontend_utils_parseFrontendStatus(JNIEnv *env, jobject jFrontendStatus, Fr
     //jfieldID field = env->GetFieldID(clazz, "mIsLayerErrors", "[Z");
 
     //jfieldID field = env->GetFieldID(clazz, "mPlpInfo", "[Landroid/media/tv/tuner/frontend/FrontendStatus$Atsc3PlpTuningInfo;");
+    env->DeleteLocalRef(localFrontendStatus);
     ALOGE("End:%s", __FUNCTION__);
     return true;
 }
