@@ -100,11 +100,11 @@ public class ContentRatingAtscManager {
         int ca_fr_rating = 0;
         boolean existsInCurrent = false;
         List<int[]> beforeRrt5Rating = new ArrayList<>(previousRrt5Rating);
-        Map<Integer, int[]> rrt5RatingsMap = new HashMap<>();
+        //Map<Integer, int[]> rrt5RatingsMap = new HashMap<>();
         Map<String, int[]> maxRatingMap = new HashMap<>();
         List<int[]> currentRrt5Rating = new ArrayList<>();
         List<int[]> tmpRrt5Rating = new ArrayList<>();
-        List<int[]> maxRatings = new ArrayList<>();
+        //List<int[]> maxRatings = new ArrayList<>();
 
         if (rrt5obj == null || rrtEvent == null) {
             rrt5obj = rrt5DataBase.getRrt5Event();
@@ -179,9 +179,7 @@ public class ContentRatingAtscManager {
                     Log.i(TAG, "rrt5_rating: " + Arrays.toString(rrt5_rating));
                     int key = rrt5_rating[1];
                     currentRrt5Rating.add(rrt5_rating);
-                    if (!rrt5RatingsMap.containsKey(key) || rrt5_rating[2] < Objects.requireNonNull(rrt5RatingsMap.get(key))[2]) {
-                        rrt5RatingsMap.put(key, rrt5_rating);
-                    }
+                    //rrt5RatingsMap.put(key, rrt5_rating);
                     Log.i(TAG, "supported atsc rating " + rating.flattenToString());
                 } catch (Exception e) {
                     Log.e(TAG, "Error while setting parental control: ", e);
@@ -219,31 +217,18 @@ public class ContentRatingAtscManager {
                     tmpRrt5Rating.add(beforeRating);
                 }
             }
-            // Find the rating with the max rv_id among the same rr_id and dims_id
-            // from the unchecked ratings and place it in maxRatings.
-            for (int[] tmpRating : tmpRrt5Rating) {
-                String key = tmpRating[0] + "-" + tmpRating[1];
-                if (!maxRatingMap.containsKey(key)) {
-                    maxRatingMap.put(key, tmpRating);
-                } else {
-                    int[] existingRating = maxRatingMap.get(key);
-                    if (tmpRating[2] > existingRating[2])
-                        maxRatingMap.put(key, tmpRating);
-                }
-            }
-            maxRatings.addAll(maxRatingMap.values());
+
             // Set the lock value of the selected rating to true and update it to dtvkit.
-            for (Map.Entry<Integer, int[]> entry : rrt5RatingsMap.entrySet()) {
-                int[] minRrt5Rating = entry.getValue();
+            for (int[] currentrating : currentRrt5Rating) {
                 JSONArray rrt5_event_args = new JSONArray();
-                rrt5_event_args.put(minRrt5Rating[0]);
-                rrt5_event_args.put(minRrt5Rating[1]);
-                rrt5_event_args.put(minRrt5Rating[2]);
+                rrt5_event_args.put(currentrating[0]);
+                rrt5_event_args.put(currentrating[1]);
+                rrt5_event_args.put(currentrating[2]);
                 rrt5_event_args.put(true);
                 DtvkitGlueClient.getInstance().request("Atsc.setParentalControlDRRT", rrt5_event_args);
             }
             // Set the lock value of the unchecked rating to false and update it to dtvkit.
-            for (int[] rating : maxRatings) {
+            for (int[] rating : tmpRrt5Rating) {
                 JSONArray rrt5_unlock_event_args = new JSONArray();
                 rrt5_unlock_event_args.put(rating[0]);
                 rrt5_unlock_event_args.put(rating[1]);
