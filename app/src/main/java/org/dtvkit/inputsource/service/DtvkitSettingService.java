@@ -400,6 +400,47 @@ public class DtvkitSettingService extends Service {
         public String gingaAction(String action, Bundle data) throws RemoteException {
             return handleGingaAction(action, data);
         }
+
+        @Override
+        public boolean isHbbTvEnabled() {
+            return mHbbTvUISetting.isHbbTvEnabled();
+        }
+
+         @Override
+        public void setHbbTvEnabled(boolean enabled)  {
+            mHbbTvUISetting.setHbbTvEnabled(enabled);
+        }
+
+        @Override
+        public boolean isDNTEnabled() {
+            return mHbbTvUISetting.isDNTEnabled();
+        }
+
+         @Override
+        public void setDNTEnabled(boolean enabled)  {
+            mHbbTvUISetting.setDNTEnabled(enabled);
+        }
+
+        @Override
+        public boolean isCookiesTrackEnabled() {
+            return mHbbTvUISetting.isCookiesTrackEnabled();
+        }
+
+         @Override
+        public void setCookiesTrackEnabled(boolean enabled)  {
+            mHbbTvUISetting.setCookiesTrackEnabled(enabled);
+        }
+
+        @Override
+        public boolean isAvailabilityOfDistinctiveIdentifierEnabled() {
+            return mHbbTvUISetting.isAvailabilityOfDistinctiveIdentifierEnabled();
+        }
+
+        @Override
+        public void setAvailabilityOfDistinctiveIdentifierEnabled(boolean enabled)  {
+            mHbbTvUISetting.setAvailabilityOfDistinctiveIdentifierEnabled(enabled);
+        }
+
     }
 
     private void updatingGuide() {

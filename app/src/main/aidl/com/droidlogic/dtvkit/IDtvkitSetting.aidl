@@ -87,4 +87,20 @@ interface IDtvkitSetting {
     void clearHbbtvWebviewCache();
 
     String gingaAction(String action, in Bundle data);
+
+    boolean isHbbTvEnabled();
+
+    void setHbbTvEnabled(boolean enabled);
+
+    boolean isDNTEnabled();
+
+    void setDNTEnabled(boolean enabled);
+
+    boolean isCookiesTrackEnabled();
+
+    void setCookiesTrackEnabled(boolean enabled);
+
+    boolean isAvailabilityOfDistinctiveIdentifierEnabled();
+
+    void setAvailabilityOfDistinctiveIdentifierEnabled(boolean enabled);
 }
