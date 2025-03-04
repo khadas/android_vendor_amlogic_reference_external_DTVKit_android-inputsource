@@ -1,6 +1,5 @@
 package com.droidlogic.dtvkit.inputsource.searchguide;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -38,7 +37,6 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.inputsource.searchguide.DvbConflictHandler;
 import com.droidlogic.dtvkit.inputsource.DataManager;
@@ -47,6 +45,7 @@ import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 import com.droidlogic.dtvkit.inputsource.PvrStatusConfirmManager;
 import com.droidlogic.dtvkit.inputsource.R;
 import com.droidlogic.dtvkit.inputsource.TargetRegionManager;
+import com.droidlogic.dtvkit.inputsource.searchguide.DtvkitDvbScanSelect;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.ConstantManager;
 import com.droidlogic.settings.PropSettingManager;
@@ -58,6 +57,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -83,14 +83,14 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     private int mSearchDvbcDvbtType = -1;
     private PvrStatusConfirmManager mPvrStatusConfirmManager = null;
     private DtvKitScanSignalPresenter mDtvKitScanSignalPresenter = null;
-
-    private AutoNumberEditText mDvbcNitAutoEdit = null;
-    private AutoNumberEditText mDvbcSymAutoEdit = null;
-    private AutoNumberEditText mDvbcFreqAutoEdit = null;
-    private String[] DVBC_AUTO_SCANTYPE = {"network", "quick", "full", "blind"};
+    // private String[] DVBC_AUTO_SCANTYPE = {"network", "quick", "full", "blind"};
 
     private final String KEY_DVBC_AUTO_SCAN_TYPE = "DVBC_AUTO_SCAN_TYPE";
     private final String KEY_DVBC_AUTO_OPERATOR_INDEX = "DVBC_AUTO_OPERATOR_INDEX";
+    private final String KEY_DVBC_AUTO_NETWORK_INDEX = "DVBC_AUTO_NETWORK_INDEX";
+    private final String KEY_DVBC_CHANNEL_FREQUENCY = "DVBC_CHANNEL_FREQUENCY";
+    private final String KEY_DVBC_ZIGGO_QUICK_FREQUENCY = "DVBC_ZIGGO_QUICK_FREQUENCY";
+    private final String KEY_DVBT_CHANNEL_FREQUENCY = "DVBT_CHANNEL_FREQUENCY";
 
     protected HandlerThread mHandlerThread = null;
     protected Handler mThreadHandler = null;
@@ -105,22 +105,21 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
 
     private long clickLastTime = 0;
     private JSONArray mChannelFreqTable = null;
-    private int isFrequencyMode = 0;
     private boolean mUpdateSearchFlag = false;
     private TunerAdapter mTunerAdapter = null;
     // operatorList for dvb-c only
     private JSONArray mOperatorList;
+    private final int ZIGGO_OPERATOR_CODE = 2560;
+    private boolean mIsZiggo = false;
     // channel search flag
     private int mKeepChannel = 0;
+    private UIElement UI;
 
-    private final DtvkitGlueClient.SignalHandler mHandler = new DtvkitGlueClient.SignalHandler() {
-        @Override
-        public void onSignal(String signal, JSONObject data) {
-            Map<String, Object> map = new HashMap<String,Object>();
-            map.put("signal", signal);
-            map.put("data", data);
-            sendOnSignal(map);
-        }
+    private final DtvkitGlueClient.SignalHandler mHandler = (signal, data) -> {
+        Map<String, Object> map = new HashMap<String,Object>();
+        map.put("signal", signal);
+        map.put("data", data);
+        sendOnSignal(map);
     };
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
@@ -167,17 +166,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.auto_setup);
-        Intent cIntent = getIntent();
-        final String inputId;
-        final String pvrStatus;
-        if (cIntent != null) {
-            inputId = cIntent.getStringExtra(TvInputInfo.EXTRA_INPUT_ID);
-            pvrStatus = cIntent.getStringExtra(ConstantManager.KEY_LIVETV_PVR_STATUS);
-        } else {
-            inputId = null;
-            pvrStatus = null;
-        }
-
         /************For tuner framework***************/
         if (FeatureUtil.getFeatureSupportTunerFramework()) {
             Tuner tuner = new Tuner(this, null, TvInputService.PRIORITY_HINT_USE_CASE_TYPE_SCAN);
@@ -185,47 +173,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
         mDataManager = new DataManager(this);
         mParameterManager = new ParameterManager(this, DtvkitGlueClient.getInstance());
-        final Button optionSet = findViewById(R.id.option_set_btn);
-        optionSet.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intentSet = new Intent();
-                if (inputId != null) {
-                    intentSet.putExtra(TvInputInfo.EXTRA_INPUT_ID, inputId);
-                }
-                String pvrFlag = PvrStatusConfirmManager.read(DtvkitDvbtSetup.this, PvrStatusConfirmManager.KEY_PVR_CLEAR_FLAG);
-                if (pvrStatus != null && PvrStatusConfirmManager.KEY_PVR_CLEAR_FLAG_FIRST.equals(pvrFlag)) {
-                    intentSet.putExtra(ConstantManager.KEY_LIVETV_PVR_STATUS, pvrStatus);
-                } else {
-                    intentSet.putExtra(ConstantManager.KEY_LIVETV_PVR_STATUS, "");
-                }
-                intentSet.setClassName(DataManager.KEY_PACKAGE_NAME, DataManager.KEY_ACTIVITY_SETTINGS);
-                startActivity(intentSet);
-                mDataManager.saveIntParameters(DataManager.KEY_SELECT_SEARCH_ACTIVITY, DataManager.SELECT_SETTINGS);
-            }
-        });
-        final Button startSearch = findViewById(R.id.btn_terrestrial_start_search);
-        startSearch.setEnabled(true);
-        startSearch.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                long currentTime = SystemClock.elapsedRealtime();
-                if (currentTime - clickLastTime > 500) {
-                    clickLastTime = currentTime;
-                    if (!mInAutomaticMode) {
-                        if (mStartSearch) {
-                            sendFinishSearch(false);
-                        } else {
-                            startSearch.setText(R.string.strStopSearch);
-                            onStartSearchClick();
-                            if (null != mDtvKitScanSignalPresenter) {
-                                mDtvKitScanSignalPresenter.stopMonitorSignal();
-                            }
-                        }
-                    }
-                }
-            }
-        });
-        startSearch.requestFocus();
         mPvrStatusConfirmManager = new PvrStatusConfirmManager(this, mDataManager);
         Intent intent = getIntent();
         if (intent != null) {
@@ -238,6 +185,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             }
             Log.d(TAG, "onCreate mIsDvbt = " + mIsDvbt + ", status = " + status + ", isAutomaticMode= " + mInAutomaticMode);
         }
+        UI = new UIElement(getIntent());
         ((TextView)findViewById(R.id.dvb_search)).setText(mIsDvbt ? R.string.strSearchDvbtDescription : R.string.strSearchDvbcDescription);
         initHandler();
         if (mInAutomaticMode) {
@@ -248,12 +196,9 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
 
         if (!isPipOrFccEnable()) {
             mDtvKitScanSignalPresenter = new DtvKitScanSignalPresenter(mParameterManager, mDataManager, mIsDvbt);
-            mDtvKitScanSignalPresenter.registerUpdateView(new DtvKitScanSignalPresenter.UpdateView(){
-                @Override
-                public void updateSignalView(int strength, int quality){
-                    setStrengthAndQualityStatus(String.format(Locale.ENGLISH, "Strength: %d%%", strength), String.format(Locale.ENGLISH, "Quality: %d%%", quality));
-                }
-            });
+            mDtvKitScanSignalPresenter.registerUpdateView(
+                    (strength, quality) -> setStrengthAndQualityStatus(String.format(Locale.ENGLISH, "Strength: %d%%", strength),
+                            String.format(Locale.ENGLISH, "Quality: %d%%", quality)));
         }
     }
 
@@ -261,9 +206,11 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     protected void onStart() {
         super.onStart();
         Log.d(TAG, "onStart");
+        mChannelFreqTable = mParameterManager.getChannelTable(ParameterManager.getCurrentCountryCode(), mIsDvbt, mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE) == 1);
         if (!mIsDvbt) {
             mOperatorList = mParameterManager.getOperatorsTypeList(ParameterManager.SIGNAL_QAM);
         }
+        UI.updateUi();
     }
 
     @Override
@@ -271,7 +218,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         super.onResume();
         Log.d(TAG, "onResume");
         mPvrStatusConfirmManager.registerCommandReceiver();
-        initOrUpdateView(true);
     }
 
     @Override
@@ -294,14 +240,13 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             try {
                 if (mServiceList != null && mServiceList.length() > 0) {
                     firstServiceName = mServiceList.getJSONObject(0).getString("name");
-                    String freq = "";
+                    int freq = -1;
                     if (mSearchManualAutoType == 0) {
-                        int isFrequencySearch = mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY);
-                        freq = (DataManager.VALUE_FREQUENCY_MODE == isFrequencySearch) ? (getParameter() + "000") : getFreqOfChannelId();
+                        freq = getManualFrequency();
                     }
                     Log.e(TAG, "finish freq = " + freq);
                     for (int i = 0;i < mServiceList.length();i++) {
-                        if (mServiceList.getJSONObject(i).getBoolean("hidden") == false && (TextUtils.isEmpty(freq) || freq.equals(mServiceList.getJSONObject(i).getString("freq")))) {
+                        if (mServiceList.getJSONObject(i).getBoolean("hidden") == false && (freq == (mServiceList.getJSONObject(i).optInt("freq")))) {
                             firstServiceName = mServiceList.getJSONObject(i).getString("name");
                             break;
                         }
@@ -331,6 +276,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     public void onStop() {
         super.onStop();
         Log.d(TAG, "onStop");
+        mOperatorList = null;
         if (mStartSearch) {
             //onSearchFinished();
             sendFinishSearch(true);
@@ -458,590 +404,60 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         mThreadHandler = null;
     }
 
-    private void initOrUpdateView(boolean init) {
-        LinearLayout public_type_in_container = (LinearLayout)findViewById(R.id.public_type_in_container);
-        TextView dvb_search = (TextView)findViewById(R.id.dvb_search);
-        View channel_holder = findViewById(R.id.channel_holder);
-        TextView public_type_in = (TextView)findViewById(R.id.public_type_in_text);
-        EditText public_type_edit = (EditText)findViewById(R.id.edtTxt_public_type_in);
-        LinearLayout dvbt_bandwidth_container = (LinearLayout)findViewById(R.id.dvbt_bandwidth_container);
-        Spinner dvbt_bandwidth_spinner = (Spinner)findViewById(R.id.dvbt_bandwidth_spinner);
-        LinearLayout dvbt_mode_container = (LinearLayout)findViewById(R.id.dvbt_mode_container);
-        Spinner dvbt_mode_spinner = (Spinner)findViewById(R.id.dvbt_mode_spinner);
-        LinearLayout dvbt_type_container = (LinearLayout)findViewById(R.id.dvbt_type_container);
-        Spinner dvbt_type_spinner = (Spinner)findViewById(R.id.dvbt_type_spinner);
-        LinearLayout dvbc_mode_container = (LinearLayout)findViewById(R.id.dvbc_mode_container);
-        Spinner dvbc_mode_spinner = (Spinner)findViewById(R.id.dvbc_mode_spinner);
-        LinearLayout dvbc_symbol_container = (LinearLayout)findViewById(R.id.dvbc_symbol_container);
-        EditText dvbc_symbol_edit = (EditText)findViewById(R.id.dvbc_symbol_edit);
-        LinearLayout public_search_mode_container = (LinearLayout)findViewById(R.id.public_search_mode_container);
-        Spinner public_search_mode_spinner = (Spinner)findViewById(R.id.public_search_mode_spinner);
-        LinearLayout frequency_channel_container = (LinearLayout)findViewById(R.id.frequency_channel_container);
-        Spinner frequency_channel_spinner = (Spinner)findViewById(R.id.frequency_channel_spinner);
-        LinearLayout public_search_channel_name_container = (LinearLayout)findViewById(R.id.public_search_channel_container);
-        Spinner public_search_channel_name_spinner = (Spinner)findViewById(R.id.public_search_channel_spinner);
-        Button search = (Button)findViewById(R.id.btn_terrestrial_start_search);
-        CheckBox nit = (CheckBox)findViewById(R.id.network);
-        CheckBox checkBoxLcn = (CheckBox)findViewById(R.id.chk_lcn_switch);
-        LinearLayout dvbc_operator_container = (LinearLayout)findViewById(R.id.dvbc_operator_container);
-        LinearLayout dvbc_auto_scan_type_container = (LinearLayout)findViewById(R.id.dvbc_auto_scan_type_container);
-        LinearLayout dvbc_networkid_container = (LinearLayout)findViewById(R.id.dvbc_network_id_container);
-        LinearLayout dvbc_frequency_container = (LinearLayout) findViewById(R.id.dvbc_frequency_container);
-        Spinner operator_spinner = (Spinner) findViewById(R.id.dvbc_operator_spinner);
-        Spinner dvbc_auto_scan_type_spinner = (Spinner) findViewById(R.id.dvbc_auto_scan_type_spinner);
-        EditText dvbc_networkid_editText = (EditText) findViewById(R.id.dvbc_networkid_edit);
-        EditText dvbc_frequency_editText = (EditText) findViewById(R.id.dvbc_frequency_edit);
-
-        isFrequencyMode = mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY);
-        if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-            public_type_in.setText(R.string.search_frequency);
-            public_type_edit.setHint(R.string.search_frequency_hint);
-            public_type_in_container.setVisibility(View.VISIBLE);
-            public_search_channel_name_container.setVisibility(View.GONE);
-        } else {
-            //public_type_in.setText(R.string.search_number);
-            //public_type_edit.setHint(R.string.search_number_hint);//not needed
-            public_type_in_container.setVisibility(View.GONE);
-            public_search_channel_name_container.setVisibility(View.VISIBLE);
-            updateChannelNameContainer();
-        }
-        public_type_edit.setText("");
-        int value = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE);
-        public_search_mode_spinner.setSelection(value);
-        nit.setVisibility(View.GONE);//dvbt,dvbc not use this any more
-        if (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == value) {
-            if (mIsDvbt) {
-                dvbc_mode_container.setVisibility(View.GONE);
-                dvbc_symbol_container.setVisibility(View.GONE);
-                frequency_channel_container.setVisibility(View.GONE);
-                public_search_channel_name_container.setVisibility(View.GONE);
-            } else {
-                //dvbc_operator_container.setVisibility(View.VISIBLE);
-                dvbc_auto_scan_type_container.setVisibility(View.VISIBLE);
-                int autoScanTypePos = 0;
-                if (init) {
-                    String type = mDataManager.getPrefs(KEY_DVBC_AUTO_SCAN_TYPE);
-                    if (!TextUtils.isEmpty(type) && TextUtils.isDigitsOnly(type)) {
-                        autoScanTypePos = Integer.parseInt(type);
-                        dvbc_auto_scan_type_spinner.setSelection(autoScanTypePos);
-                    }
-                } else  {
-                    autoScanTypePos = dvbc_auto_scan_type_spinner.getSelectedItemPosition();
-                }
-                int visibility = View.GONE;
-                if (autoScanTypePos < 2) {
-                    visibility = View.VISIBLE;
-                }
-                dvbc_mode_container.setVisibility(View.GONE);
-                dvbc_mode_spinner.setSelection(getResources().getStringArray(R.array.dvbc_mode_entries).length - 1);
-                dvbc_networkid_container.setVisibility(visibility);
-                dvbc_symbol_container.setVisibility(View.GONE);
-                dvbc_frequency_container.setVisibility(visibility);
-            }
-            if (mParameterManager.checkIsFvpUkCountry()) {
-                checkBoxLcn.setVisibility(View.GONE);
-                checkBoxLcn.setChecked(true);
-                nit.setText("Update Search");
-                nit.setVisibility(View.VISIBLE);
-                nit.setOnClickListener(new View.OnClickListener() {
-                    public void onClick(View v) {
-                        if (nit.isChecked()) {
-                            mUpdateSearchFlag = true;
-                        } else {
-                            mUpdateSearchFlag = false;
-                        }
-                    }
-                });
-            } else {
-                checkBoxLcn.setVisibility(View.VISIBLE);
-                checkBoxLcn.setChecked(mParameterManager.getAutomaticOrderingEnabled());
-            }
-            dvbt_bandwidth_container.setVisibility(View.GONE);
-            dvbt_mode_container.setVisibility(View.GONE);
-            dvbt_type_container.setVisibility(View.GONE);
-            dvbc_operator_container.setVisibility(View.GONE);
-            frequency_channel_container.setVisibility(View.GONE);
-            public_search_channel_name_container.setVisibility(View.GONE);
-            public_type_in_container.setVisibility(View.GONE);
-            search.setText(R.string.strAutoSearch);
-            if (!isPipOrFccEnable()) {
-                findViewById(R.id.channel_holder).setVisibility(View.GONE);
-                if (null != mDtvKitScanSignalPresenter) {
-                    mDtvKitScanSignalPresenter.stopMonitorSignal();
-                }
-            }
-        } else {
-            if (!isPipOrFccEnable()) {
-                findViewById(R.id.channel_holder).setVisibility(View.VISIBLE);
-                if (null != mDtvKitScanSignalPresenter) {
-                    mDtvKitScanSignalPresenter.startMonitorSignal();
-                }
-            }
-            search.setText(R.string.strManualSearch);
-            if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                public_type_in_container.setVisibility(View.VISIBLE);
-                public_search_channel_name_container.setVisibility(View.GONE);
-            } else {
-                public_type_in_container.setVisibility(View.GONE);
-                public_search_channel_name_container.setVisibility(View.VISIBLE);
-            }
-            frequency_channel_container.setVisibility(View.VISIBLE);
-            frequency_channel_spinner.setSelection(mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY));
-            if (mIsDvbt) {
-                dvbc_symbol_container.setVisibility(View.GONE);
-                dvbc_mode_container.setVisibility(View.GONE);
-                dvbt_bandwidth_container.setVisibility(View.VISIBLE);
-                dvbt_mode_container.setVisibility(View.VISIBLE);
-                dvbt_type_spinner.setSelection(mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE));
-                if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                    dvbt_type_container.setVisibility(View.VISIBLE);
-                    dvbt_bandwidth_spinner.setEnabled(true);
-                    dvbt_mode_spinner.setEnabled(true);
-                    dvbt_bandwidth_spinner.setSelection(mDataManager.getIntParameters(DataManager.KEY_DVBT_BANDWIDTH));
-                    dvbt_mode_spinner.setSelection(mDataManager.getIntParameters(DataManager.KEY_DVBT_MODE));
-                } else {
-                    dvbt_type_container.setVisibility(View.GONE);
-                    dvbt_bandwidth_spinner.setEnabled(false);
-                    dvbt_mode_spinner.setEnabled(false);
-                    dvbt_bandwidth_spinner.setSelection(getParamIndexFromChannelTable(
-                        public_search_channel_name_spinner.getSelectedItemPosition(), "bandWidth"));
-                    dvbt_mode_spinner.setSelection(getParamIndexFromChannelTable(
-                        public_search_channel_name_spinner.getSelectedItemPosition(), "mode"));
-                }
-            } else {
-                dvbt_bandwidth_container.setVisibility(View.GONE);
-                dvbt_mode_container.setVisibility(View.GONE);
-                dvbt_type_container.setVisibility(View.GONE);
-                dvbc_symbol_container.setVisibility(View.VISIBLE);
-                dvbc_mode_container.setVisibility(View.VISIBLE);
-                if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                    dvbc_mode_spinner.setEnabled(true);
-                    dvbc_mode_spinner.setSelection(mDataManager.getIntParameters(DataManager.KEY_DVBC_MODE));
-                    //dvbc_symbol_edit.setText(mDataManager.getIntParameters(DataManager.KEY_DVBC_SYMBOL_RATE) + "");
-                } else {
-                    dvbc_mode_spinner.setEnabled(false);
-                    dvbc_mode_spinner.setSelection(getParamIndexFromChannelTable(
-                        public_search_channel_name_spinner.getSelectedItemPosition(), "modulation"));
-                }
-            }
-            checkBoxLcn.setVisibility(View.GONE);
-            dvbc_operator_container.setVisibility(View.GONE);
-            dvbc_auto_scan_type_container.setVisibility(View.GONE);
-            dvbc_networkid_container.setVisibility(View.GONE);
-            dvbc_frequency_container.setVisibility(View.GONE);
-        }
-        if (init) {//init one time
-            dvbt_bandwidth_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    Log.d(TAG, "dvbt_bandwidth_spinner onItemSelected position = " + position);
-                    if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                        mDataManager.saveIntParameters(DataManager.KEY_DVBT_BANDWIDTH, position);
-                        trylockForScanParaChange();
-                    }
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                    // TODO Auto-generated method stub
-                }
-            });
-            dvbt_mode_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    Log.d(TAG, "dvbt_mode_spinner onItemSelected position = " + position);
-                    if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                        mDataManager.saveIntParameters(DataManager.KEY_DVBT_MODE, position);
-                        trylockForScanParaChange();
-                    }
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                    // TODO Auto-generated method stub
-                }
-            });
-            dvbt_type_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    if (mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE) == position) {
-                        Log.d(TAG, "dvbt_type_spinner same position = " + position);
-                        return;
-                    }
-                    Log.d(TAG, "dvbt_type_spinner onItemSelected position = " + position);
-                    mDataManager.saveIntParameters(DataManager.KEY_DVBT_TYPE, position);
-                    initOrUpdateView(false);
-                    trylockForScanParaChange();
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                    // TODO Auto-generated method stub
-                }
-            });
-            dvbc_mode_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    Log.d(TAG, "dvbc_mode_spinner onItemSelected position = " + position);
-                    if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                        mDataManager.saveIntParameters(DataManager.KEY_DVBC_MODE, position);
-                        trylockForScanParaChange();
-                    }
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                    // TODO Auto-generated method stub
-                }
-            });
-            public_search_mode_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    if (position == mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE)) {
-                        Log.d(TAG, "public_search_mode_spinner select same position = " + position);
-                        return;
-                    }
-                    Log.d(TAG, "public_search_mode_spinner onItemSelected position = " + position);
-                    mDataManager.saveIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE, position);
-                    initOrUpdateView(false);
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                    // TODO Auto-generated method stub
-                }
-            });
-            frequency_channel_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    if (position == mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY)) {
-                        Log.d(TAG, "frequency_channel_container select same position = " + position);
-                        return;
-                    }
-                    Log.d(TAG, "frequency_channel_container onItemSelected position = " + position);
-                    mDataManager.saveIntParameters(DataManager.KEY_IS_FREQUENCY, position);
-                    isFrequencyMode = position;
-                    initOrUpdateView(false);
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                    // TODO Auto-generated method stub
-                }
-            });
-            public_search_channel_name_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    Log.d(TAG, "public_search_channel_name_spinner onItemSelected position = " + position);
-                    if (mIsDvbt) {
-                        mDataManager.saveIntParameters(DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME, position);
-                        dvbt_bandwidth_spinner.setSelection(getParamIndexFromChannelTable(position, "bandWidth"));
-                        dvbt_mode_spinner.setSelection(getParamIndexFromChannelTable(position, "mode"));
-                    } else {
-                        mDataManager.saveIntParameters(DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME, position);
-                        dvbc_mode_spinner.setSelection(getParamIndexFromChannelTable(position, "modulation"));
-                        mDvbcSymAutoEdit.updateDefault(getParamIndexFromChannelTable(position, "symbol"));
-                    }
-                    trylockForScanParaChange();
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                    // TODO Auto-generated method stub
-                }
-            });
-            checkBoxLcn.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    if (checkBoxLcn.isChecked()) {
-                        mParameterManager.setAutomaticOrderingEnabled(true);
-                    } else {
-                        mParameterManager.setAutomaticOrderingEnabled(false);
-                    }
-                }
-            });
-            public_type_edit.addTextChangedListener (new TextWatcher(){
-                @Override
-                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                }
-
-                @Override
-                public void onTextChanged(CharSequence s, int start, int before, int count) {
-                }
-
-                @Override
-                public void afterTextChanged(Editable s) {
-                    if (null != s) {
-                        Log.d(TAG, "frequency afterTextChanged = " + s.toString());
-                        trylockForScanParaChange();
-                    }
-                }
-            });
-            if (!mIsDvbt) {
-                dvbc_auto_scan_type_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
-                        String value = mDataManager.getPrefs(KEY_DVBC_AUTO_SCAN_TYPE);
-                        int oldPos = 0;
-                        if (!TextUtils.isEmpty(value) && TextUtils.isDigitsOnly(value)) {
-                            oldPos = Integer.parseInt(value);
-                        }
-                        if (i != oldPos) {
-                            initOrUpdateView(false);
-                            mDataManager.setPrefs(KEY_DVBC_AUTO_SCAN_TYPE, String.valueOf(i));
-                        }
-                    }
-
-                    @Override
-                    public void onNothingSelected(AdapterView<?> adapterView) {
-                    }
-                });
-                try {
-                    InvalidEditInputListener listener = new InvalidEditInputListener() {
-                        @Override
-                        public void onInputInvalid() {
-                            Toast.makeText(DtvkitDvbtSetup.this, "Invalid input numbers!", Toast.LENGTH_SHORT).show();
-                        }
-                    };
-                    mDvbcNitAutoEdit = new AutoNumberEditText(dvbc_networkid_editText,
-                            0, 1, 99999, "", listener);
-                    mDvbcSymAutoEdit = new AutoNumberEditText(dvbc_symbol_edit,
-                            0, 1, 10000, "", listener);
-                    mDvbcFreqAutoEdit = new AutoNumberEditText(dvbc_frequency_editText,
-                            0, 44, 870, "MHz", listener);
-                } catch (Exception e) {
-                }
-                List<String> operatorStrList = new ArrayList<>();
-                try {
-                    if (mOperatorList != null && mOperatorList.length() > 0) {
-                        for (int i = 0; i < mOperatorList.length(); i++) {
-                            JSONObject operator = (JSONObject) mOperatorList.get(i);
-                            if (operator != null) {
-                                String name = operator.optString("operators_name");
-                                if (!TextUtils.isEmpty(name)) {
-                                    operatorStrList.add(name);
-                                }
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                }
-                if (!operatorStrList.isEmpty()) {
-                    ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, operatorStrList);
-                    operator_spinner.setAdapter(adapter);
-                    operator_spinner.setOnItemSelectedListener(new OnItemSelectedListener() {
-                        @Override
-                        public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
-                            updateDvbcOperator(i);
-                            mDataManager.setPrefs(KEY_DVBC_AUTO_OPERATOR_INDEX, String.valueOf(i));
-                            String operator = (String) adapterView.getSelectedItem();
-                            Log.i(TAG, "operator_spinner :" + operator + ", i=" + i + ", l=" + l);
-                            try {
-                                if (mOperatorList != null && mOperatorList.length() > 0) {
-                                    for (int j = 0; j < mOperatorList.length(); j++) {
-                                        JSONObject object = (JSONObject) mOperatorList.get(j);
-                                        if (object != null) {
-                                            if (object.optString("operators_name").equals(operator)) {
-                                                mParameterManager.setOperatorType(ParameterManager.SIGNAL_QAM,
-                                                        object.getInt("operators_value"));
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                            } catch (Exception e) {
-                            }
-                            if (checkBoxLcn.getVisibility() == View.VISIBLE) {
-                                checkBoxLcn.setChecked(mParameterManager.getAutomaticOrderingEnabled());
-                            }
-                        }
-
-                        @Override
-                        public void onNothingSelected(AdapterView<?> adapterView) {
-                        }
-                    });
-                    String ret = mDataManager.getPrefs(KEY_DVBC_AUTO_OPERATOR_INDEX);
-                    int idx = 0;
-                    if (!TextUtils.isEmpty(ret) && TextUtils.isDigitsOnly(ret)) {
-                        idx = Integer.parseInt(ret);
-                    }
-                    if (operatorStrList.size() > idx) {
-                        operator_spinner.setSelection(idx);
-                    }
-                } else {
-                    operator_spinner.setAdapter(null);
-                    operator_spinner.setOnItemSelectedListener(null);
-                }
-                if (mInAutomaticMode) {
-                    String ret = mDataManager.getPrefs(KEY_DVBC_AUTO_SCAN_TYPE);
-                    int idx = 0;
-                    if (!TextUtils.isEmpty(ret) && TextUtils.isDigitsOnly(ret)) {
-                        idx = Integer.parseInt(ret);
-                    }
-                    dvbc_auto_scan_type_spinner.setSelection(idx);
-                }
-                dvbc_symbol_edit.addTextChangedListener (new TextWatcher(){
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                    }
-
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-                        if (null != s) {
-                            Log.d(TAG, "dvbc_symbol_edit afterTextChanged = " + s.toString());
-                            trylockForScanParaChange();
-                        }
-                    }
-                });
-            }
-        }
-        if (!mIsDvbt) {
-            if (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == value) {
-                updateDvbcOperator(operator_spinner.getSelectedItemPosition());
-                if (operator_spinner.getAdapter() != null) {
-                    dvbc_operator_container.setVisibility(View.VISIBLE);
-                }
-            } else {
-                if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                    mDvbcSymAutoEdit.setEnabled(true);
-                    mDvbcSymAutoEdit.updateDefault(mDataManager.getIntParameters(DataManager.KEY_DVBC_SYMBOL_RATE));
-                } else {
-                    mDvbcSymAutoEdit.setEnabled(false);
-                    mDvbcSymAutoEdit.updateDefault(getParamIndexFromChannelTable(
-                        public_search_channel_name_spinner.getSelectedItemPosition(), "symbol"));
-                }
-            }
-        }
-    }
-
-    private void updateDvbcOperator(int index) {
-        if (mOperatorList != null && mOperatorList.length() > index) {
-            JSONObject operator = mOperatorList.optJSONObject(index);
-            if (operator != null) {
-                int networkID = operator.optInt("Networkid", 0);
-                int symbolRate = operator.optInt("SymbolRate", 0);
-                int freq = operator.optInt("Frequency", 0);
-                freq = freq / 1000;
-                updateDvbcOperator(networkID, symbolRate, freq);
-            } else {
-                updateDvbcOperator(0, 0, 0);
-            }
-        }
-    }
-
-    private void updateDvbcOperator(int networkid, int symbolRate, int freq) {
-        if (mDvbcNitAutoEdit != null) {
-            mDvbcNitAutoEdit.updateDefault(networkid);
-        }
-        if (mDvbcSymAutoEdit != null) {
-            mDvbcSymAutoEdit.updateDefault(symbolRate);
-        }
-        if (mDvbcFreqAutoEdit != null) {
-            mDvbcFreqAutoEdit.updateDefault(freq);
-        }
-    }
-
-    private JSONArray initDvbcScanParamsEx() {
-        Spinner dvbc_auto_scan_type_spinner = (Spinner) findViewById(R.id.dvbc_auto_scan_type_spinner);
-        String scanType = DVBC_AUTO_SCANTYPE[dvbc_auto_scan_type_spinner.getSelectedItemPosition()];
-        Spinner operator_spinner = findViewById(R.id.dvbc_operator_spinner);
+    private JSONArray initDvbcAutoScanParamsEx() {
+        String scanType = UI.spinner_4_dvbc_auto_scan_type.getSelectedItem()
+            .toString().toLowerCase(Locale.ENGLISH);
         String operator = "";
-        if (operator_spinner.getAdapter() != null) {
-            operator = (String) operator_spinner.getAdapter().getItem(operator_spinner.getSelectedItemPosition());
+        if (UI.spinner_2_dvbc_operator.getCount() > 0) {
+            operator = UI.spinner_2_dvbc_operator.getSelectedItem().toString();
         }
         JSONArray array = new JSONArray();
         array.put(scanType);
         array.put(operator);
         array.put(true);//retune, clear db
-        array.put(DataManager.VALUE_DVBC_MODE_LIST[isAutoSearch() ? 5 : mDataManager.getIntParameters(DataManager.KEY_DVBC_MODE)]);
-        if (mDvbcNitAutoEdit != null) {
-            array.put(mDvbcNitAutoEdit.getValue());
+        array.put(DataManager.VALUE_DVBC_MODE_LIST[isAutoSearch() ? 5 : UI.dvbMode]);
+        if (UI.mDvbcNitAutoEdit != null) {
+            array.put(UI.mDvbcNitAutoEdit.getValue());
         } else {
             array.put(0);
         }
         try {
-            array.put(mDvbcFreqAutoEdit != null ? mDvbcFreqAutoEdit.getFloatValue() * 1000 *1000 : 0);//hz
+            array.put(UI.mDvbFreqAutoEdit != null ? UI.mDvbFreqAutoEdit.getFloatValue() * 1000 *1000 : 0);//hz
         } catch (Exception e) {
             Log.d(TAG, "initDvbcScanParamsEx put DvbcFreq error");
         }
-        if (mDvbcSymAutoEdit != null) {
-            array.put(mDvbcSymAutoEdit.getValue());
+        if (UI.mDvbcSymAutoEdit != null) {
+            array.put(UI.mDvbcSymAutoEdit.getValue());
         } else {
             array.put(0);
         }
         return array;
     }
 
-    private void updateChannelNameContainer() {
-        LinearLayout public_search_channel_name_container = (LinearLayout)findViewById(R.id.public_search_channel_container);
-        Spinner public_search_channel_name_spinner = (Spinner)findViewById(R.id.public_search_channel_spinner);
-
-        List<String> newList = new ArrayList<String>();
-        ArrayAdapter<String> adapter = null;
-        int select = mIsDvbt ? mDataManager.getIntParameters(DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME) :
-                mDataManager.getIntParameters(DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME);
-        mChannelFreqTable = mParameterManager.getChannelTable(mParameterManager.getCurrentCountryCode(), mIsDvbt, mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE) == 1);
-        if (mChannelFreqTable == null || mChannelFreqTable.length() == 0) {
-            Log.d(TAG, "updateChannelNameContainer can't find channel freq table");
-            return;
-        }
-        try {
-            for (int i = 0; i < mChannelFreqTable.length(); i++) {
-                JSONObject channelTable = (JSONObject)mChannelFreqTable.get(i);
-                int freq = channelTable.optInt("freq", 0);
-                int channelNumber = channelTable.optInt("index", 0);
-                String name = channelTable.optString("name", "ch" + channelNumber);
-                StringBuilder builder =
-                    new StringBuilder("NO." + channelNumber + " " + name + " " + freq + "Hz");
-                newList.add(builder.toString());
-            }
-        } catch (Exception e) {
-            Log.d(TAG, "got invalid channel freq table");
-        }
-        adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, newList);
-        adapter.setDropDownViewResource(android.R.layout.simple_list_item_single_choice);
-        public_search_channel_name_spinner.setAdapter(adapter);
-        select = (select < mChannelFreqTable.length()) ? select : 0;
-        public_search_channel_name_spinner.setSelection(select);
-    }
-
     private JSONArray initSearchParameter(JSONArray args) {
         if (args != null) {
-            if (!(DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE))) {
-                String parameter = getParameter();
-                if (!TextUtils.isEmpty(parameter)) {
-                    int isFrequencySearch = mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY);
-                    if (mIsDvbt) {
-                        if (DataManager.VALUE_FREQUENCY_MODE == isFrequencySearch) {
-                            args.put(false);//nit not used, default false
-                            args.put(Integer.valueOf(parameter) * 1000);//khz to hz
-                            args.put(DataManager.VALUE_DVBT_BANDWIDTH_LIST[mDataManager.getIntParameters(DataManager.KEY_DVBT_BANDWIDTH)]);
-                            args.put(DataManager.VALUE_DVBT_MODE_LIST[mDataManager.getIntParameters(DataManager.KEY_DVBT_MODE)]);
-                            args.put(DataManager.VALUE_DVBT_TYPE_LIST[mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE)]);
-                        } else {
-                            parameter = getChannelIndex();
-                            if (parameter == null) {
-                                Log.d(TAG, "initSearchParameter dvbt search can't find channel index");
-                                return null;
-                            }
-                            args.put(Integer.valueOf(parameter));
-                        }
+            if (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO != UI.searchMode) {
+                int parameter;
+                if (DataManager.VALUE_FREQUENCY_MODE == UI.isFrequencyMode) {
+                    parameter = getManualFrequency();
+                } else {
+                    parameter = getChannelIndex();
+                }
+                if (parameter >= 0) {
+                    if (DataManager.VALUE_FREQUENCY_MODE != UI.isFrequencyMode) {
+                        args.put(Integer.valueOf(parameter));
                     } else {
-                        if (DataManager.VALUE_FREQUENCY_MODE == isFrequencySearch) {
+                        if (mIsDvbt) {
                             args.put(false);//nit not used, default false
-                            args.put(Integer.valueOf(parameter) * 1000);//khz to hz
-                            args.put(DataManager.VALUE_DVBC_MODE_LIST[mDataManager.getIntParameters(DataManager.KEY_DVBC_MODE)]);
-                            args.put(getUpdatedDvbcSymbolRate());
+                            args.put(parameter);
+                            args.put(DataManager.VALUE_DVBT_BANDWIDTH_LIST[UI.dvbtBandwidth]);
+                            args.put(DataManager.VALUE_DVBT_MODE_LIST[UI.dvbMode]);
+                            args.put(DataManager.VALUE_DVBT_TYPE_LIST[UI.dvbtType]);
                         } else {
-                            parameter = getChannelIndex();
-                            if (parameter == null) {
-                                Log.d(TAG, "initSearchParameter dvbc search can't find channel index");
-                                return null;
-                            }
-                            args.put(Integer.valueOf(parameter));
+                            args.put(false);//nit not used, default false
+                            args.put(parameter);//khz to hz
+                            args.put(DataManager.VALUE_DVBC_MODE_LIST[UI.dvbMode]);
+                            args.put(UI.getUpdatedDvbcSymbolRate());
                         }
                     }
                     return args;
@@ -1049,7 +465,11 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     return null;
                 }
             } else {
-                args.put(false);//nit not used, default false
+                if (mIsDvbt) {
+                    args.put(false);//nit not used, default false
+                } else {
+                    return initDvbcAutoScanParamsEx();
+                }
                 return args;
             }
         } else {
@@ -1057,88 +477,93 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
     }
 
-    private String getParameter() {
-        String parameter = null;
-        float MaxNumber = 1000.0f;
-        float MinNumber = 0.0f;
-        float ret = MinNumber;
-        EditText public_type_edit = (EditText)findViewById(R.id.edtTxt_public_type_in);
-        Editable editable = public_type_edit.getText();
-        int isFrequencySearch = mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY);
-        if (DataManager.VALUE_FREQUENCY_MODE != isFrequencySearch) {
-            parameter = getChannelIndex();
-        } else if (editable != null) {
+    /* update isZiggo flag */
+    private int refreshOperator() {
+        int selectedOperatorCode = 0;
+        if (mIsDvbt) {
+            return 0;
+        }
+
+        try {
+            JSONObject object = DtvkitGlueClient.getInstance().request(
+                    "Dvb.getBroadcastOperator", new JSONArray().put(ParameterManager.SIGNAL_QAM));
+            selectedOperatorCode = object.optInt("data");
+        } catch (Exception ignored) {
+        }
+
+        if (mOperatorList == null) {
+            mOperatorList = mParameterManager.getOperatorsTypeList(ParameterManager.SIGNAL_QAM);
+        }
+
+        mIsZiggo = false;
+        if (mOperatorList == null || mOperatorList.length() == 0) {
+            return 0;
+        }
+
+        try {
+            for (int j = 0; j < mOperatorList.length(); j++) {
+                JSONObject object = (JSONObject) mOperatorList.get(j);
+                if (object.optInt("operators_value") == selectedOperatorCode) {
+                    mIsZiggo = selectedOperatorCode == ZIGGO_OPERATOR_CODE;
+                    return j;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return 0;
+    }
+
+    private int getManualFrequency() {
+        int parameter = -1;
+        if (DataManager.VALUE_FREQUENCY_MODE == UI.isFrequencyMode) {
+            float editableVal = 0;
+            if (UI.mDvbFreqAutoEdit != null) {
+                editableVal = UI.mDvbFreqAutoEdit.getFloatValue();
+            }
+            Log.i(TAG, "UI DvbFreqAutoEdit: " + editableVal);
+            if (editableVal > 0) {
+                if (editableVal > UI.mDvbFreqAutoEdit.mMaxNumber) {
+                    Log.e(TAG, "UI DvbFreqAutoEdit MaxNumber " + UI.mDvbFreqAutoEdit.mMaxNumber);
+                    Toast.makeText(DtvkitDvbtSetup.this, R.string.manual_search_range, Toast.LENGTH_SHORT).show();
+                    return -1;
+                }
+                parameter = (int)(editableVal * 1000 * 1000);//khz
+            }
+        } else {
+            JSONObject channelInfo = null;
+            int index = UI.dvbSearchChannelNumber;
+            if (mChannelFreqTable == null) {
+                Log.e(TAG, "UI mChannelFreqTable is null");
+                return -1;
+            }
             try {
-            ret = Float.valueOf(editable.toString());
-            Log.d(TAG, "search frequency is:"+ret);
-            } catch (Exception e) {
+                channelInfo = (index < mChannelFreqTable.length()) ? (JSONObject)(mChannelFreqTable.get(index)) : null;
+            } catch (Exception ignored) {
             }
-            if (ret > MaxNumber || ret <= MinNumber) {
-                Toast.makeText(DtvkitDvbtSetup.this, R.string.manual_search_range, Toast.LENGTH_SHORT).show();
-                return parameter;
-            }
-
-            String value = editable.toString();
-            if (!TextUtils.isEmpty(value)/* && TextUtils.isDigitsOnly(value)*/) {
-                //float for frequency
-                float toFloat = Float.valueOf(value);
-                int toInt = (int)(toFloat * 1000.0f);//khz
-                parameter = String.valueOf(toInt);
+            if (channelInfo != null) {
+                parameter = channelInfo.optInt("freq");
+                Log.d(TAG, "getManualFrequency freq = " + parameter +
+                        ", name = " + channelInfo.optString("name", "ch" + parameter) +
+                        ", freq = " + channelInfo.optInt("freq", 0) + "Hz");
             }
         }
-
         return parameter;
     }
 
-    private int getUpdatedDvbcSymbolRate() {
-        int parameter = DataManager.VALUE_DVBC_SYMBOL_RATE;
-        if (mDvbcSymAutoEdit != null) {
-            parameter = mDvbcSymAutoEdit.getValue();
-        }
-        mDataManager.saveIntParameters(DataManager.KEY_DVBC_SYMBOL_RATE, parameter);
-
-        return parameter;
-    }
-
-    private String getChannelIndex() {
-        String result = null;
+    private int getChannelIndex() {
+        int result = -1;
         JSONObject channelInfo = null;
-
-        int index = mIsDvbt ? mDataManager.getIntParameters(DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME) :
-                mDataManager.getIntParameters(DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME);
+        int index = UI.dvbSearchChannelNumber;
         if (mChannelFreqTable == null) {
-            JSONArray list = mParameterManager.getChannelTable(mParameterManager.getCurrentCountryCode(), mIsDvbt, mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE) == 1);
+            return -1;
         }
-
         try {
             channelInfo = (index < mChannelFreqTable.length()) ? (JSONObject)(mChannelFreqTable.get(index)) : null;
-        } catch (Exception e) {
+        } catch (Exception ignored) {
         }
         if (channelInfo != null) {
-            result = "" + channelInfo.optInt("index");
+            result = channelInfo.optInt("index");
             Log.d(TAG, "getChannelIndex channel index = " +result +
-                ", name = " + channelInfo.optString("name", "ch" +result) +
-                ", freq = " + channelInfo.optInt("freq", 0)/1000 + "kHz");
-        }
-        return result;
-    }
-
-    private String getFreqOfChannelId() {
-        String result = null;
-        JSONObject channelInfo = null;
-
-        int index = mIsDvbt ? mDataManager.getIntParameters(DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME) :
-                mDataManager.getIntParameters(DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME);
-        if (mChannelFreqTable == null) {
-            mChannelFreqTable = mParameterManager.getChannelTable(mParameterManager.getCurrentCountryCode(), mIsDvbt, mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE) == 1);
-        }
-        try {
-            channelInfo = (index < mChannelFreqTable.length()) ? (JSONObject)(mChannelFreqTable.get(index)) : null;
-        } catch (Exception e) {
-        }
-        if (channelInfo != null) {
-            result = "" + channelInfo.optInt("freq");
-            Log.d(TAG, "getFreqOfChannelId freq = " +result +
                 ", name = " + channelInfo.optString("name", "ch" +result) +
                 ", freq = " + channelInfo.optInt("freq", 0)/1000 + "kHz");
         }
@@ -1148,10 +573,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     private int getParamIndexFromChannelTable(int channelIndex, String param) {
         JSONObject channelTable = null;
         int index = 0;
-
-        if (mChannelFreqTable == null) {
-            mChannelFreqTable = mParameterManager.getChannelTable(mParameterManager.getCurrentCountryCode(), mIsDvbt, mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE) == 1);
-        }
 
         if (mChannelFreqTable == null || mChannelFreqTable.length() == 0 || channelIndex >= mChannelFreqTable.length()) {
             Log.d(TAG, "getParamIndexFroChannelTable can't find channel freq table");
@@ -1205,7 +626,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
 
     private void startSearch() {
         setSearchStatus("Searching", "");
-        DataProviderManager.putIntValue(this, ConstantManager.KEY_LCN_STATE, mParameterManager.getAutomaticOrderingEnabled() ? 1 : 0);
+        mDataManager.saveIntParameters(ConstantManager.KEY_LCN_STATE, mParameterManager.getAutomaticOrderingEnabled() ? 1 : 0);
         setSearchProgressIndeterminate(false);
         startMonitoringSearch();
         mFoundServiceNumber = 0;
@@ -1247,15 +668,13 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 } else {
                     command = (mIsDvbt ? "Dvbt.startSearch" : "Dvbc.startSearchEx");
                     mSearchManualAutoType = DtvkitDvbScanSelect.SEARCH_TYPE_AUTO;
-                    if (!mIsDvbt) {
-                        args = initDvbcScanParamsEx();
-                    }
                 }
                 if (mIsDvbt) {
                     mSearchDvbcDvbtType = DtvkitDvbScanSelect.SEARCH_TYPE_DVBT;
                 } else {
                     mSearchDvbcDvbtType = DtvkitDvbScanSelect.SEARCH_TYPE_DVBC;
                 }
+                UI.saveNetworkIdAndFrequency();
                 Log.d(TAG, "command = " + command + ", args = " + args.toString());
                 DtvkitGlueClient.getInstance().request(command, args);
                 mStartSearch = true;
@@ -1403,8 +822,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         int searchMode = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE);
         int isFrequencySearch = mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY);
         if (DataManager.VALUE_PUBLIC_SEARCH_MODE_MANUAL == searchMode) {
-            String freq = (DataManager.VALUE_FREQUENCY_MODE == isFrequencySearch) ? (getParameter() + "000") : getFreqOfChannelId();
-            parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, Integer.parseInt(freq));
+            parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, getManualFrequency());
             parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE, EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL);
         } else {
             if (mKeepChannel < 0) {
@@ -1614,21 +1032,24 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             return;
         }
 
-        if (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE)) {
+        if (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == UI.searchMode) {
             Log.d(TAG, "trylockForScanParaChange auto not need trylock");
             return;
         }
         if (null != mDtvKitScanSignalPresenter) {
-            Log.d(TAG, "trylockForScanParaChange");
-            if (DataManager.VALUE_FREQUENCY_MODE == mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY)) {
-                EditText public_type_edit = (EditText)findViewById(R.id.edtTxt_public_type_in);
-                Editable freq = public_type_edit.getText();
+            if (DataManager.VALUE_FREQUENCY_MODE == UI.isFrequencyMode) {
+                String freq = "0";
+                if (UI.mDvbFreqAutoEdit != null) {
+                    freq = String.valueOf(UI.mDvbFreqAutoEdit.getFloatValue());
+                }
                 if (mIsDvbt) {
-                    mDtvKitScanSignalPresenter.freqTunerTryLock(freq.toString());
+                    mDtvKitScanSignalPresenter.freqTunerTryLock(freq);
                 } else {
-                    EditText dvbc_symbol_edit = (EditText)findViewById(R.id.dvbc_symbol_edit);
-                    Editable dvbcSymbol = dvbc_symbol_edit.getText();
-                    mDtvKitScanSignalPresenter.dvbcSymbolTryLock(dvbcSymbol.toString(), freq.toString());
+                    String dvbcSymbol = String.valueOf(DataManager.VALUE_DVBC_SYMBOL_RATE);
+                    if (UI.mDvbcSymAutoEdit != null) {
+                        dvbcSymbol = String.valueOf(UI.mDvbcSymAutoEdit.getValue());
+                    }
+                    mDtvKitScanSignalPresenter.dvbcSymbolTryLock(dvbcSymbol, freq);
                 }
             } else {
                 mDtvKitScanSignalPresenter.channelTunerTryLock();
@@ -1669,7 +1090,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             ret = 3;
         } else if ("16K".equalsIgnoreCase(transmission)) {
             ret = 4;
-        } else if ("16K".equalsIgnoreCase(transmission)) {
+        } else if ("32K".equalsIgnoreCase(transmission)) {
             ret = 5;
         }
 
@@ -1696,7 +1117,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
 
     private void sendScanFinishBroadcast() {
         if (mParameterManager.checkIsFvpUkCountry()) {
-            FvpSearchBroadcast.sendBroadcast(this);
+            com.droidlogic.dtvkit.inputsource.searchguide.FvpSearchBroadcast.sendBroadcast(this);
         }
     }
 
@@ -1740,6 +1161,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 mDefaultHint = (defaultVal == 0) ? "Auto" : defaultVal + " " + unit;
                 editText.setHint(mDefaultHint);
                 editText.setText("");
+                editText.setEnabled(true);
             } else {
                 throw new Exception("Cannot use null EditText here.");
             }
@@ -1786,11 +1208,17 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             int ret = mDefault;
             String strValue = mEditText.getText().toString();
             if (TextUtils.isEmpty(strValue)) {
-                return ret;
+                if (mEditText.getHint() != null) {
+                    strValue = mEditText.getHint().toString();
+                }
+                if (TextUtils.isEmpty(strValue)) {
+                    return ret;
+                }
             }
             try {
                 ret = Integer.parseInt(strValue);
             } catch (Exception e) {
+                return mDefault;
             }
             if (ret > mMaxNumber || ret < mMinNumber) {
                 ret = mDefault;
@@ -1802,11 +1230,17 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             float ret = mDefault;
             String strValue = mEditText.getText().toString();
             if (TextUtils.isEmpty(strValue)) {
-                return ret;
+                if (mEditText.getHint() != null) {
+                    strValue = mEditText.getHint().toString();
+                }
+                if (TextUtils.isEmpty(strValue)) {
+                    return ret;
+                }
             }
             try {
                 ret = Float.parseFloat(strValue);
             } catch (Exception e) {
+                return mDefault;
             }
             if (ret > mMaxNumber || ret < mMinNumber) {
                 ret = mDefault;
@@ -1816,6 +1250,836 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
 
         public void setEnabled(boolean enable) {
             mEditText.setEnabled(enable);
+        }
+    }
+
+    // UI layout
+    /*
+     *** DVB-C AUTO
+     * LCN On
+     * Search Mode| Operator| AutoScanType(Quick/Network/Full/Blind)
+     * Network ID:---
+     * Channel Frequency:---
+     * => Network ID, Channel Frequency is invisible for Full/Blind
+     *** DVB-C MANUAL
+     * Search Mode| Search Method(Number/Frequency)
+     * Symbol Rate:---
+     * Channel Number(or Channel Frequency):---
+     * => Symbol Rate is invisible for Channel Number
+     *** DVB-T AUTO
+     * LCN On
+     * Search Mode
+     *** DVB-T MANUAL
+     * Search Mode| Search Method(Number/Frequency)| Bandwidth(5MHz/6Mhz/...)| Mode(1K/2K/...)| Type(DVB-T/DVB-T2)
+     * Channel Number(or Channel Frequency):---
+     * => Bandwidth , Mode, Type is unavailable for Frequency
+     */
+    private final class UIElement {
+        Intent mIntent;
+        CheckBox checkBoxLcnOrNit;
+        Spinner spinner_search_mode;
+        // ll_option_mode_1
+        LinearLayout layout_1_search_method;
+        TextView textView_1_search_method;
+        Spinner spinner_1_search_method;
+        // ll_option_mode_2
+        LinearLayout layout_2_dvbc_operator, layout_2_dvbt_bandwidth;
+        TextView textView_2_dvbc_operator, textView_2_dvbt_bandwidth;
+        Spinner spinner_2_dvbc_operator, spinner_2_dvbt_bandwidth;
+        // ll_option_mode_3
+        LinearLayout layout_3_qam_mode;
+        TextView textView_3_qam_mode;
+        Spinner spinner_3_qam_mode;
+        // ll_option_mode_4
+        LinearLayout layout_4_dvbt_type, layout_4_dvbc_auto_scan_type;
+        TextView textView_4_dvbt_type, textView_4_dvbc_auto_scan_type;
+        Spinner spinner_4_dvbt_type, spinner_4_dvbc_auto_scan_type;
+
+        LinearLayout ll_symbol_rate_Nid;
+        TextView textView_symbol_rate_Nid;
+        EditText editText_symbol_rate_Nid;
+        LinearLayout ll_channel_frequency;
+        TextView textView_channel_frequency;
+        EditText editText_channel_frequency;
+        LinearLayout ll_channel_number;
+        Spinner spinner_channel_number;
+        Button btn_option_set;
+        Button btn_terrestrial_search;
+
+        AutoNumberEditText mDvbcNitAutoEdit = null;
+        AutoNumberEditText mDvbcSymAutoEdit = null;
+        AutoNumberEditText mDvbFreqAutoEdit = null;
+
+        int searchMode = DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
+        int isFrequencyMode = DataManager.VALUE_FREQUENCY_MODE;
+        int dvbSearchChannelNumber = 0;
+        int dvbtBandwidth = 0;
+        int dvbMode = 0;
+        int dvbtType = 0;
+        public UIElement(Intent intent) {
+            mIntent = new Intent(intent);
+            checkBoxLcnOrNit = findViewById(R.id.lcn_nit_switch);
+            spinner_search_mode = findViewById(R.id.search_mode_spinner);
+            layout_1_search_method = findViewById(R.id.ll_option_mode_1);
+            layout_2_dvbt_bandwidth = findViewById(R.id.ll_option_mode_2);
+            layout_2_dvbc_operator = layout_2_dvbt_bandwidth;
+            layout_3_qam_mode = findViewById(R.id.ll_option_mode_3);
+            layout_4_dvbt_type = findViewById(R.id.ll_option_mode_4);
+            layout_4_dvbc_auto_scan_type = layout_4_dvbt_type;
+
+            textView_1_search_method = findViewById(R.id.option_mode_1_text);
+            textView_2_dvbt_bandwidth = findViewById(R.id.option_mode_2_text);
+            textView_2_dvbc_operator = textView_2_dvbt_bandwidth;
+            textView_3_qam_mode = findViewById(R.id.option_mode_3_text);
+            textView_4_dvbt_type = findViewById(R.id.option_mode_4_text);
+            textView_4_dvbc_auto_scan_type = textView_4_dvbt_type;
+
+            spinner_1_search_method = findViewById(R.id.search_mode_1_spinner);
+            spinner_2_dvbt_bandwidth = findViewById(R.id.search_mode_2_spinner);
+            spinner_2_dvbc_operator = spinner_2_dvbt_bandwidth;
+            spinner_3_qam_mode = findViewById(R.id.search_mode_3_spinner);
+            spinner_4_dvbt_type = findViewById(R.id.search_mode_4_spinner);
+            spinner_4_dvbc_auto_scan_type = spinner_4_dvbt_type;
+
+            ll_symbol_rate_Nid = findViewById(R.id.ll_edit_layout_1);
+            textView_symbol_rate_Nid = findViewById(R.id.edit_textview_1);
+            editText_symbol_rate_Nid = findViewById(R.id.edit_text_1);
+
+            ll_channel_frequency = findViewById(R.id.ll_edit_layout_2);
+            textView_channel_frequency = findViewById(R.id.edit_textview_2);
+            editText_channel_frequency = findViewById(R.id.edit_text_2);
+
+            ll_channel_number = findViewById(R.id.ll_channel_number_container);
+            spinner_channel_number = findViewById(R.id.public_search_channel_spinner);
+
+            btn_option_set = findViewById(R.id.option_set_btn);
+            btn_terrestrial_search = findViewById(R.id.btn_terrestrial_start_search);
+
+            initView();
+        }
+
+        void initView() {
+            final String inputId;
+            final String pvrStatus;
+            if (mIntent != null) {
+                inputId = mIntent.getStringExtra(TvInputInfo.EXTRA_INPUT_ID);
+                pvrStatus = mIntent.getStringExtra(ConstantManager.KEY_LIVETV_PVR_STATUS);
+            } else {
+                inputId = null;
+                pvrStatus = null;
+            }
+
+            searchMode = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE);
+            isFrequencyMode = mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY);
+            dvbSearchChannelNumber = mDataManager.getIntParameters(
+                    mIsDvbt ? DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME : DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME);
+
+            refreshOperator();
+            btn_option_set.setOnClickListener(v -> {
+                Intent intentSet = new Intent();
+                if (inputId != null) {
+                    intentSet.putExtra(TvInputInfo.EXTRA_INPUT_ID, inputId);
+                }
+                String pvrFlag = PvrStatusConfirmManager.read(DtvkitDvbtSetup.this, PvrStatusConfirmManager.KEY_PVR_CLEAR_FLAG);
+                if (pvrStatus != null && PvrStatusConfirmManager.KEY_PVR_CLEAR_FLAG_FIRST.equals(pvrFlag)) {
+                    intentSet.putExtra(ConstantManager.KEY_LIVETV_PVR_STATUS, pvrStatus);
+                } else {
+                    intentSet.putExtra(ConstantManager.KEY_LIVETV_PVR_STATUS, "");
+                }
+                intentSet.setClassName(DataManager.KEY_PACKAGE_NAME, DataManager.KEY_ACTIVITY_SETTINGS);
+                startActivity(intentSet);
+                mDataManager.saveIntParameters(DataManager.KEY_SELECT_SEARCH_ACTIVITY, DataManager.SELECT_SETTINGS);
+            });
+            btn_terrestrial_search.setEnabled(true);
+            btn_terrestrial_search.setOnClickListener(v -> {
+                long currentTime = SystemClock.elapsedRealtime();
+                if (currentTime - clickLastTime > 500) {
+                    clickLastTime = currentTime;
+                    if (!mInAutomaticMode) {
+                        if (mStartSearch) {
+                            sendFinishSearch(false);
+                        } else {
+                            btn_terrestrial_search.setText(R.string.strStopSearch);
+                            onStartSearchClick();
+                            if (null != mDtvKitScanSignalPresenter) {
+                                mDtvKitScanSignalPresenter.stopMonitorSignal();
+                            }
+                        }
+                    }
+                }
+            });
+            btn_terrestrial_search.requestFocus();
+
+            checkBoxLcnOrNit.setOnClickListener(
+                    v -> mParameterManager.setAutomaticOrderingEnabled(checkBoxLcnOrNit.isChecked()));
+
+            spinner_3_qam_mode.setOnItemSelectedListener(new OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    if (searchMode != DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
+                        if (position == dvbMode) {
+                            Log.d(TAG, "spinner_3_qam_mode select same position = " + position);
+                            return;
+                        }
+                        Log.d(TAG, "spinner_3_qam_mode onItemSelected position = " + position);
+                        dvbMode = position;
+                        if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
+                            mDataManager.saveIntParameters(mIsDvbt ? DataManager.KEY_DVBT_MODE : DataManager.KEY_DVBC_MODE, position);
+                            trylockForScanParaChange();
+                        }
+                    }
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {
+                    // TODO Auto-generated method stub
+                }
+            });
+
+            spinner_search_mode.setSelection(searchMode);
+            spinner_search_mode.setOnItemSelectedListener(new OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    if (position == searchMode) {
+                        Log.d(TAG, "spinner_search_mode select same position = " + position);
+                        return;
+                    }
+                    searchMode = position;
+                    Log.d(TAG, "spinner_search_mode onItemSelected position = " + position);
+                    mDataManager.saveIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE, position);
+                    updateUi();
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {
+                    // TODO Auto-generated method stub
+                }
+            });
+
+            spinner_1_search_method.setOnItemSelectedListener(new OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    if (position == isFrequencyMode) {
+                        Log.d(TAG, "spinner_1_search_method select same position = " + position);
+                        return;
+                    }
+                    isFrequencyMode = position;
+                    Log.d(TAG, "spinner_1_search_method onItemSelected position = " + position);
+                    mDataManager.saveIntParameters(DataManager.KEY_IS_FREQUENCY, position);
+                    updateUi();
+                    if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
+                        trylockForScanParaChange();
+                    }
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {
+                    // TODO Auto-generated method stub
+                }
+            });
+
+            spinner_channel_number.setOnItemSelectedListener(new OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    if (position == dvbSearchChannelNumber) {
+                        Log.d(TAG, "spinner_channel_number select same position = " + position);
+                        return;
+                    }
+                    dvbSearchChannelNumber = position;
+                    Log.d(TAG, "spinner_channel_number onItemSelected position = " + position);
+                    if (mIsDvbt) {
+                        mDataManager.saveIntParameters(DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME, position);
+                        spinner_2_dvbt_bandwidth.setSelection(getParamIndexFromChannelTable(position, "bandWidth"));
+                        spinner_3_qam_mode.setSelection(getParamIndexFromChannelTable(position, "mode"));
+                    } else {
+                        mDataManager.saveIntParameters(DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME, position);
+                        spinner_3_qam_mode.setSelection(getParamIndexFromChannelTable(position, "modulation"));
+                        if (mDvbcSymAutoEdit != null) {
+                            mDvbcSymAutoEdit.updateDefault(getParamIndexFromChannelTable(position, "symbol"));
+                        }
+                    }
+                    trylockForScanParaChange();
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {
+                    // TODO Auto-generated method stub
+                }
+            });
+
+            if (mIsDvbt) {
+                spinner_2_dvbt_bandwidth.setOnItemSelectedListener(new OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                        if (searchMode != DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
+                            if (position == dvbtBandwidth) {
+                                Log.d(TAG, "spinner_2_dvbt_bandwidth select same position = " + position);
+                                return;
+                            }
+                            dvbtBandwidth = position;
+                            Log.d(TAG, "spinner_2_dvbt_bandwidth onItemSelected position = " + position);
+                            if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
+                                mDataManager.saveIntParameters(DataManager.KEY_DVBT_BANDWIDTH, position);
+                                trylockForScanParaChange();
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {
+                        // TODO Auto-generated method stub
+                    }
+                });
+
+                spinner_4_dvbt_type.setOnItemSelectedListener(new OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                        if (position == dvbtType) {
+                            Log.d(TAG, "spinner_4_dvbt_type same position = " + position);
+                            return;
+                        }
+                        dvbtType = position;
+                        Log.d(TAG, "spinner_4_dvbt_type onItemSelected position = " + position);
+                        mDataManager.saveIntParameters(DataManager.KEY_DVBT_TYPE, position);
+                        trylockForScanParaChange();
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> parent) {
+                        // TODO Auto-generated method stub
+                    }
+                });
+            } else {
+                spinner_4_dvbc_auto_scan_type.setOnItemSelectedListener(new OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> adapterView, View view, int position, long id) {
+                        String value = mDataManager.getPrefs(KEY_DVBC_AUTO_SCAN_TYPE);
+                        int oldPos = 0;
+                        try {
+                            oldPos = Integer.parseInt(value);
+                        } catch (NumberFormatException ignored) {}
+                        if (position == oldPos) {
+                            Log.i(TAG, "spinner_4_dvbc_auto_scan_type same position=" + position);
+                            return;
+                        }
+                        Log.d(TAG, "spinner_4_dvbc_auto_scan_type onItemSelected position = " + position);
+                        mDataManager.setPrefs(KEY_DVBC_AUTO_SCAN_TYPE, String.valueOf(position));
+                        updateDvbcNetworkIdAndFrequencyInput();
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> adapterView) {
+                    }
+                });
+
+                spinner_2_dvbc_operator.setOnItemSelectedListener(new OnItemSelectedListener() {
+                    @Override
+                    public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
+                        int idx = getDvbCOperatorIndex();
+                        if (i == idx) {
+                            Log.i(TAG, "spinner_2_dvbc_operator same position=" + i);
+                            return;
+                        }
+                        mDataManager.setPrefs(KEY_DVBC_AUTO_OPERATOR_INDEX, String.valueOf(i));
+                        String operator = (String) adapterView.getSelectedItem();
+                        Log.i(TAG, "operator_spinner :" + operator + ", i=" + i + ", l=" + l);
+                        try {
+                            if (mOperatorList != null && mOperatorList.length() > 0) {
+                                for (int j = 0; j < mOperatorList.length(); j++) {
+                                    JSONObject object = (JSONObject) mOperatorList.get(j);
+                                    if (object != null) {
+                                        if (object.optString("operators_name").equals(operator)) {
+                                            mParameterManager.setOperatorType(ParameterManager.SIGNAL_QAM,
+                                                    object.getInt("operators_value"));
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        } catch (Exception e) {
+                        }
+                        updateUi();
+                    }
+
+                    @Override
+                    public void onNothingSelected(AdapterView<?> adapterView) {
+                    }
+                });
+            }
+
+            editText_channel_frequency.addTextChangedListener (new TextWatcher(){
+                private String mText;
+                private int mCursor;
+                private boolean charAdd = true;
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    mCursor = start;
+                    mText = s.toString();
+                    charAdd = count > 0;
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    if (!TextUtils.isEmpty(s)) {
+                        Log.d(TAG, "frequency afterTextChanged = " + s);
+                        if (!mText.contains(".") && charAdd) {
+                            editText_channel_frequency.removeTextChangedListener(this);
+                            s.append(".00");
+                            editText_channel_frequency.setSelection(mCursor + 1);
+                            editText_channel_frequency.addTextChangedListener(this);
+                        }
+                        trylockForScanParaChange();
+                    }
+                }
+            });
+
+            editText_symbol_rate_Nid.addTextChangedListener (new TextWatcher(){
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    if (null != s) {
+                        Log.d(TAG, "dvbc_symbol_edit afterTextChanged = " + s.toString());
+                        trylockForScanParaChange();
+                    }
+                }
+            });
+        }
+
+        void updateUi() {
+            updateCheckBoxLcnOrNit();
+            createEditTextWrapper();
+            if (mIsDvbt) {
+                dvbMode = mDataManager.getIntParameters(DataManager.KEY_DVBT_MODE);
+                dvbtType = mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE);
+                dvbtBandwidth = mDataManager.getIntParameters(DataManager.KEY_DVBT_BANDWIDTH);
+                if (searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
+                    update_T_Auto();
+                } else {
+                    update_T_Manual();
+                }
+            } else {
+                int operator_index = refreshOperator();
+                dvbMode = mDataManager.getIntParameters(DataManager.KEY_DVBC_MODE);
+                if (searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
+                    update_C_Auto(operator_index);
+                } else {
+                    update_C_Manual();
+                }
+                updateDvbcOperator(spinner_2_dvbc_operator.getSelectedItemPosition());
+            }
+
+            if (searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
+                if (!isPipOrFccEnable()) {
+                    findViewById(R.id.channel_holder).setVisibility(View.GONE);
+                    if (null != mDtvKitScanSignalPresenter) {
+                        mDtvKitScanSignalPresenter.stopMonitorSignal();
+                    }
+                }
+            } else {
+                if (!isPipOrFccEnable()) {
+                    findViewById(R.id.channel_holder).setVisibility(View.VISIBLE);
+                    if (null != mDtvKitScanSignalPresenter) {
+                        mDtvKitScanSignalPresenter.startMonitorSignal();
+                    }
+                }
+            }
+        }
+
+        private void createEditTextWrapper() {
+            try {
+                InvalidEditInputListener listener = () -> Toast.makeText(DtvkitDvbtSetup.this, "Invalid input numbers!", Toast.LENGTH_SHORT).show();
+                if (!mIsDvbt) {
+                    boolean autoMode = searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
+                    if (autoMode) {
+                        mDvbcSymAutoEdit = null;
+                        mDvbcNitAutoEdit = new AutoNumberEditText(editText_symbol_rate_Nid,
+                                getDvbcNetworkId(0),
+                                mIsZiggo ? 0 : 1, mIsZiggo ? 65535 : 99999, "", listener);
+                    } else {
+                        int symbol = mDataManager.getIntParameters(DataManager.KEY_DVBC_SYMBOL_RATE);
+                        mDvbcNitAutoEdit = null;
+                        mDvbcSymAutoEdit = new AutoNumberEditText(editText_symbol_rate_Nid,
+                                symbol, 1, 10000, "", listener);
+                    }
+                    int freq = getChannelFrequency(474);
+                    mDvbFreqAutoEdit = new AutoNumberEditText(editText_channel_frequency, freq, 44, 870, "MHz", listener);
+                } else {
+                    int freq = getChannelFrequency(474);
+                    mDvbFreqAutoEdit = new AutoNumberEditText(editText_channel_frequency, freq, 44, 870, "MHz", listener);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        private int getChannelFrequency(int defaultValue) {
+            int freq = defaultValue;
+            if (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == UI.searchMode) {
+                if (mIsZiggo) {
+                    freq = getOrSetIntData(KEY_DVBC_ZIGGO_QUICK_FREQUENCY, false, 474);
+                }
+            } else {
+                if (mIsDvbt) {
+                    freq = getOrSetIntData(KEY_DVBT_CHANNEL_FREQUENCY, false, 474);
+                } else {
+                    freq = getOrSetIntData(KEY_DVBC_CHANNEL_FREQUENCY, false, 474);
+                }
+            }
+            return freq;
+        }
+
+        private int getDvbcNetworkId(int defaultValue) {
+            int id = defaultValue;
+            if (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == UI.searchMode && mIsZiggo) {
+                id = getOrSetIntData(KEY_DVBC_AUTO_NETWORK_INDEX, false, 5555);
+            }
+            return id;
+        }
+
+        private int getDvbCOperatorIndex() {
+            String ret = mDataManager.getPrefs(KEY_DVBC_AUTO_OPERATOR_INDEX);
+            int idx = 0;
+            try {
+                idx = Integer.parseInt(ret);
+            } catch (NumberFormatException ignored) {}
+            return idx;
+        }
+
+        private void updateCheckBoxLcnOrNit() {
+            if (searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
+                checkBoxLcnOrNit.setVisibility(View.VISIBLE);
+            } else {
+                checkBoxLcnOrNit.setVisibility(View.GONE);
+            }
+            if (mParameterManager.checkIsFvpUkCountry()) {
+                checkBoxLcnOrNit.setChecked(true);
+                checkBoxLcnOrNit.setText("Update Search");
+                checkBoxLcnOrNit.setOnClickListener(v -> mUpdateSearchFlag = checkBoxLcnOrNit.isChecked());
+            } else {
+                checkBoxLcnOrNit.setText(R.string.strLcnOnOff);
+                checkBoxLcnOrNit.setChecked(mParameterManager.getAutomaticOrderingEnabled());
+            }
+        }
+
+        private void update_T_Auto() {
+            layout_1_search_method.setVisibility(View.INVISIBLE);
+            layout_2_dvbt_bandwidth.setVisibility(View.INVISIBLE);
+            layout_3_qam_mode.setVisibility(View.INVISIBLE);
+            layout_4_dvbt_type.setVisibility(View.INVISIBLE);
+            ll_symbol_rate_Nid.setVisibility(View.GONE);
+            ll_channel_frequency.setVisibility(View.GONE);
+            ll_channel_number.setVisibility(View.GONE);
+            btn_terrestrial_search.setText(R.string.strAutoSearch);
+        }
+
+        private void update_T_Manual() {
+            layout_1_search_method.setVisibility(View.VISIBLE);
+            layout_2_dvbt_bandwidth.setVisibility(View.VISIBLE);
+            ll_symbol_rate_Nid.setVisibility(View.GONE);
+
+            btn_terrestrial_search.setText(R.string.strManualSearch);
+            spinner_1_search_method.setSelection(isFrequencyMode);
+            spinner_2_dvbt_bandwidth.setSelection(dvbtBandwidth);
+            spinner_3_qam_mode.setSelection(dvbMode);
+            spinner_4_dvbt_type.setSelection(dvbtType);
+
+            if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
+                layout_3_qam_mode.setVisibility(View.VISIBLE);
+                layout_4_dvbt_type.setVisibility(View.VISIBLE);
+                ll_channel_frequency.setVisibility(View.VISIBLE);
+                ll_channel_number.setVisibility(View.GONE);
+            } else {
+                layout_3_qam_mode.setVisibility(View.INVISIBLE);
+                layout_4_dvbt_type.setVisibility(View.INVISIBLE);
+                ll_channel_frequency.setVisibility(View.GONE);
+                ll_channel_number.setVisibility(View.VISIBLE);
+            }
+
+            if (layout_3_qam_mode.getVisibility() == View.VISIBLE) {
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this,
+                        android.R.layout.simple_spinner_item,
+                        getResources().getStringArray(R.array.dvbt_mode_entries));
+                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                spinner_3_qam_mode.setAdapter(adapter);
+                spinner_3_qam_mode.setSelection(dvbMode);
+            }
+            if (layout_4_dvbt_type.getVisibility() == View.VISIBLE) {
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this,
+                        android.R.layout.simple_spinner_item,
+                        getResources().getStringArray(R.array.dvbt_type_entries));
+                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                spinner_4_dvbt_type.setAdapter(adapter);
+                spinner_4_dvbt_type.setSelection(dvbMode);
+            }
+            fillChannelTableSpinner();
+        }
+
+        private void update_C_Auto(int operator_index) {
+            layout_1_search_method.setVisibility(View.GONE);
+            textView_2_dvbc_operator.setText(R.string.strOperator);
+            textView_4_dvbc_auto_scan_type.setText(R.string.strDvbcAutoScanType);
+            if (mOperatorList == null || mOperatorList.length() == 0) {
+                layout_2_dvbc_operator.setVisibility(View.GONE);
+            } else {
+                layout_2_dvbc_operator.setVisibility(View.VISIBLE);
+            }
+            layout_3_qam_mode.setVisibility(View.GONE);
+            layout_4_dvbc_auto_scan_type.setVisibility(View.VISIBLE);
+            ll_channel_number.setVisibility(View.GONE);
+            textView_symbol_rate_Nid.setText(R.string.strDvbcNetworkId);
+
+            btn_terrestrial_search.setText(R.string.strAutoSearch);
+            updateDvbCOperatorSpinner(operator_index);
+            // setEnabled after flag changed
+            spinner_search_mode.setEnabled(!mIsZiggo);
+            updateDvbcAutoScanTypeSpinner();
+            updateDvbcNetworkIdAndFrequencyInput();
+        }
+
+        private void update_C_Manual() {
+            spinner_search_mode.setEnabled(true);
+            layout_1_search_method.setVisibility(View.VISIBLE);
+            layout_2_dvbc_operator.setVisibility(View.GONE);
+            layout_3_qam_mode.setVisibility(View.VISIBLE);
+            layout_4_dvbc_auto_scan_type.setVisibility(View.GONE);
+            ll_symbol_rate_Nid.setVisibility(View.VISIBLE);
+
+            btn_terrestrial_search.setText(R.string.strManualSearch);
+            textView_symbol_rate_Nid.setText(R.string.dvbt_search_symbol_rate);
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this,
+                    android.R.layout.simple_spinner_item,
+                    getResources().getStringArray(R.array.public_search_method_entries));
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner_1_search_method.setAdapter(adapter);
+            spinner_1_search_method.setSelection(isFrequencyMode);
+
+            adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this,
+                    android.R.layout.simple_spinner_item,
+                    getResources().getStringArray(R.array.dvbc_mode_entries));
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner_3_qam_mode.setAdapter(adapter);
+            spinner_3_qam_mode.setSelection(dvbMode);
+
+            if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
+                ll_channel_frequency.setVisibility(View.VISIBLE);
+                ll_channel_number.setVisibility(View.GONE);
+            } else {
+                ll_channel_frequency.setVisibility(View.GONE);
+                ll_channel_number.setVisibility(View.VISIBLE);
+            }
+
+            if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
+                spinner_3_qam_mode.setEnabled(true);
+                if (mDvbcSymAutoEdit != null) {
+                    mDvbcSymAutoEdit.setEnabled(true);
+                    mDvbcSymAutoEdit.updateDefault(mDataManager.getIntParameters(DataManager.KEY_DVBC_SYMBOL_RATE));
+                }
+            } else {
+                spinner_3_qam_mode.setEnabled(false);
+                if (mDvbcSymAutoEdit != null) {
+                    mDvbcSymAutoEdit.setEnabled(false);
+                    mDvbcSymAutoEdit.updateDefault(getParamIndexFromChannelTable(
+                            spinner_channel_number.getSelectedItemPosition(), "symbol"));
+                }
+            }
+            fillChannelTableSpinner();
+        }
+
+        private void fillChannelTableSpinner() {
+            List<String> newList = new ArrayList<>();
+            int select = UI.dvbSearchChannelNumber;
+            if (mChannelFreqTable == null || mChannelFreqTable.length() == 0) {
+                Log.e(TAG, "updateChannelNameContainer can't find channel freq table");
+                return;
+            }
+            try {
+                for (int i = 0; i < mChannelFreqTable.length(); i++) {
+                    JSONObject channelTable = (JSONObject)mChannelFreqTable.get(i);
+                    int freq = channelTable.optInt("freq", 0);
+                    int channelNumber = channelTable.optInt("index", 0);
+                    String name = channelTable.optString("name", "ch" + channelNumber);
+                    newList.add("NO." + channelNumber + " " + name + " " + freq + "Hz");
+                }
+            } catch (Exception e) {
+                Log.d(TAG, "got invalid channel freq table");
+            }
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this, android.R.layout.simple_spinner_item, newList);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner_channel_number.setAdapter(adapter);
+            select = (select < mChannelFreqTable.length()) ? select : 0;
+            spinner_channel_number.setSelection(select);
+        }
+
+        private void updateDvbcNetworkIdAndFrequencyInput() {
+            String value = mDataManager.getPrefs(KEY_DVBC_AUTO_SCAN_TYPE);
+            int pos = 0;
+            try {
+                pos = Integer.parseInt(value);
+            } catch (NumberFormatException ignored) {}
+            if (pos <= 1) {
+                ll_symbol_rate_Nid.setVisibility(View.VISIBLE);
+                ll_channel_frequency.setVisibility(View.VISIBLE);
+            } else {
+                ll_symbol_rate_Nid.setVisibility(View.GONE);
+                ll_channel_frequency.setVisibility(View.GONE);
+            }
+        }
+
+        private String getOrSetStringData(String key, boolean set, String value) {
+            String result = "";
+            if (set) {
+                mDataManager.setPrefs(key, value);
+            } else {
+                result = mDataManager.getPrefs(key);
+                if (TextUtils.isEmpty(result)) {
+                    result = value;
+                }
+            }
+            return result;
+        }
+
+        private int getOrSetIntData(String key, boolean set, int val) {
+            String result = getOrSetStringData(key, set, String.valueOf(val));
+            if (set) {
+                return 0;
+            } else {
+                if (TextUtils.isEmpty(result) || !TextUtils.isDigitsOnly(result)) {
+                    return val;
+                }
+                return Integer.parseInt(result);
+            }
+        }
+
+        private void saveNetworkIdAndFrequency() {
+            float freqInput = 0;
+            if (mDvbFreqAutoEdit != null) {
+                freqInput = mDvbFreqAutoEdit.getFloatValue();
+            }
+            if (UI.searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
+                if (mIsZiggo) {
+                    getOrSetIntData(KEY_DVBC_AUTO_NETWORK_INDEX, true, mDvbcNitAutoEdit.getValue());
+                    if (freqInput > 0) {
+                        getOrSetIntData(KEY_DVBC_ZIGGO_QUICK_FREQUENCY, true, (int) freqInput);
+                    }
+                }
+            } else {
+                if (freqInput > 0) {
+                    getOrSetIntData(mIsDvbt ? KEY_DVBT_CHANNEL_FREQUENCY : KEY_DVBC_CHANNEL_FREQUENCY, true, (int) freqInput);
+                }
+            }
+        }
+
+        private int getUpdatedDvbcSymbolRate() {
+            int parameter = DataManager.VALUE_DVBC_SYMBOL_RATE;
+            if (mDvbcSymAutoEdit != null) {
+                parameter = mDvbcSymAutoEdit.getValue();
+            }
+            mDataManager.saveIntParameters(DataManager.KEY_DVBC_SYMBOL_RATE, parameter);
+
+            return parameter;
+        }
+
+        private void updateDvbcOperator(int index) {
+            if (mOperatorList != null && mOperatorList.length() > index) {
+                JSONObject operator = mOperatorList.optJSONObject(index);
+                if (operator != null) {
+                    int networkID = operator.optInt("Networkid", 0);
+                    int symbolRate = operator.optInt("SymbolRate", 0);
+                    int freq = operator.optInt("Frequency", 0);
+                    freq = freq / 1000;
+                    networkID = getDvbcNetworkId(networkID);
+                    freq = getChannelFrequency(freq);
+                    updateDvbcEditInfo(networkID, symbolRate, freq);
+                } else {
+                    updateDvbcEditInfo(0, 0, 0);
+                }
+            }
+        }
+
+        private void updateDvbcEditInfo(int networkid, int symbolRate, int freq) {
+            if (mDvbcNitAutoEdit != null) {
+                mDvbcNitAutoEdit.updateDefault(networkid);
+            }
+            if (mDvbcSymAutoEdit != null) {
+                mDvbcSymAutoEdit.updateDefault(symbolRate);
+            }
+            if (mDvbFreqAutoEdit != null) {
+                mDvbFreqAutoEdit.updateDefault(freq);
+            }
+        }
+
+        /* after country change, KEY_DVBC_AUTO_OPERATOR_INDEX may be Inconsistent with DTVKit given */
+        private void updateDvbCOperatorSpinner(int operator_index) {
+            if (mOperatorList == null || mOperatorList.length() == 0) {
+                return;
+            }
+            int saved_idx = getDvbCOperatorIndex();
+            List<String> operatorStrList = new ArrayList<>();
+            int operator_code = -1;
+            try {
+                for (int i = 0; i < mOperatorList.length(); i++) {
+                    JSONObject operator = (JSONObject) mOperatorList.get(i);
+                    String name = operator.optString("operators_name");
+                    if (!TextUtils.isEmpty(name)) {
+                        operatorStrList.add(name);
+                        if (i == saved_idx) {
+                            operator_code = operator.optInt("operators_value");
+                        }
+                    }
+                }
+            } catch (Exception e) {
+            }
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this,
+                    android.R.layout.simple_spinner_item, operatorStrList);
+            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            spinner_2_dvbc_operator.setAdapter(adapter);
+            if (operatorStrList.size() > saved_idx) {
+                spinner_2_dvbc_operator.setSelection(saved_idx);
+                if (saved_idx != operator_index && operator_code >= 0) {
+                    Log.d(TAG, "set operator_code:" + operator_code + ", save_index=" + saved_idx);
+                    mIsZiggo = operator_code == ZIGGO_OPERATOR_CODE;
+                    mParameterManager.setOperatorType(ParameterManager.SIGNAL_QAM, operator_code);
+                }
+            }
+        }
+
+        private void updateDvbcAutoScanTypeSpinner() {
+            if (mIsDvbt) {
+                return;
+            }
+            List<String> list = new ArrayList<>();
+            if (mIsZiggo) {
+                list.add("Quick");
+            } else {
+                list.addAll(Arrays.asList(getResources().getStringArray(R.array.dvbc_scantype_entries)));
+            }
+            int autoScanTypePos = 0;
+            Log.d(TAG, "size: " + spinner_4_dvbc_auto_scan_type.getCount() + " IsZiggo:" + mIsZiggo);
+            if (spinner_4_dvbc_auto_scan_type.getCount() != list.size()) {
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this, android.R.layout.simple_spinner_item, list);
+                adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+                spinner_4_dvbc_auto_scan_type.setAdapter(adapter);
+                if (list.size() > 1) {
+                    String type = mDataManager.getPrefs(KEY_DVBC_AUTO_SCAN_TYPE);
+                    if (!TextUtils.isEmpty(type) && TextUtils.isDigitsOnly(type)) {
+                        autoScanTypePos = Integer.parseInt(type);
+                        if (autoScanTypePos >= list.size()) {
+                            autoScanTypePos = 0;
+                        }
+                    }
+                }
+                spinner_4_dvbc_auto_scan_type.setSelection(autoScanTypePos);
+            }
         }
     }
 }
