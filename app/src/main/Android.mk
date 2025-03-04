@@ -90,7 +90,7 @@ ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
     endif
 endif
 
-LOCAL_DEX_PREOPT := false
+LOCAL_DEX_PREOPT := true
 LOCAL_VENDOR_MODULE := true
 
 ifneq (,$(findstring cas,$(TARGET_PRODUCT)))
