@@ -177,13 +177,13 @@
             android:name=".service.GlueWrapperService"
             android:exported="true">
         </service>
-        <activity android:exported="true"
+        <!--<activity android:exported="true"
              android:name=".searchguide.FvpScanActivity">
             <intent-filter>
                 <action android:name="droidlogic.intent.action.FVP_SCAN" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
-        </activity>
+        </activity>-->
         <meta-data android:name="com.vewd.core.browser_service_package"
             android:value="com.vewd.core.service"/>
         <meta-data android:name="com.vewd.core.browser_service_class"

@@ -41,13 +41,13 @@ else
 endif
 LOCAL_STATIC_JAVA_LIBRARIES += droidlogic.dtvkit.atf.aidl
 
-
-ifeq (1, $(shell expr $(PLATFORM_VERSION) \>= 14))
-    LOCAL_STATIC_JAVA_LIBRARIES += exoplayer-mediaprovider-core
-else
-    LOCAL_STATIC_JAVA_AAR_LIBRARIES += exo-player
+ifeq ($(PRODUCT_SUPPORT_FVP), true)
+    ifeq (1, $(shell expr $(PLATFORM_VERSION) \>= 14))
+        LOCAL_STATIC_JAVA_LIBRARIES += exoplayer-mediaprovider-core
+    else
+        LOCAL_STATIC_JAVA_AAR_LIBRARIES += exo-player
+    endif
 endif
-
 LOCAL_STATIC_JAVA_LIBRARIES += dtvkit.ginga.module
 
 
