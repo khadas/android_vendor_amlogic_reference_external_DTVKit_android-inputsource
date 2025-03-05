@@ -4063,7 +4063,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             } else {
                 if (opened) {
-                    playerSelectSubtitleTrack(-1);
+                    playerSetSubtitlesOn(false);//close if opened
                     if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
                         CaptionTool.getInstance().saveCcIndex(getApplicationContext(), -1, false);
                     }
