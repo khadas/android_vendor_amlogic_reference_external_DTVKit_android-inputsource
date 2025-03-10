@@ -5,10 +5,37 @@ import (
     "android/soong/android"
     "android/soong/cc"
     "strconv"
+    "reflect"
 )
 
 func init() {
     android.RegisterModuleType("dtvkitclient_go_defaults", dtvkitclient_DefaultsFactory)
+}
+
+func getPlatformVersion(ctx android.LoadHookContext) int {
+    // Try to use ctx.DeviceConfig().PlatformVndkVersion()
+    if method := reflect.ValueOf(ctx.DeviceConfig()).MethodByName("PlatformVndkVersion"); method.IsValid() {
+        version := method.Call(nil)[0].Interface().(string)
+        versionInt, err := strconv.Atoi(version)
+        if err == nil {
+            return versionInt
+        }
+    }
+
+    // Fallback to ctx.Config().PlatformSdkVersion().String()
+    if method := reflect.ValueOf(ctx.Config()).MethodByName("PlatformSdkVersion"); method.IsValid() {
+        versionMethod := method.Call(nil)[0]
+        if strMethod := versionMethod.MethodByName("String"); strMethod.IsValid() {
+            version := strMethod.Call(nil)[0].Interface().(string)
+            versionInt, err := strconv.Atoi(version)
+            if err == nil {
+                return versionInt
+            }
+        }
+    }
+
+    // Default or unknown version
+    return 0
 }
 
 func dtvkitclient_DefaultsFactory() (android.Module) {
@@ -22,15 +49,8 @@ func dtvkitclient_DefaultsFactory() (android.Module) {
         }
         p := &props{}
 
-        PlatformVndkVersion := ctx.DeviceConfig().PlatformVndkVersion()
-        IntPlatformVndkVersion,err := strconv.Atoi(PlatformVndkVersion)
-        if err != nil {
-            fmt.Printf("%v fail to convert\n", err)
-        } else {
-            fmt.Printf("sdkVersion:%d\n", IntPlatformVndkVersion)
-        }
-
-        if IntPlatformVndkVersion > 34 {
+        PlatformSDKVersion:= getPlatformVersion(ctx);
+        if PlatformSDKVersion > 34 {
             fmt.Println("dtvkitclient use aidl")
             p.Srcs = append(p.Srcs, "aidl/DTVKitAidlClient.cpp")
             p.Static_libs = append(p.Shared_libs, "android.hardware.common.fmq-V1-ndk")
