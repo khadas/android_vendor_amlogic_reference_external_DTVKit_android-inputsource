@@ -2939,11 +2939,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 //    notifyChannelRetuned(channelUri);
                 //}
             }
-            if (mTunedChannel == null) {
-                // first play
-                mParameterManager.prepareParametersForLockStatus(0);
-            }
-
+            mParameterManager.prepareParametersForLockStatus(0);
             if (null != mGingaManager) {
                 mGingaManager.gingaServiceUnTuned(oldChannel, newChannel);
             }
