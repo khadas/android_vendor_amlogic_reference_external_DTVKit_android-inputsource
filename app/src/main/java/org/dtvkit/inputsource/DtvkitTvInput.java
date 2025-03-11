@@ -5069,10 +5069,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                              * type: "dvbrecording"    -> dvr playback
                              * type: "dvbtimeshifting" -> timeshift streaming
                              */
-                            if (mTuneInfo.update) {
-                                mTuneInfo.update = false;
-                                sendMsgTsUpdate();
-                            }
 
                             //enable subtitle for:
                             //every live playing
@@ -5084,6 +5080,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             if (type.equals("dvblive")) {
                                 if (mTunedChannel == null) {
                                     return;
+                                }
+                                if (mTuneInfo.update || !TextUtils.equals(mTuneInfo.dvbUri, getChannelInternalDvbUri(mTunedChannel))) {
+                                    mTuneInfo.update = false;
+                                    sendMsgTsUpdate();
                                 }
                                 if (state.equals("audio_only_playing")) {
                                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY);
@@ -6203,20 +6203,23 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             } catch (Exception e) {
                                 Log.w(TAG, " " + e.getMessage());
                             }
+                            String signalType = TvContractUtils.dvbSourceToChannelTypeString(getCurrentDvbSource());
                             for (Channel nextChannel : channelList) {
-                                InternalProviderData data = nextChannel.getInternalProviderData();
-                                if (data == null) {
-                                    continue;
-                                }
-                                String dvb = null;
-                                try {
-                                    dvb = (String) data.get("dvbUri");
-                                } catch (InternalProviderData.ParseException e) {
-                                    e.printStackTrace();
-                                }
-                                if (TextUtils.equals(newUri, dvb)) {
-                                    channel = nextChannel;
-                                    break;
+                                if (!Channel.isATV(nextChannel) && nextChannel.getType().contains(signalType)) {
+                                    InternalProviderData data = nextChannel.getInternalProviderData();
+                                    if (data == null) {
+                                        continue;
+                                    }
+                                    String dvb = null;
+                                    try {
+                                        dvb = (String) data.get("dvbUri");
+                                    } catch (InternalProviderData.ParseException e) {
+                                        e.printStackTrace();
+                                    }
+                                    if (TextUtils.equals(newUri, dvb)) {
+                                        channel = nextChannel;
+                                        break;
+                                    }
                                 }
                             }
                         }
