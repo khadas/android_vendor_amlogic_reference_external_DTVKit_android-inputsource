@@ -9,7 +9,7 @@ LOCAL_SRC_FILES := $(call all-subdir-java-files)
 LOCAL_DX_FLAGS := --core-library
 LOCAL_VENDOR_MODULE := true
 LOCAL_ENFORCE_USES_LIBRARIES := false
-LOCAL_DEX_PREOPT := false
+LOCAL_DEX_PREOPT := true
 include $(BUILD_JAVA_LIBRARY)
 
 include $(CLEAR_VARS)
