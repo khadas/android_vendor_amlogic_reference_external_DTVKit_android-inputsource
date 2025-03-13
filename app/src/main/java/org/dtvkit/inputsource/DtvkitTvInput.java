@@ -8350,7 +8350,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 Log.d(TAG, "getAudioTrackInfoList track bundle = " + bundle);
             }
-            ConstantManager.ascendTrackInfoOderByPid(audioTracks);
+            int dvbSource = getCurrentDvbSource();
+            if (ParameterManager.SIGNAL_DTMB != dvbSource) {
+                ConstantManager.ascendTrackInfoOderByPid(audioTracks);
+            }
             tracks.addAll(audioTracks);
         } catch (Exception e) {
             Log.e(TAG, "getAudioTrackInfoList Exception = " + e.getMessage());
