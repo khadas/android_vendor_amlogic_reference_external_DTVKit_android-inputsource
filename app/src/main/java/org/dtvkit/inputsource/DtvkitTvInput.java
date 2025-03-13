@@ -6647,7 +6647,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else {
                     DtvkitGlueClient.getInstance().unregisterSignalHandler(mHandler);
                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN);
-                    releaseDvrPlaybackTuner();
+                    //releaseDvrPlaybackTuner(); not need release dvr tuner here, only release with session lifecycle
                 }
             }
         }
