@@ -76,13 +76,11 @@ cc_library_shared {
 
     include_dirs: [
         "system/libfmq/include",
-        "external/libcxx/include",
     ],
 
     export_include_dirs: ["."],
 
-    cppflags: ["-std=c++17"],
+    cpp_std: "c++20",
 
     vendor: true,
-
 }
