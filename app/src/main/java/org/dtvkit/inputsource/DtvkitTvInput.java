@@ -8313,8 +8313,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (!TextUtils.isEmpty(codes)) {
                     bundle.putString(ConstantManager.KEY_AUDIO_CODES_DES, codes);
                     bundle.putString(ConstantManager.KEY_TVINPUTINFO_AUDIO_CODEC, codes);
+                    String lowerCodes = codes.toLowerCase();
+                    track.setEncoding(lowerCodes);
+                    //Log.d(TAG, "audio codes = " + codes + ", ;lowerCodes =" + lowerCodes);
                 } else {
-                    bundle.putString(ConstantManager.KEY_TVINPUTINFO_AUDIO_CODEC, "");
+                     bundle.putString(ConstantManager.KEY_TVINPUTINFO_AUDIO_CODEC, "");
+                     track.setEncoding("");
                 }
                 bundle.putInt(ConstantManager.KEY_TRACK_PID, pid);
                 if (detailsAvailable) {
