@@ -3288,20 +3288,50 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public void onSetStreamVolume(float volume) {
             Log.i(TAG, "onSetStreamVolume " + volume);
-            int value = (int)(volume * 100);
-            int index = Boolean.compare(mIsPip, false);
-            Message msg = mHandlerThreadHandle.obtainMessage(MSG_SET_STREAM_VOLUME);
-            //msg.arg1 = Boolean.compare(volume > 0.0f, false);
-            if (!mTuneInfo.isDTv) {
-                msg.arg1 = Boolean.compare(volume > 0.0f, false);
-            } else {
-                msg.arg1 = value;
-            }
-            msg.arg2 = index;
+//            int value = (int)(volume * 100);
             if (volume > 0.0f) {
                 iAudioOutputId = mIsPip ? INDEX_FOR_PIP : INDEX_FOR_MAIN;
             }
+            Message msg = mHandlerThreadHandle.obtainMessage(MSG_SET_STREAM_VOLUME);
+            msg.arg1 = mIsPip ? INDEX_FOR_PIP : INDEX_FOR_MAIN;
+            msg.obj = volume;
             mHandlerThreadHandle.sendMessage(msg);
+        }
+
+        private void setStreamVolume(int index, float volume) {
+            if (!mTuneInfo.isDTv) {
+                if (volume == 1.0f) {
+                    mDroidAudioManager.openTvAudio(DroidAudioManager.SOURCE_TYPE_ATV);
+                }
+                if (mMainHardware != null) {
+                    mMainHardware.setStreamVolume(volume);
+                }
+            } else {
+                if (volume == 0) {
+                    playerSetMute(true, index);
+                } else {
+                    if (volume == 1.0f) {
+                        playerSetAdParams(0);
+                    }
+                    if (playerGetMute(index)) {
+                        playerSetMute(false, index);
+                    }
+                    // set volume
+                    if (FeatureUtil.getFeatureSupportTunerFramework()) {
+                         if (mIsPip) {
+                             playerSetPipVolume((int)(volume * 100));
+                         } else {
+                            playerSetMainAudioVolume((int)(volume * 100));
+                         }
+                    } else {
+                        if (mIsPip && mPipHardware != null) {
+                            mPipHardware.setStreamVolume(volume);
+                        } else if (mMainHardware != null) {
+                            mMainHardware.setStreamVolume(volume);
+                        }
+                    }
+                }
+            }
         }
 
         @Override
@@ -6022,33 +6052,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         setBlockMute(mute);
                         break;
                     case MSG_SET_STREAM_VOLUME:
-                        if (!mTuneInfo.isDTv) {
-                            if (msg.arg1 != 0) {
-                                mDroidAudioManager.openTvAudio(DroidAudioManager.SOURCE_TYPE_ATV);
-                            }
-                            mAudioManager.setParameters("hal_param_tv_mute=" + ((msg.arg1 == 0) ? 1 : 0));
-                        } else {
-                            int value = msg.arg1;
-                            Log.d(TAG, "MSG_SET_STREAM_VOLUME : " + value);
-                            //if (msg.arg1 == 1) {
-                            //    playerSetAdParams(0);
-                            //}
-                            if (0 == msg.arg1) {
-                                playerSetMute(true, msg.arg2);
-                            } else if ((0 < msg.arg1) && (100 >= msg.arg1)) {
-                                if (100 == msg.arg1) {
-                                    playerSetAdParams(0);
-                                }
-                                if (playerGetMute(msg.arg2)) {
-                                    playerSetMute(false, msg.arg2);
-                                }
-                                if (INDEX_FOR_MAIN == msg.arg2) {
-                                    playerSetMainAudioVolume(value);
-                                }
-                            } else {
-                                Log.d(TAG, "MSG_SET_STREAM_VOLUME ERROR : " + value);
-                            }
-                        }
+                        float volume = (float) msg.obj;
+                        Log.d(TAG, "MSG_SET_STREAM_VOLUME:" + volume);
+                        setStreamVolume(msg.arg1, volume);
                         break;
                     case MSG_EVENT_SUBTITLE_OPENED:
                         initSubtitleOrTeletextIfNeed();
@@ -7836,6 +7842,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     // atv player code end
 
     private String playerPlay(int index, String dvbUri, boolean ad_enable, boolean disable_audio, int surface, String uri_cache1, String uri_cache2) {
+        // 100 is offset defined same with tv_hal.
+        int audioAddr = 100 + (index == INDEX_FOR_MAIN ? HARDWARE_MAIN_DEVICE_ID : HARDWARE_PIP_DEVICE_ID);
         synchronized (mLock) {
             try {
                 JSONArray args = new JSONArray();
@@ -7846,6 +7854,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 args.put(surface);
                 args.put(uri_cache1);
                 args.put(uri_cache2);
+                args.put(false);
+                args.put(audioAddr);
                 Log.d(TAG, "player.play: " + dvbUri);
                 JSONObject resp = DtvkitGlueClient.getInstance().request("Player.play", args);
                 boolean ok = resp.optBoolean("data");
