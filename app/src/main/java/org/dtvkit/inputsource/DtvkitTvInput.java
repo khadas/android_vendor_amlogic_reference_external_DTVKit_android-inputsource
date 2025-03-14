@@ -5160,6 +5160,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             break;
                         case "blocked":
+                            if (mTuneInfo.update) {
+                                mTuneInfo.dvbUri = dvbUri;
+                                mTuneInfo.update = false;
+                                sendMsgTsUpdate();
+                            }
                             boolean isAtv = type.equals("ATV");
                             boolean isAtsc = DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC;
                             boolean isIsdb = false;
