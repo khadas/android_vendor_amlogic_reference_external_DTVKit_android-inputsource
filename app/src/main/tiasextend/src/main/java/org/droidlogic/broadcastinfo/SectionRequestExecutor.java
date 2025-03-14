@@ -69,7 +69,7 @@ public class SectionRequestExecutor extends BroadcastRequestExecutor {
     void onRelease() {
         if (null != mSectionFilter) {
             try {
-                Log.d(TAG, "onRelease filter id : " + mSectionFilter.getId());
+                Log.d(TAG, "onRelease filter id : " + mSectionFilter.getId() + " requestId : " + mRequest.getRequestId());
                 mSectionFilter.stop();
                 mSectionFilter.flush();
                 mSectionFilter.close();

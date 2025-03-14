@@ -68,7 +68,7 @@ public class TIASRequestManager {
     }
 
     //handle broadcast request and save to map
-    public void request(BroadcastInfoRequest request) {
+    synchronized public void request(BroadcastInfoRequest request) {
         Log.d(TAG, "request id : " + request.getRequestId());
         if (null != mRequestExecutorMap.get(request.getRequestId())) {
             Log.e(TAG, "request error, same request has be received");
@@ -83,7 +83,7 @@ public class TIASRequestManager {
         });
     }
 
-    public void remove(int requestId) {
+    synchronized public void remove(int requestId) {
         Log.d(TAG, "remove id : " + requestId);
         BroadcastRequestExecutor requestExecutor = mRequestExecutorMap.get(requestId);
         if (null != requestExecutor) {
