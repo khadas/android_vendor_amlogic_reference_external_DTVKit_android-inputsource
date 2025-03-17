@@ -101,4 +101,10 @@ public class FeatureUtil {
         Log.d(TAG, "getFeatureSupportGinga: " + isSupport);
         return isSupport;
     }
+
+    public static boolean getFeatureSupportTIAF() {
+        boolean isSupport = PropSettingManager.getBoolean("vendor.tv.dtv.hbbtv.support.tiaf", false);
+        Log.d(TAG, "getFeatureSupportTIAF: " + isSupport);
+        return isSupport;
+    }
 }

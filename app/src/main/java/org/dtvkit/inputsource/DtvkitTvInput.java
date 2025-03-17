@@ -20,6 +20,8 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.media.AudioManager;
 import android.media.PlaybackParams;
+import android.media.tv.CommandRequest;
+import android.media.tv.CommandResponse;
 import android.media.tv.TvContentRating;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputHardwareInfo;
@@ -3672,6 +3674,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             Bundle request = new Bundle();
                             request.putString("isRunning", applicationStatus ? "true" : "false");
                             sendBundleToAppByTif(ConstantManager.ACTION_HBBTV_APPLICATION_RUNNING, request);
+                            //work around for Amazon HBBTV
+                            hbbtvBroadcastStatusNotify(applicationStatus);
                         }
                     };
                     mHbbTvManager.registerHbbtvApplicationStartCallBack(hbbTvApplicationCallback);
@@ -3726,7 +3730,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mMainHandle.removeMessages(MSG_SET_TELETEXT_MIX_NORMAL);
                 mMainHandle.sendEmptyMessage(MSG_SET_TELETEXT_MIX_NORMAL);
             }
-
             Channel targetChannel = TvContractUtils.getChannel(mContentResolver, channelUri);
             if (channelUri == null) {
                 targetChannel = createDummyATvChannel();
@@ -4650,6 +4653,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else {
                     Log.d(TAG, "need load opapp after hbbtv init");
                 }
+            } else if ((TextUtils.equals("launch_hbbtv_bi", action)) && null != data) {
+                if (false == sendInitHbbtvDelayMessage(data, MSG_HBBTV_LAUNCH_BI)) {
+                    sendBroadcastIndependentAppLoadMessage(data, 0);
+                } else {
+                    Log.d(TAG, "need load B-I App after hbbtv init");
+                }
+            } else if(TextUtils.equals("stop_hbbtv_bi", action)) {
+                sendStopBroadcastIndependentAppMessage();
+            } else if ((TextUtils.equals("set_hbbtv_visibility", action)) && null != data) {
+                sendSetHbbtvVisibilityMessage(data);
             }
         }
 
@@ -6019,6 +6032,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         //hbbtv
         protected static final int MSG_HBBTV_OPAPP_OPEN = 80;
         protected static final int MSG_HBBTV_DELAY_INIT = 81;
+        protected static final int MSG_HBBTV_LAUNCH_BI = 82;
+        protected static final int MSG_HBBTV_STOP_BI = 83;
+        protected static final int MSG_HBBTV_SET_VISIBILITY = 84;
 
         protected static final int MSG_CHECK_RESOLUTION_PERIOD = 1000;//MS
         protected static final int MSG_UPDATE_TRACK_INFO_DELAY = 2000;//MS
@@ -6402,6 +6418,37 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             hbbtvNotTuneChannelLoad(data, messageType);
                         } else {
                             sendInitHbbtvDelayMessage(data, messageType);
+                        }
+                    } break;
+                    case MSG_HBBTV_LAUNCH_BI: {
+                        Bundle data = msg.getData();
+                        String url = data.getString("url");
+                        String appId = data.getString("app_id");
+                        String deviceModel = data.getString("device_model_override");
+                        String userAgent = data.getString("user_agent_suffix");
+                        byte[] certificateBytes = data.getByteArray("certificate");
+                        Log.d(TAG, "MSG_HBBTV_LAUNCH_BI url : " + url + " appId : " + appId + " deviceModel : " + deviceModel +
+                            " userAgent : " + userAgent + " certificateBytes : " + certificateBytes);
+                        if (null != mHbbTvManager) {
+                            mHbbTvManager.loadUrlApplication(url, appId, deviceModel, certificateBytes, userAgent);
+                        }
+                    } break;
+                    case MSG_HBBTV_STOP_BI: {
+                        Log.d(TAG, "MSG_HBBTV_STOP_BI");
+                        if (null != mHbbTvManager) {
+                            mHbbTvManager.stopUrlApplication();
+                        }
+                    } break;
+                    case MSG_HBBTV_SET_VISIBILITY: {
+                        Bundle data = msg.getData();
+                        boolean visible = data.getBoolean("visible");
+                        Log.d(TAG, "MSG_HBBTV_SET_VISIBILITY visible : " + visible);
+                        if (null != mHbbTvManager) {
+                            if (visible) {
+                                mHbbTvManager.showHbbTvApplication();
+                            } else {
+                                mHbbTvManager.hideHbbTvApplication();
+                            }
                         }
                     } break;
                     default:
@@ -7693,6 +7740,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     if (MSG_HBBTV_OPAPP_OPEN == messageType) {
                         sendOpAppLoadMessage(data, 1000);
+                    } else if (MSG_HBBTV_LAUNCH_BI == messageType) {
+                        sendBroadcastIndependentAppLoadMessage(data, 1000);
                     }
                 });
                 notifyTuned(null);
@@ -7701,6 +7750,38 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.d(TAG, "hbbtv not need init");
             }
             return false;
+        }
+
+        private void sendBroadcastIndependentAppLoadMessage(Bundle data, int delayTime) {
+            if (null != mHandlerThreadHandle) {
+                mHandlerThreadHandle.removeMessages(MSG_HBBTV_LAUNCH_BI);
+                Message msg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_LAUNCH_BI);
+                msg.setData(data);
+                mHandlerThreadHandle.sendMessageDelayed(msg, delayTime);
+            }
+        }
+
+        private void sendStopBroadcastIndependentAppMessage() {
+            if (null != mHandlerThreadHandle) {
+                mHandlerThreadHandle.removeMessages(MSG_HBBTV_STOP_BI);
+                Message msg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_STOP_BI);
+                mHandlerThreadHandle.sendMessage(msg);
+            }
+        }
+
+        private void sendSetHbbtvVisibilityMessage(Bundle data) {
+            if (null != mHandlerThreadHandle) {
+                mHandlerThreadHandle.removeMessages(MSG_HBBTV_SET_VISIBILITY);
+                Message msg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_SET_VISIBILITY);
+                msg.setData(data);
+                mHandlerThreadHandle.sendMessage(msg);
+            }
+        }
+
+        private void hbbtvBroadcastStatusNotify(boolean applicationStatus) {
+            CommandResponse commandResponse = new CommandResponse(9999, 0, BroadcastInfoResponse.RESPONSE_RESULT_OK, String.valueOf(applicationStatus), "hbbtv_status");
+            Log.d(TAG, "hbbtvBroadcastStatusNotify applicationStatus : " + applicationStatus);
+            notifyBroadcastInfoResponse(commandResponse);
         }
     }
 
@@ -10306,7 +10387,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "dump : " + sb.toString());
         }
     }
-
 /*
     private static class BroadcastInfoManagerHelp{
         //static Constructor<?> sConstructor;

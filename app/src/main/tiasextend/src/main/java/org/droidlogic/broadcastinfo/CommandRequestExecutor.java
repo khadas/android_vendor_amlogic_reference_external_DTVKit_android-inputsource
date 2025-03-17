@@ -9,7 +9,9 @@ import android.media.tv.tuner.Tuner;
 import android.os.Build;
 import android.os.Bundle;
 import android.util.Log;
+import android.view.View;
 
+import com.amlogic.hbbtv.HbbTvManager;
 import com.droidlogic.broadcastinfo.BroadcastRequestExecutor;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.json.JSONArray;
@@ -41,9 +43,9 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
         String name = request.getName();
         String args = request.getArguments();
         //String command = namespace+"."+name;
-        Log.d(TAG,"onHandleRequest namespace = " + namespace + ",name = " + name + ",args = " + args + "requestId = " + mRequest.getRequestId());
+        Log.d(TAG,"onHandleRequest namespace = " + namespace + ",name = " + name + ",args = " + args + ",requestId = " + mRequest.getRequestId());
 
-        if (namespace == null || namespace.isEmpty() || !namespace.equals("Amlogic") || null == name) {
+        if (namespace == null || namespace.isEmpty() || !namespace.contains("Amlogic") || null == name) {
             Log.d(TAG,"onHandleRequest  do nothing");
             return;
         }
@@ -70,6 +72,12 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
                 }catch(Exception e){
                     Log.e(TAG, "returnData = " + e.getMessage());
                 }
+                break;
+            case "Hbbtv.Application_Start":
+                enableHbbtv();
+                break;
+            case "Hbbtv.Set_Application_Visibility":
+                setHbbtvVisibility(args, name);
                 break;
             default:
                 Log.d(TAG, "this commandRequest not need handle");
@@ -235,9 +243,34 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
         commandRequestResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_ERROR, null, name);
     }
 
+    private void enableHbbtv() {
+        CommandRequest request = (CommandRequest)mRequest;
+        String args = request.getArguments();
+        String type = request.getArgumentType();
+        Log.d(TAG, "enableHbbtv args : " + args+ " type : " + type);
+        HbbTvManager.getInstance().setHbbTvFeatureEnabled(Boolean.valueOf(args));
+        commandRequestResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, args, type);
+    }
+
+    private void setHbbtvVisibility(String args, String name) {
+        //View view = (View)HbbTvManager.getInstance().getHbbTvView();
+        try {
+            JSONObject arguments = new JSONObject(args);
+            boolean flag = arguments.optBoolean("visibility");
+            if (flag) {
+                HbbTvManager.getInstance().showHbbTvApplication();
+            } else {
+                HbbTvManager.getInstance().hideHbbTvApplication();
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "returnData = " + e.getMessage());
+        }
+        commandRequestResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, args, name);
+    }
+
     private void commandRequestResponseNotify(int result, String response, String responseType) {
         Log.d(TAG, "commandRequestResponseNotify requestId id : " + mRequest.getRequestId()
-            + " result : " + result + " responseType : " + responseType);
+            + " result : " + result + " responseType : " + responseType + " response : " + response);
         CommandResponse commandResponse = new CommandResponse(mRequest.getRequestId(), 0, result, response, responseType);
         if (null != mCallback) {
             mCallback.onResponse(commandResponse);
