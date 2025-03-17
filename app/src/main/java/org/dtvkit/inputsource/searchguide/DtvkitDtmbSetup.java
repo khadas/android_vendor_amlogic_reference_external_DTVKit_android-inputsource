@@ -798,7 +798,7 @@ public class DtvkitDtmbSetup extends DtvkitActivity {
         if (isAtvSignal) {
             UI.updateSignalInfo(String.format(Locale.US, "Frequency: %.2fMhz", (float) result[2] / (1000 * 1000)));
         } else {
-            UI.updateSignalInfo(String.format(Locale.US, "Strength: %d\t\tQuality: %d\t\t", strengthStatus, qualityStatus));
+            UI.updateSignalInfo(String.format(Locale.US, "Strength: %d%%\t\tQuality: %d%%\t\t", strengthStatus, qualityStatus));
         }
         UI.setSearchStatus(String.format(Locale.ENGLISH, "Searching (%d%%)", result[0]));
         int[] found = getFoundServiceNumberOnSearch();
