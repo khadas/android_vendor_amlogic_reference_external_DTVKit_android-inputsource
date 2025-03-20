@@ -28,6 +28,10 @@ LOCAL_STATIC_JAVA_LIBRARIES += \
    amlogic-hbbtv-client \
    guava-android-31
 
+$(warning "LOCAL_STATIC_JAVA_LIBRARIES com.amlogic.hbbtv.opapp")
+LOCAL_STATIC_JAVA_LIBRARIES += \
+    com.amlogic.hbbtv.opapp
+
 ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
     LOCAL_STATIC_JAVA_LIBRARIES += \
         org.orbtv.orblibrary
