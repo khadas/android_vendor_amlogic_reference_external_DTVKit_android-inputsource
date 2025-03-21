@@ -27,6 +27,7 @@ import org.json.JSONObject;
 
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
+import java.util.Locale;
 
 /* manager global broadcast along with app lifecycle */
 public class GlobalBroadcastManager {
@@ -50,6 +51,9 @@ public class GlobalBroadcastManager {
         mAutomaticSearchingReceiver = new AutomaticSearchingReceiver();
         nonExportFilter.addAction(DtvkitBackGroundSearch.AUTOMATIC_SEARCHING_ACTION);
         mContext.registerReceiver(mAutomaticSearchingReceiver, nonExportFilter, Context.RECEIVER_EXPORTED);
+
+        IntentFilter filter = new IntentFilter(Intent.ACTION_LOCALE_CHANGED);
+        mContext.registerReceiver(mLocaleReceiver, filter);
         setDnsProp();
     }
 
@@ -113,6 +117,17 @@ public class GlobalBroadcastManager {
             }
         }
     }
+
+    BroadcastReceiver mLocaleReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (Intent.ACTION_LOCALE_CHANGED.equals(intent.getAction())) {
+                String language = Locale.getDefault().getISO3Language();
+                Log.d(TAG, "LocaleReceiver onReceive Language : " + language);
+                dvbSetLocalLanguage(language);
+            }
+        }
+    };
 
     private void setDnsProp() {
         Log.d(TAG, "setDnsProp network change action");
@@ -181,6 +196,23 @@ public class GlobalBroadcastManager {
                 Log.d(TAG, "current =" + new Date(current) + "   alarmTime =" + new Date(alarmTime));
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarmTime, mAlarmIntent);
             }
+        }
+    }
+
+    private boolean dvbSetLocalLanguage(String language) {
+        try {
+            JSONArray args = new JSONArray();
+            if (language == null || language.length() != 3) {
+                Log.i(TAG, "dvbSetLocalLanguage, " + "Language code must be exactly 3 characters");
+                return true;
+            }
+            int languageCode = (language.charAt(0) << 16) | (language.charAt(1) << 8) | language.charAt(2);
+            args.put(languageCode);
+            DtvkitGlueClient.getInstance().request("Dvb.setThirdPartyLanguage", args);
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "dvbSetLocalLanguage = " + e.getMessage());
+            return false;
         }
     }
 }
