@@ -164,7 +164,7 @@ public class InternalProviderData {
                 if (!mJsonObject.has(KEY_CUSTOM_DATA)) {
                     mJsonObject.put(KEY_CUSTOM_DATA, new JSONObject());
                 }
-                mJsonObject.getJSONObject(KEY_CUSTOM_DATA).put(key, String.valueOf(value));
+                mJsonObject.getJSONObject(KEY_CUSTOM_DATA).put(key, value != null ? String.valueOf(value) : "");
             }
         } catch (JSONException e) {
             Log.i(TAG, "put JSONException = " + e.getMessage());
