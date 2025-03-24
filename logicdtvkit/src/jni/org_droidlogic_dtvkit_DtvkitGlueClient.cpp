@@ -372,7 +372,7 @@ void*  DTVKitClientJni::pid_run(void *arg)
                 PES_MAP::iterator it = gPesFilterMap.find(pid);
                 if (gPesFilterMap.end() != it) {
                     if (NULL != it->second) {
-                        it->second->extractPesDataFromTsPacket(pid, data, 188);
+                        it->second->extractPesDataFromTsPacket(pid, reinterpret_cast<uint8_t*>(data), 188);
                     }
                 } else {
                     #ifdef DTVKIT_AIDL
@@ -545,7 +545,7 @@ void DTVKitServerClientJni::notify(const parcel_t &parcel) {
         dvb_param.id       = parcel.bodyInt[0];
         postDvbParam(dvb_param.resource, dvb_param.json, dvb_param.id);
     }
-
+    #ifndef DTVKIT_AIDL
     if (parcel.msgType == DTVKIT_FILTER) {
         int filter_id = parcel.bodyInt[0] ;
         int length = parcel.bodyInt[1];
@@ -565,6 +565,7 @@ void DTVKitServerClientJni::notify(const parcel_t &parcel) {
             postSectionFilterData(filter_id, length, sectionData);
         }
     }
+    #endif
 }
 
 void DTVKitServerClientJni::notifyServerState(int diedOrReconnected) {
