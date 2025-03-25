@@ -5807,7 +5807,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 || TextUtils.equals("atv_air_searched", status)
                                 || TextUtils.equals("dtv_cable_searched", status)
                                 || TextUtils.equals("atv_cable_searched", status)) {
-                            runOnMainThread(this::exitNumberSearch);
+                            mMainHandler.postDelayed(this::exitNumberSearch, 2000);
                             if (freq != 0) {
                                 mTuneInfo.update = true;
                                 mTuneInfo.frequency = freq;
@@ -6227,7 +6227,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         if (found) {
                             retuneUri = TvContract.buildChannelUri(id);
                             Log.i(TAG, "retune to " + retuneUri);
-                            notifyChannelRetuned(retuneUri);
+                            notifyChannelRetuned(retuneUri); // livetv hide "no channel"
+                            runOnMainThread(this::exitNumberSearch);
                             //sync
                             if (mHbbTvManager != null) {
                                 mHbbTvManager.setTuneChannelUri(retuneUri);
