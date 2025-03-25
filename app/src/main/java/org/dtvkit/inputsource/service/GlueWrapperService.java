@@ -9,6 +9,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
@@ -16,6 +17,7 @@ import android.support.v4.content.LocalBroadcastManager;
 import android.util.Log;
 
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
+import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
@@ -302,6 +304,13 @@ public class GlueWrapperService extends Service {
             Log.d(TAG, "startSync");
             Intent it = new Intent(intent);
             it.putExtra("inputId", EpgSyncJobService.DTVKIT_INPUTID);
+            Bundle syncExtra = it.getBundleExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS);
+            if (syncExtra != null) {
+                int source = syncExtra.getInt("sync_source", -1);
+                if (source > 0) {
+                    EpgSyncJobService.setChannelTypeFilter(TvContractUtils.dvbSourceToChannelTypeString(source));
+                }
+            }
             ComponentName component = new ComponentName(GlueWrapperService.this, DtvkitEpgSync.class);
             it.setComponent(component);
             startService(it);
