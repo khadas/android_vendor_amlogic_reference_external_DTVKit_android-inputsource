@@ -3607,6 +3607,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.d(TAG, "deInit HbbtvResource");
                 mHbbtvInited = false;
                 mHbbTvManager.releaseHbbTvResource();
+                HbbTvManager.resetInstance();
+                mHbbTvManager = null;
             }
         }
 
