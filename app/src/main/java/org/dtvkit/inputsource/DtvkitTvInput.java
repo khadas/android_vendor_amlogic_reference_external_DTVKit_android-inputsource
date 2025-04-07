@@ -5080,6 +5080,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY);
                                 } else {
                                     notifyVideoAvailable();
+                                    notifyContentAllowed();
+                                    Log.d(TAG, "onVideoAvailable & onContentAllowed callback to send");
                                     sendBundleToAppByTif(ConstantManager.KEY_TVINPUTINFO_VIDEO_CODEC, getRealVideoCodec());
                                 }
                                 if (mIsPip) {
@@ -5132,6 +5134,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY);
                                 } else {
                                     notifyVideoAvailable();
+                                    notifyContentAllowed();
                                 }
 
                                 JSONObject content = data.optJSONObject("content");
@@ -5149,6 +5152,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     setBlockMute(false);
                                 }
                                 notifyVideoAvailable();
+                                notifyContentAllowed();
                             }
                             if (mSubtitleEnabled && mTuneInfo.isDTv && retuneSubtitle) {
                                 playerSetSubtitlesOn(true);
