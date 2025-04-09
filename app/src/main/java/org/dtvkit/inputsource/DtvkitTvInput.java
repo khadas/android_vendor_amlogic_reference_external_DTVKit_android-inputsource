@@ -161,9 +161,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private Hardware mMainHardware = null;
     private Hardware mPipHardware = null;
 
-    private TvStreamConfig[] mMainStreamConfig = null;
-    private TvStreamConfig mPipStreamConfig = null;
-
     /*associate audio*/
     protected boolean mAudioADAutoStart = false;
     protected int mAudioADMixingLevel = 50;
@@ -2842,12 +2839,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 DroidAudioManager.getInstance(getApplication()).setTvSourceType(DroidAudioManager.AUDIO_OUTPUT_DELAY_SOURCE_DTV);
                 acquireTvHardware();
             } else {
-                if (!hasAnotherSession(this)) {
-                    if (mMainHardware != null) {
-                        onFinishAsync(false, false); // can't block setSurface here!
-                        mMainHardware.setSurface(null, null);
+                if (!FeatureUtil.getFeatureSupportTunerFramework()) {
+                    if (!hasAnotherSession(this)) {
+                        if (mMainHardware != null) {
+                            onFinishAsync(false, false); // can't block setSurface here!
+                            mMainHardware.setSurface(null, null);
+                        }
+                        releaseTvHardware();
                     }
-                    releaseTvHardware();
+                } else {
+                    mCanPlay = false;
                 }
             }
             return super.onSetSurface(surface);
@@ -2925,6 +2926,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             + (ciNumber == null ? "not ci channel" : "same ciNumber") + ")");
                 }
             }
+            // MUST double check
+            if (!readyToPlay()) {
+                Log.e(TAG, "Abort tune because session is releasing...");
+                return false;
+            }
             if (mhegTune) {
                 notifyChannelRetuned(channelUri);
                 //mhegSuspend();
@@ -2944,11 +2950,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             String previousUriStr = getChannelInternalDvbUriForFcc(mFccPreviousBufferUri);
             String nextUriStr = getChannelInternalDvbUriForFcc(mFccNextBufferUri);
 
-            // MUST double check
-            if (!readyToPlay()) {
-                Log.e(TAG, "Abort tune because session is releasing...");
-                return false;
-            }
             DtvkitGlueClient.getInstance().registerSignalHandler(mHandler);
             if (mHbbTvManager != null) {
                 mHbbTvManager.setTuneChannelUri(channelUri);
@@ -3079,6 +3080,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private volatile SessionState mSessionState = SessionState.NONE;
         private boolean mIsPip;
+        protected TvStreamConfig[] mMainStreamConfig = null;
+        protected TvStreamConfig mPipStreamConfig = null;
 
         protected Surface mSurface;
         protected boolean mCanPlay = false;
@@ -3789,6 +3792,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (!hasAnotherSession(this)) {
                 deInitHbbtvResource();
                 terminateGinga(false);
+            }
+            if (FeatureUtil.getFeatureSupportTunerFramework()) {
+                mMainHardware.setSurface(null, null);
+                releaseTvHardware();
             }
             mHandlerThreadHandle.sendEmptyMessage(MSG_DO_RELEASE);
         }
@@ -6447,7 +6454,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         if (msg.arg1 == INDEX_FOR_MAIN) {
                             if (mMainHardware != null && mMainStreamConfig != null) {
-                                if (false == FeatureUtil.getFeatureSupportTunerFramework()) {
+                                if (Channel.isATV(mTunedChannel)) {
+                                    Log.i(TAG, "ATV MSG_SET_SURFACE:" + mSurface);
+                                    mMainHardware.setSurface(mSurface, mMainStreamConfig[1]);
+                                }
+                                else if (false == FeatureUtil.getFeatureSupportTunerFramework()) {
                                     Log.i(TAG, "MSG_SET_SURFACE:" + mSurface);
                                     mMainHardware.setSurface(mSurface, mMainStreamConfig[0]);
                                 } else {
