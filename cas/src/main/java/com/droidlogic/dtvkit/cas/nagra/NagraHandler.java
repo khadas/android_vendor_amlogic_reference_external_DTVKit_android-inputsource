@@ -114,6 +114,14 @@ public class NagraHandler extends CasHandler {
                 }
                 break;
             }
+            case CAS_CAK_EVENT_CA_POPUP: {
+                String id = "cas.nagra.info.ca_popup";
+                String value = casEvent.optString("content");
+                if (value != null) {
+                    mThreadHandler.postDelayed(() ->
+                            mCasProviderManager.putCasSettingsValue(mContext, id, value), 50);
+                }
+            }
             case CAS_CAK_EVENT_ACCESS_STATUS: {
                 String id = "cas.nagra.info.access_status";
                 JSONObject value = casEvent.optJSONObject("content");
