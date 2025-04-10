@@ -26,10 +26,13 @@ public class NagraHandler extends CasHandler {
     private ContentObserver mCasActionObserver;
     protected CasProviderManager mCasProviderManager;
 
+    //0~99 Reserved for ccl, 100-199  reserved for cak, 200~299  reserved for common
     private static final int CAS_MSG_ERROR_BANNER = 0;
     private static final int CAS_MSG_PROVISION_STATUS = 3;
     private static final int CAS_CAK_EVENT_CA_POPUP = 100;
     private static final int CAS_CAK_EVENT_ACCESS_STATUS = 101;
+    private static final int CAS_CAK_EVENT_IRD_COMMAND = 200;
+
     private static final int CAS_REQUEST_INVOKE_SYSTEM_INFO = 3000;
     private static final int CAS_REQUEST_INVOKE_FACTORY_RESET = 3001;
     private static final int CAS_REQUEST_INVOKE_PROVISION_STATUS = 3002;
@@ -131,6 +134,15 @@ public class NagraHandler extends CasHandler {
                             50);
                 }
                 break;
+            }
+            case CAS_CAK_EVENT_IRD_COMMAND: {
+                String id = "cas.nagra.info.ird_command";
+                JSONObject value = casEvent.optJSONObject("content");
+                if (value != null) {
+                    mThreadHandler.postDelayed(() ->
+                            mCasProviderManager.putCasSettingsValue(mContext, id, value.toString()),
+                            50);
+                }
             }
             case CAS_REQUEST_INVOKE_SYSTEM_INFO: {
                 String id = "cas.nagra.info.system";
