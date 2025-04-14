@@ -8322,6 +8322,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     bundle.putString(ConstantManager.KEY_AUDIO_CODES_DES, codes);
                     bundle.putString(ConstantManager.KEY_TVINPUTINFO_AUDIO_CODEC, codes);
                     String lowerCodes = codes.toLowerCase();
+                    lowerCodes = "audio/" + lowerCodes;
                     track.setEncoding(lowerCodes);
                     //Log.d(TAG, "audio codes = " + codes + ", ;lowerCodes =" + lowerCodes);
                 } else {
