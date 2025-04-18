@@ -2968,6 +2968,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else {
                 if (!isPipSession() && Channel.isATV(oldChannel) != Channel.isATV(newChannel)) {
                     // when ATV/DTV change, relese audio_patch first
+                    if (Channel.isATV(newChannel)) {
+                        Log.d(TAG, "init atv play status");
+                        atvPlayerStop();
+                    }
                     mMainHardware.setSurface(null, null);
                     if (Channel.isATV(newChannel)) {
                         Log.d(TAG, "result=" + mMainHardware.setSurface(mSurface, mMainStreamConfig[1]));
