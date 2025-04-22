@@ -15,6 +15,7 @@ LOCAL_REQUIRED_MODULES := droidlogic.jniasplayer JDvrLib jcas-builder-library
 endif
 
 LOCAL_STATIC_JAVA_LIBRARIES := droidlogic.dtvkit.tuner
+LOCAL_REQUIRED_MODULES += droidlogic.dtvkit.software.core.xml
 
 LOCAL_DX_FLAGS := --core-library
 LOCAL_VENDOR_MODULE := true
