@@ -1819,7 +1819,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                         getResources().getStringArray(R.array.dvbt_type_entries));
                 adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
                 spinner_4_dvbt_type.setAdapter(adapter);
-                spinner_4_dvbt_type.setSelection(dvbMode);
+                spinner_4_dvbt_type.setSelection(dvbtType);
             }
             fillChannelTableSpinner();
         }
