@@ -234,11 +234,66 @@ public class ConstantManager {
         }
     }
 
+    public static void ascendTrackInfoOderByCodecAndPid(List<TvTrackInfo> list) {
+        if (list != null) {
+            Collections.sort(list, new PidCodecAscendComparator());
+        }
+    }
+
+    public static class PidCodecAscendComparator implements Comparator<TvTrackInfo> {
+        public int compare(TvTrackInfo o1, TvTrackInfo o2) {
+             int streamType1 = transformToAudioEncoding(o1.getExtra().getString("codec", "AUTO"));
+             int streamType2 = transformToAudioEncoding(o2.getExtra().getString("codec", "AUTO"));
+             if (streamType1 != streamType2) {
+                return Integer.compare(streamType1, streamType2);
+            } else {
+                int pid1 = o1.getExtra().getInt("pid", 0);
+                int pid2 = o2.getExtra().getInt("pid", 0);
+                return Integer.compare(pid1, pid2);
+            }
+        }
+    }
+
     public static class AUDIO_STREAM_TYPE {
         public final static int NORMAL = 0;
         public final static int HEARING_IMPAIRED = 2;
         public final static int AUDIO_DESCRIPTION = 3;
         public final static int SPOKEN_SUBTITLE = 4;
         public final static int AUDIO_DESCRIPTION_SS = 5;
+    }
+
+    public static class AUDIO_CODEC_TYPE {
+        public final static int  AUDIO_CODEC_AUTO = 0;
+        public final static int AUDIO_CODEC_MP2 = 1;
+        public final static int AUDIO_CODEC_MP3 = 2;
+        public final static int AUDIO_CODEC_AC3 = 3;
+        public final static int AUDIO_CODEC_EAC3 = 4;
+        public final static int AUDIO_CODEC_AAC = 5;
+        public final static int AUDIO_CODEC_HEAAC = 6;
+        public final static int AUDIO_CODEC_AAC_ADTS = 7;
+        public final static int AUDIO_CODEC_HEAAC_V2 = 8;
+        public final static int AUDIO_CODEC_AC4 = 9;
+        public final static int AUDIO_CODEC_DRA = 10;
+    }
+
+    private static final Map<String, Integer> encodingMap = new HashMap<>();
+    static {
+        encodingMap.put("HEAAC", AUDIO_CODEC_TYPE.AUDIO_CODEC_HEAAC);
+        encodingMap.put("EAC3", AUDIO_CODEC_TYPE.AUDIO_CODEC_EAC3);
+        encodingMap.put("MP3", AUDIO_CODEC_TYPE.AUDIO_CODEC_MP3);
+        encodingMap.put("AC3", AUDIO_CODEC_TYPE.AUDIO_CODEC_AC3);
+        encodingMap.put("AAC", AUDIO_CODEC_TYPE.AUDIO_CODEC_AAC);
+        encodingMap.put("MPEG1_L2", AUDIO_CODEC_TYPE.AUDIO_CODEC_MP2);
+        encodingMap.put("AAC_ADTS", AUDIO_CODEC_TYPE.AUDIO_CODEC_AAC_ADTS);
+        encodingMap.put("HEAACV2", AUDIO_CODEC_TYPE.AUDIO_CODEC_HEAAC_V2);
+        encodingMap.put("AC4", AUDIO_CODEC_TYPE.AUDIO_CODEC_AC4);
+        encodingMap.put("DRA", AUDIO_CODEC_TYPE.AUDIO_CODEC_DRA);
+    }
+
+    public static int transformToAudioEncoding(String encodingStr) {
+        if (encodingStr == null) {
+            return AUDIO_CODEC_TYPE.AUDIO_CODEC_AUTO;
+        }
+        return encodingMap.getOrDefault(encodingStr, AUDIO_CODEC_TYPE.AUDIO_CODEC_AUTO);
     }
 }
