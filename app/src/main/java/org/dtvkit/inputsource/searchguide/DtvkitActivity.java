@@ -6,6 +6,11 @@ import android.content.DialogInterface;
 import android.util.Log;
 
 import com.droidlogic.app.DataProviderManager;
+import org.droidlogic.dtvkit.DtvkitGlueClient;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 public class DtvkitActivity extends Activity {
     private final String TAG = "DtvKitActivity";
@@ -13,10 +18,32 @@ public class DtvkitActivity extends Activity {
     protected void onStart() {
         super.onStart();
         String currentInputId = DataProviderManager.getStringValue(this, "tv_current_inputid", "");
-        if (currentInputId.contains("com.droidlogic.tvinput")) {
+        if (currentInputId.contains("dtvkit.inputsource")) {
+            if (isReady()) {
+                Log.d(TAG, "continue:" + currentInputId);
+            } else {
+                finish();
+            }
+        } else  {
             Log.e(TAG, "wrong source:" + currentInputId);
             finish();
         }
+    }
+
+    private boolean isReady() {
+        try {
+            JSONArray args = new JSONArray();
+            JSONObject resp = DtvkitGlueClient.getInstance().request("Dvb.getDtvDeviceState", args);
+            boolean ok = resp.optBoolean("data");
+            if (!ok) {
+                Log.e(TAG, "DtvDevice not ready");
+                return false;
+            }
+        } catch (Exception ignored) {
+            // legacy compatible
+            return true;
+        }
+        return true;
     }
 
     protected void showScanSelectDialog() {
