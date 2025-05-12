@@ -1469,6 +1469,10 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     updateUi();
                     if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
                         trylockForScanParaChange();
+                    } else {
+                        int bandwidthPosition = getParamIndexFromChannelTable(UI.dvbSearchChannelNumber, "bandWidth");
+                        spinner_2_dvbt_bandwidth.setSelection(bandwidthPosition);
+                        mDataManager.saveIntParameters(DataManager.KEY_DVBT_BANDWIDTH, bandwidthPosition);
                     }
                 }
 
@@ -1489,11 +1493,17 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     Log.d(TAG, "spinner_channel_number onItemSelected position = " + position);
                     if (mIsDvbt) {
                         mDataManager.saveIntParameters(DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME, position);
-                        spinner_2_dvbt_bandwidth.setSelection(getParamIndexFromChannelTable(position, "bandWidth"));
-                        spinner_3_qam_mode.setSelection(getParamIndexFromChannelTable(position, "mode"));
+                        int bandwidthPosition = getParamIndexFromChannelTable(position, "bandWidth");
+                        spinner_2_dvbt_bandwidth.setSelection(bandwidthPosition);
+                        mDataManager.saveIntParameters(DataManager.KEY_DVBT_BANDWIDTH, bandwidthPosition);
+                        int modePosition = getParamIndexFromChannelTable(position, "mode");
+                        spinner_3_qam_mode.setSelection(modePosition);
+                        mDataManager.saveIntParameters(DataManager.KEY_DVBT_MODE, modePosition);
                     } else {
                         mDataManager.saveIntParameters(DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME, position);
-                        spinner_3_qam_mode.setSelection(getParamIndexFromChannelTable(position, "modulation"));
+                        int modulationPosition = getParamIndexFromChannelTable(position, "modulation");
+                        spinner_3_qam_mode.setSelection(modulationPosition);
+                        mDataManager.saveIntParameters(DataManager.KEY_DVBC_MODE, modulationPosition);
                         if (mDvbcSymAutoEdit != null) {
                             mDvbcSymAutoEdit.updateDefault(getParamIndexFromChannelTable(position, "symbol"));
                         }
