@@ -57,6 +57,7 @@ public class CustomDialog/* extends AlertDialog*/ {
     private LinkedList<DialogItemAdapter.DialogItemDetail> mItemList = new LinkedList<DialogItemAdapter.DialogItemDetail>();
     private DialogItemAdapter mItemAdapter = null;
     private String mSpinnerValue = null;
+    private int mUpperLimitOfSymbol = 45000;
 
     public static final String DIALOG_SAVING = "saving";
     public static final String DIALOG_ADD_TRANSPONDER = "add_transponder";
@@ -150,6 +151,7 @@ public class CustomDialog/* extends AlertDialog*/ {
         this.mDialogType = type;
         this.mDialogCallBack = callback;
         this.mParameterManager = manager;
+        mUpperLimitOfSymbol = "ind".equals(ParameterManager.getCurrentCountryIso3Name()) ? 55000 : 45000;
     }
 
     public interface DialogUiCallBack {
@@ -908,7 +910,7 @@ public class CustomDialog/* extends AlertDialog*/ {
             modulationMode.setSelection(getSpinnerIndex(modulationMode, modulation));
         } else {
             frequency.setHint("3000~4800 10700~12750");
-            symbol.setHint("1000~45000");
+            symbol.setHint("1000~" + mUpperLimitOfSymbol);
         }
         frequency.setOnFocusChangeListener(new View.OnFocusChangeListener() {
             @Override
@@ -928,7 +930,7 @@ public class CustomDialog/* extends AlertDialog*/ {
             @Override
             public void onFocusChange(View v, boolean hasFocus) {
                 if (hasFocus) {
-                    symbol.setHint("1000~45000");
+                    symbol.setHint("1000~" + mUpperLimitOfSymbol);
                 } else {
                     if (parameter != null) {
                         int symbol_rate = mParameterManager.getDvbsParaManager().
@@ -986,7 +988,7 @@ public class CustomDialog/* extends AlertDialog*/ {
                         freq_sym_valid = false;
                         frequency.setText("");
                     }
-                    if (symbol_edit < 1000 || symbol_edit > 45000) {
+                    if (symbol_edit < 1000 || symbol_edit > mUpperLimitOfSymbol) {
                         freq_sym_valid = false;
                         symbol.setText("");
                     }
@@ -1113,7 +1115,7 @@ public class CustomDialog/* extends AlertDialog*/ {
             mSpinnerValue = polarity;
         } else {
             locatorFrequency.setHint("3000 ~ 4800, 10700 ~ 12750");
-            locatorSystemRate.setHint("1000 ~ 45000");
+            locatorSystemRate.setHint("1000~" + mUpperLimitOfSymbol);
             locatorPid.setHint("1 ~ 8191");
             polarizationSpinner.setSelection(0);
         }
@@ -1171,7 +1173,7 @@ public class CustomDialog/* extends AlertDialog*/ {
                     freq_sym_pid_valid = false;
                     locatorFrequency.setText("");
                 }
-                if (symbol_edit < 1000 || symbol_edit > 45000) {
+                if (symbol_edit < 1000 || symbol_edit > mUpperLimitOfSymbol) {
                     freq_sym_pid_valid = false;
                     locatorSystemRate.setText("");
                 }
