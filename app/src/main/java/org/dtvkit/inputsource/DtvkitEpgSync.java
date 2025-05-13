@@ -453,6 +453,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 if (service.has("category_id")) {
                     data.put("category_id", service.optJSONArray("category_id"));
                 }
+                if (service.has("operator")) {
+                    data.put("operator", service.getInt("operator"));
+                }
                 if (messageDigest != null) {
                     service.remove("new_service"); // it influences checksum
                     putMd5ToInternalProviderData(messageDigest, data, service.toString());
