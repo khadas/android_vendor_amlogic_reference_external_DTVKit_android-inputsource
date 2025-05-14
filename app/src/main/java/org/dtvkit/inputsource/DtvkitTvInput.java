@@ -3609,6 +3609,44 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
+        private void setDataInParameterManagerByCallBack() {
+            if (mHbbTvManager != null ) {
+                HbbTvManager.HbbTvDataInParameterManagerByCallBack hbbTvDataInParameterManagerByCallBack = new HbbTvManager.HbbTvDataInParameterManagerByCallBack() {
+                    public void saveStringInParameterManager(String key, String value) {
+                        Log.d(TAG, "Hbbtv save string in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key + ", value is " + value);
+                        if (mParameterManager != null) {
+                            mParameterManager.saveStringParameters(key, value);
+                        }
+                        return;
+                    }
+                    public void saveIntInParameterManager(String key, int value) {
+                        Log.d(TAG, "Hbbtv save string in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key + ", value is " + value);
+                        if (mParameterManager != null) {
+                            mParameterManager.saveIntParameters(key, value);
+                        }
+                        return;
+                    }
+                    public String getStringInParameterManager(String key) {
+                        Log.d(TAG, "Hbbtv get string in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key);
+                        String result = "";
+                        if (mParameterManager != null) {
+                            result = mParameterManager.getStringParameters(key);
+                        }
+                        return result;
+                    }
+                    public int getIntInParameterManager(String key) {
+                        Log.d(TAG, "Hbbtv get int in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key);
+                        int result = 0;
+                        if (mParameterManager != null) {
+                            result = mParameterManager.getIntParameters(key);
+                        }
+                        return result;
+                    }
+                };
+                mHbbTvManager.registerHbbTvDataInParameterManagerByCallBack(hbbTvDataInParameterManagerByCallBack);
+            }
+        }
+
         public void initHbbtvResource() {
             if (mIsPip) {
                 return;
@@ -3620,6 +3658,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     mHbbTvManager.initHbbTvResource();
                     mHbbTvManager.initBrowser();
                     setResourceOwnedByBrCallback();
+                    setDataInParameterManagerByCallBack();
                     mView.addHbbTvView(mHbbTvManager.getHbbTvView(), mHbbTvManager);
                     HbbTvManager.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManager.HbbTvApplicationStartCallBack() {
                         public void onHbbtvApplicationStart(boolean applicationStatus) {
