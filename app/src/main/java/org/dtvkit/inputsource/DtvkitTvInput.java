@@ -3594,14 +3594,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG,"onResourceOwnedByBr and flag is " + resourceOwnedByBr);
                         if (resourceOwnedByBr != mResourceOwnedByBr) {
                             mResourceOwnedByBr = resourceOwnedByBr;
-                            if (resourceOwnedByBr == true) {
+                            /*if (resourceOwnedByBr == true) {
                                 if (mBroadcastDisplayMode >= 0) {
                                     mSystemControlManager.SetDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.values()[mBroadcastDisplayMode], 1);
                                 }
                             } else {
                                 mBroadcastDisplayMode = mSystemControlManager.GetDisplayMode(SystemControlManager.SourceInput.DTV.toInt());
                                 mSystemControlManager.SetDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.DISPLAY_MODE_NORMAL, 1);
-                            }
+                            }*/
                         }
                     }
                 };
