@@ -77,6 +77,7 @@ import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
 import com.droidlogic.dtvkit.companionlibrary.model.Program;
 import com.droidlogic.dtvkit.companionlibrary.model.RecordedProgram;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
+import com.droidlogic.dtvkit.inputsource.DtvkitOverlayView;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingSystem;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
@@ -3069,7 +3070,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private int timeshiftBufferSizeMBs = 0;
         private int timeshiftStartMode = 1; // auto or pause
 
-        protected com.droidlogic.dtvkit.inputsource.DtvkitOverlayView mView = null;
+        protected DtvkitOverlayView mView = null;
 
         private boolean mTeleTextMixNormal = true;
 
@@ -3353,7 +3354,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             Log.d(TAG, "onCreateOverlayView");
             if (mView == null) {
-                mView = new com.droidlogic.dtvkit.inputsource.DtvkitOverlayView(outService, mMainHandle, checkEnableCC());
+                mView = new DtvkitOverlayView(outService, mMainHandle, checkEnableCC());
                 mView.setSize(mWinWidth, mWinHeight);
                 //setWindowToken();
             }
@@ -3536,10 +3537,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
 /********************For TIAF Extend Method, not add Override*****************************/
         public void onSetInteractiveAppNotificationEnabled(boolean enabled) {
-            Log.i(TAG, "onSetInteractiveAppNotificationEnabled send AIT Update enabled : " + enabled);
+            int dvbSource = getCurrentDvbSource();
+            AitInfo aitInfo;
+            Log.i(TAG, "onSetInteractiveAppNotificationEnabled send AIT Update enabled : " + enabled + " dvbSource : " + dvbSource);
             if (enabled) {
-                //TBD:open AIT table check from PMT for HBBTV by Tuner Framework
-                AitInfo aitInfo = new AitInfo(TvInteractiveAppServiceInfo.INTERACTIVE_APP_TYPE_GINGA, 0);
+                if (dvbSource == ParameterManager.SIGNAL_ISDBT) {
+                    aitInfo = new AitInfo(TvInteractiveAppServiceInfo.INTERACTIVE_APP_TYPE_GINGA, 0);
+                } else {
+                    aitInfo = new AitInfo(TvInteractiveAppServiceInfo.INTERACTIVE_APP_TYPE_HBBTV, 0);
+                }
                 notifyAitInfoUpdated(aitInfo);
             } else {
                 //TBD:close AIT table check from PMT for HBBTV by Tuner Framework
@@ -3659,7 +3665,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     mHbbTvManager.initBrowser();
                     setResourceOwnedByBrCallback();
                     setDataInParameterManagerByCallBack();
-                    mView.addHbbTvView(mHbbTvManager.getHbbTvView(), mHbbTvManager);
+                    mView.addHbbTvView(mHbbTvManager);
                     HbbTvManager.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManager.HbbTvApplicationStartCallBack() {
                         public void onHbbtvApplicationStart(boolean applicationStatus) {
                             Log.d(TAG,"onHbbtvApplicationStart");
@@ -4638,6 +4644,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.d(TAG, "action_video_bound : rect = " + rect);
                 layoutSurface(rect.left, rect.top, rect.right, rect.bottom);
                 //playerSetRectangle(x, y, width, height);
+            } else if (TextUtils.equals("com.amazon.tv.opappmanager.OPEN_OPAPP", action)) {
+                if (false == sendInitHbbtvDelayMessage(data, MSG_HBBTV_OPAPP_OPEN)) {
+                    sendOpAppLoadMessage(data, 0);
+                } else {
+                    Log.d(TAG, "need load opapp after hbbtv init");
+                }
             }
         }
 
@@ -6004,6 +6016,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_GINGA_LAUNCH = 70;
         protected static final int MSG_GINGA_CREATE_AND_LAUNCH_AND_TUNE = 71;
 
+        //hbbtv
+        protected static final int MSG_HBBTV_OPAPP_OPEN = 80;
+        protected static final int MSG_HBBTV_DELAY_INIT = 81;
+
         protected static final int MSG_CHECK_RESOLUTION_PERIOD = 1000;//MS
         protected static final int MSG_UPDATE_TRACK_INFO_DELAY = 2000;//MS
         protected static final int MSG_CHECK_PARENTAL_CONTROL_PERIOD = 2000;//MS
@@ -6364,6 +6380,29 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                         }
                         Log.d(TAG, "Ginga create and launch end");
+                    } break;
+                    case MSG_HBBTV_OPAPP_OPEN: {
+                        Bundle data = msg.getData();
+                        int appId = data.getInt("app_id");
+                        int orgId = data.getInt("org_id");
+                        String startupLocation = data.getString("startup_location");
+                        String launchLocation = data.getString("launch_location");
+                        String tuneUri = data.getString("tune_uri");
+                        Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN appId : " + appId + " orgId : " + orgId + " startupLocation : " + startupLocation
+                            + " launchLocation : " + launchLocation + " tuneUri : " + tuneUri);
+                        if (null != mHbbTvManager) {
+                            mHbbTvManager.loadOpApp(appId, orgId, launchLocation, startupLocation, tuneUri);
+                        }
+                    } break;
+                    case MSG_HBBTV_DELAY_INIT: {
+                        Bundle data = msg.getData();
+                        int messageType = msg.arg1;
+                        Log.d(TAG, "MSG_HBBTV_DELAY_INIT messageType : " + messageType);
+                        if (null != mView) {
+                            hbbtvNotTuneChannelLoad(data, messageType);
+                        } else {
+                            sendInitHbbtvDelayMessage(data, messageType);
+                        }
                     } break;
                     default:
                         Log.d(TAG, "mHandlerThreadHandle initWorkThread default");
@@ -7618,6 +7657,50 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     } //there is record session so need background record not release frontend release
                 }
             }
+        }
+
+        private boolean sendInitHbbtvDelayMessage(Bundle data, int loadMessageType) {
+            //Need init hbbtv here when connect tis session by tune channel uri null
+            if ((null == mView) && (null != mHandlerThreadHandle)) {
+                mHandlerThreadHandle.removeMessages(MSG_HBBTV_DELAY_INIT);
+                Message hbbtvInitMsg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_DELAY_INIT);
+                hbbtvInitMsg.arg1 = loadMessageType;
+                hbbtvInitMsg.setData(data);
+                mHandlerThreadHandle.sendMessageDelayed(hbbtvInitMsg, 1000);
+                return true;
+            }
+            return false;
+        }
+
+        private void sendOpAppLoadMessage(Bundle data, int delayTime) {
+            if (null != mHandlerThreadHandle) {
+                mHandlerThreadHandle.removeMessages(MSG_HBBTV_OPAPP_OPEN);
+                Message msg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_OPAPP_OPEN);
+                msg.setData(data);
+                mHandlerThreadHandle.sendMessageDelayed(msg, delayTime);
+            }
+        }
+
+        private boolean hbbtvNotTuneChannelLoad(Bundle data, int messageType) {
+            Log.d(TAG, "hbbtvNotTuneChannelLoad mHbbtvInited : " + mHbbtvInited);
+            if (!mHbbtvInited && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
+                runOnMainThread(()->{
+                    Log.d(TAG,"do tune init hbbtv");
+                    initHbbtvResource();
+                    mHbbtvInited = true;
+                    if (mHbbTvManager != null) {
+                        mHbbTvManager.setTuneChannelUri(null);
+                    }
+                    if (MSG_HBBTV_OPAPP_OPEN == messageType) {
+                        sendOpAppLoadMessage(data, 1000);
+                    }
+                });
+                notifyTuned(null);
+                return true;
+            } else {
+                Log.d(TAG, "hbbtv not need init");
+            }
+            return false;
         }
     }
 

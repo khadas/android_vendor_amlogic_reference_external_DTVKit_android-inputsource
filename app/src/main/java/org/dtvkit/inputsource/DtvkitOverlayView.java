@@ -262,9 +262,9 @@ public class DtvkitOverlayView extends FrameLayout {
     }
 
     //Need check HBBTV View
-    public void addHbbTvView(View view, HbbTvManager hbbTvManager) {
+    public void addHbbTvView(HbbTvManager hbbTvManager) {
         if (mHbbTvFrameLayout != null) {
-            mHbbTvFrameLayout.addHbbTvView(view, hbbTvManager);
+            mHbbTvFrameLayout.addHbbTvView(hbbTvManager);
         }
         if (hbbTvManager != null) {
             HbbTvManager.HbbTvWindowSizeChangeCallback hbbTvWindowSizeChangeCallback= new HbbTvManager.HbbTvWindowSizeChangeCallback() {
