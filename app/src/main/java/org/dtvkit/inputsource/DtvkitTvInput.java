@@ -3424,7 +3424,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else {
                 if (!mIsPip && !hasAnotherSession(this)) {
                     mSystemControlManager.SetDtvKitSourceEnable(0);
-                    mSystemControlManager.SetCurrentSourceInfo(SystemControlManager.SourceInput.XXXX, 0, 0);
+                    mSystemControlManager.SetCurrentSourceInfo(SystemControlManager.SourceInput.MPEG, 0, 0);
                 }
             }
             return true;
