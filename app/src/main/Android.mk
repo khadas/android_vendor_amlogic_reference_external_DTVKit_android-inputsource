@@ -87,7 +87,9 @@ endif
 
 ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
     LOCAL_JNI_SHARED_LIBRARIES += liborg.orbtv.orblibrary.native
-    LOCAL_JNI_SHARED_LIBRARIES += libopapp_security_jni
+    ifeq ($(ORB_HBBTV_VERSION),204)
+        LOCAL_JNI_SHARED_LIBRARIES += libopapp_security_jni
+    endif
     HBBTV_RELEASE_PATH := $(LOCAL_PATH)/../../../../../../prebuilt/hbbtv-service-release
     ifneq (,$(wildcard $(HBBTV_RELEASE_PATH)))
         $(info "import amlwebview module")
