@@ -2820,7 +2820,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         protected void preFirstTune() {
             setSurfaceTunnelId(INDEX_FOR_MAIN, 1);
-            int aspect_mode = mSystemControlManager.GetDisplayMode(SystemControlManager.SourceInput.DTV.toInt());
+            int aspect_mode = PQFeatureCompat.getInstance(mContext).getDisplayMode(SystemControlManager.SourceInput.DTV.toInt());
             setTVAspectMode(aspect_mode == DISPLAY_MODE_NORMAL ? ASPECT_MODE_AUTO : ASPECT_MODE_CUSTOM);
             int subFlg = getSubtitleFlag();
             DtvkitGlueClient.getInstance().destroySubtitleCtl();
@@ -2982,7 +2982,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                 }
                 if (!isPipSession() && Channel.isATV(oldChannel) != Channel.isATV(newChannel)) {
-                    mSystemControlManager.SetCurrentSourceInfo(
+                    PQFeatureCompat.getInstance(mContext).setCurrentSourceInfo(
                             Channel.isATV(newChannel) ? SystemControlManager.SourceInput.TV : SystemControlManager.SourceInput.DTV, 0, 0);
                 }
                 if (Channel.isATV(newChannel)) {
@@ -3423,8 +3423,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mMainHandle.sendMessage(msg);
             } else {
                 if (!mIsPip && !hasAnotherSession(this)) {
-                    mSystemControlManager.SetDtvKitSourceEnable(0);
-                    mSystemControlManager.SetCurrentSourceInfo(SystemControlManager.SourceInput.MPEG, 0, 0);
+                    PQFeatureCompat.getInstance(mContext).setDtvKitSourceEnable(false);
+                    PQFeatureCompat.getInstance(mContext).setCurrentSourceInfo(SystemControlManager.SourceInput.MPEG, 0, 0);
                 }
             }
             return true;
@@ -3596,11 +3596,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             mResourceOwnedByBr = resourceOwnedByBr;
                             /*if (resourceOwnedByBr == true) {
                                 if (mBroadcastDisplayMode >= 0) {
-                                    mSystemControlManager.SetDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.values()[mBroadcastDisplayMode], 1);
+                                    PQFeatureCompat.getInstance(mContext).setDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.values()[mBroadcastDisplayMode], 1);
                                 }
                             } else {
                                 mBroadcastDisplayMode = mSystemControlManager.GetDisplayMode(SystemControlManager.SourceInput.DTV.toInt());
-                                mSystemControlManager.SetDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.DISPLAY_MODE_NORMAL, 1);
+                                PQFeatureCompat.getInstance(mContext).setDisplayMode(SystemControlManager.SourceInput.DTV.toInt(), SystemControlManager.Display_Mode.DISPLAY_MODE_NORMAL, 1);
                             }*/
                         }
                     }
@@ -5892,7 +5892,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                         if (mMainHardware != null) {
                                             Log.i(TAG, "update mMainStreamConfig isDTv:" + mTuneInfo.isDTv);
                                             mMainHardware.setSurface(mSurface, mTuneInfo.isDTv ? mMainStreamConfig[0] : mMainStreamConfig[1]);
-                                            mSystemControlManager.SetCurrentSourceInfo(
+                                            PQFeatureCompat.getInstance(mContext).setCurrentSourceInfo(
                                                     mTuneInfo.isDTv ? SystemControlManager.SourceInput.DTV : SystemControlManager.SourceInput.TV, 0, 0);
                                         }
                                     }
@@ -6512,8 +6512,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             // must be called after "setSurface"
                             /* refer this SOURCE_TYPE_DTV(1) in DroidLogicTvUtils.java */
-                            mSystemControlManager.SetDtvKitSourceEnable(1);
-                            mSystemControlManager.SetCurrentSourceInfo(SystemControlManager.SourceInput.DTV, 0, 0);
+                            PQFeatureCompat.getInstance(mContext).setDtvKitSourceEnable(true);
+                            PQFeatureCompat.getInstance(mContext).setCurrentSourceInfo(SystemControlManager.SourceInput.DTV, 0, 0);
                         }
                         break;
                     case MSG_SHOW_BLOCKED_TEXT:
