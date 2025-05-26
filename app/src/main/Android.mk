@@ -32,6 +32,7 @@ $(warning "LOCAL_STATIC_JAVA_LIBRARIES com.amlogic.hbbtv.opapp")
 LOCAL_STATIC_JAVA_LIBRARIES += \
     com.amlogic.hbbtv.opapp
 
+
 ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
     LOCAL_STATIC_JAVA_LIBRARIES += \
         org.orbtv.orblibrary
@@ -87,7 +88,7 @@ endif
 
 ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
     LOCAL_JNI_SHARED_LIBRARIES += liborg.orbtv.orblibrary.native
-    ifeq ($(ORB_HBBTV_VERSION),204)
+    ifeq ($(PRODUCT_SUPPORT_HBBTV_204),true)
         LOCAL_JNI_SHARED_LIBRARIES += libopapp_security_jni
     endif
     HBBTV_RELEASE_PATH := $(LOCAL_PATH)/../../../../../../prebuilt/hbbtv-service-release

@@ -1,4 +1,19 @@
 LOCAL_PATH:= $(call my-dir)
+
+ifeq ($(PRODUCT_SUPPORT_HBBTV_204), false)
+$(info "PRODUCT_SUPPORT_HBBTV_203")
+
+# release opapp jar
+include $(CLEAR_VARS)
+LOCAL_MODULE_CLASS := JAVA_LIBRARIES
+LOCAL_MODULE := com.amlogic.hbbtv.opapp
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+LOCAL_SDK_VERSION := current
+LOCAL_SRC_FILES := libs/com.amlogic.hbbtv.opapp.jar
+LOCAL_UNINSTALLABLE_MODULE := true
+include $(BUILD_PREBUILT)
+
 ifeq (,$(wildcard $(LOCAL_PATH)/./src/main))
 
 include $(CLEAR_VARS)
@@ -36,31 +51,6 @@ LOCAL_VENDOR_MODULE := true
 LOCAL_CHECK_ELF_FILES := false
 include $(BUILD_PREBUILT)
 
-include $(CLEAR_VARS)
-LOCAL_MODULE_CLASS := SHARED_LIBRARIES
-LOCAL_MODULE := libopapp_security_jni
-LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
-LOCAL_LICENSE_CONDITIONS := notice
-LOCAL_MULTILIB := both
-LOCAL_SDK_VERSION := current
-LOCAL_SRC_FILES_32 := libs/armeabi-v7a/libopapp_security_jni.so
-LOCAL_SRC_FILES_64 := libs/arm64-v8a/libopapp_security_jni.so
-LOCAL_MODULE_SUFFIX := .so
-LOCAL_VENDOR_MODULE := true
-LOCAL_CHECK_ELF_FILES := false
-include $(BUILD_PREBUILT)
-
-# release opapp jar
-include $(CLEAR_VARS)
-LOCAL_MODULE_CLASS := JAVA_LIBRARIES
-LOCAL_MODULE := com.amlogic.hbbtv.opapp
-LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
-LOCAL_LICENSE_CONDITIONS := notice
-LOCAL_SDK_VERSION := current
-LOCAL_SRC_FILES := libs/com.amlogic.hbbtv.opapp.jar
-LOCAL_UNINSTALLABLE_MODULE := true
-include $(BUILD_PREBUILT)
-
 else
 
 ORB_VENDOR := true
@@ -70,8 +60,14 @@ USE_JSONCPP_ORB = 0
 endif
 
 include $(CLEAR_VARS)
+
 include $(LOCAL_PATH)/orb/android/orblibrary/src/main/Android.mk \
     $(LOCAL_PATH)/orb/android/orbpolyfill/src/main/Android.mk \
     $(LOCAL_PATH)/src/main/Android.mk
+
+endif
+
+else
+include $(LOCAL_PATH)/hbbtv_204.mk
 
 endif
