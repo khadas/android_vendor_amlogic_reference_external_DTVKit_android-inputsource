@@ -4848,15 +4848,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (playerIsTeletextOn()) {
                         used = true;
                     }
-                } else if (isNavigateKeyCode(keyCode)) {
-                        if (mHbbTvManager != null && mHbbTvManager.isHbbTvApplicationRunning()) {
-                            Bundle bundle = new Bundle();
-                            bundle.putParcelable(ConstantManager.KEY_NAVIGATION, event);
-                            notifySessionEvent(ConstantManager.EVENT_NAVIGATION_KEY_TO_UI, bundle);
-                            used = true;
-                        }
-                    } else {
-                        used = super.onKeyDown(keyCode, event);
+                } else {
+                    used = super.onKeyDown(keyCode, event);
                }
             }
             return used;
@@ -4901,13 +4894,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else if (isTeletextNeedKeyCode(keyCode) && mIsTeletextStarted) {
                     if (playerIsTeletextOn()) {
                         dealTeletextKeyCode(keyCode);
-                        used = true;
-                    }
-                } else if (isNavigateKeyCode(keyCode)) {
-                    if (mHbbTvManager != null && mHbbTvManager.isHbbTvApplicationRunning()) {
-                        Bundle bundle = new Bundle();
-                        bundle.putParcelable(ConstantManager.KEY_NAVIGATION, event);
-                        notifySessionEvent(ConstantManager.EVENT_NAVIGATION_KEY_TO_UI, bundle);
                         used = true;
                     }
                 } else {
