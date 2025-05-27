@@ -3,10 +3,12 @@ package com.droidlogic.dtvkit.inputsource.searchguide;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.os.SystemProperties;
 import android.util.Log;
 
 import com.droidlogic.app.DataProviderManager;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import com.droidlogic.fragment.ParameterManager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -31,6 +33,10 @@ public class DtvkitActivity extends Activity {
     }
 
     private boolean isReady() {
+        boolean isTv = SystemProperties.getBoolean("ro.vendor.platform.has.tvuimode", false);
+        if (!isTv) {
+            return true;
+        }
         try {
             JSONArray args = new JSONArray();
             JSONObject resp = DtvkitGlueClient.getInstance().request("Dvb.getDtvDeviceState", args);
