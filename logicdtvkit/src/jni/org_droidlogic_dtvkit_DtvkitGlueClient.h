@@ -24,10 +24,13 @@
 #else
 #ifdef DTVKIT_AIDL
 #include "DTVKitAidlClient.h"
+#include <aidl/android/hardware/common/Ashmem.h>
+using ::aidl::android::hardware::common::Ashmem;
 #else
 #include "DTVKitHidlClient.h"
 #endif
 #endif
+
 
 using namespace android;
 using ::android::hardware::hidl_memory;
@@ -49,7 +52,11 @@ typedef struct datablock_s {
     int dst_y;
     int dst_width;
     int dst_height;
+    #ifdef DTVKIT_AIDL
+    Ashmem mem;
+    #else
     hidl_memory mem;
+    #endif
 } datablock_t;
 
 typedef struct dvb_param_s {

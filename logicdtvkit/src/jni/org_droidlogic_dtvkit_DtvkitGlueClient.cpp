@@ -535,7 +535,33 @@ void DTVKitServerClientJni::notify(const parcel_t &parcel) {
             postSubtitleData(datablock.width, datablock.height, datablock.dst_x, datablock.dst_y,
             datablock.dst_width, datablock.dst_height, NULL);
         }
-        #endif
+        #else
+        if (datablock.width != 0 && datablock.height != 0) {
+            do {
+                 if (parcel.mem.size <= 0) {
+                     ALOGE("Invalid memory size: %lld, required:%d", (long long)parcel.mem.size);
+                     break;
+                 }
+                 ALOGD("SUBB 2  size :%lld    fd :%d ", (long long)parcel.mem.size , parcel.mem.fd.get());
+                 void* mapped_addr = mmap(nullptr, parcel.mem.size, PROT_READ, MAP_SHARED, parcel.mem.fd.get(), 0);
+                 if (mapped_addr == MAP_FAILED) {
+                     ALOGE("mmap failed: %s", strerror(errno));
+                     break;
+                 }
+                 uint8_t *data = static_cast<uint8_t*>(mapped_addr);
+                //////////////
+                postSubtitleData(datablock.width, datablock.height, datablock.dst_x, datablock.dst_y,
+                datablock.dst_width, datablock.dst_height, data);
+                /////////////
+                 if (munmap(mapped_addr, parcel.mem.size) != 0) {
+                     ALOGE("munmap failed: %s", strerror(errno));
+                 }
+         } while (0);
+         }else {
+            postSubtitleData(datablock.width, datablock.height, datablock.dst_x, datablock.dst_y,
+            datablock.dst_width, datablock.dst_height, NULL);
+        }
+         #endif
     }
 
     if (parcel.msgType == REQUEST) {

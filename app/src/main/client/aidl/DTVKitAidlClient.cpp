@@ -194,7 +194,8 @@ void DTVKitAidlClient::getQueue(MessageQueueSync *fmq) {
         parcel.bodyString.push_back(hidlParcel.bodyString[i]);
     }
 
-    //parcel.mem = hidlParcel.mem;
+    parcel.mem.fd = ndk::ScopedFileDescriptor(hidlParcel.mem.fd.get());
+    parcel.mem.size = hidlParcel.mem.size;
 
     //to subtitleserver subtitle info
     parcel.funname = hidlParcel.funname;

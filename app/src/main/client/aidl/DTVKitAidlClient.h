@@ -36,9 +36,10 @@
 //#include <vendor/amlogic/hardware/dtvkitserver/1.0/IDTVKitServer.h>
 #include "aidl/vendor/amlogic/hardware/dtvkitserver/IDTVKitServer.h"
 #include "aidl/vendor/amlogic/hardware/dtvkitserver/BnDTVKitServerCallback.h"
+#include <aidl/android/hardware/common/Ashmem.h>
 
 namespace android {
-
+using ::aidl::android::hardware::common::Ashmem;
 using ::aidl::vendor::amlogic::hardware::dtvkitserver::IDTVKitServer;
 using ::aidl::vendor::amlogic::hardware::dtvkitserver::BnDTVKitServerCallback;
 using ::aidl::vendor::amlogic::hardware::dtvkitserver::DTVKitHidlParcel;
@@ -79,7 +80,7 @@ typedef struct parcel_s {
     int msgType;
     std::vector<int> bodyInt;
     std::vector<std::string> bodyString;
-    //hidl_memory mem;
+    Ashmem mem;
 
     //to subtitleserver subtitle info
     int funname;
