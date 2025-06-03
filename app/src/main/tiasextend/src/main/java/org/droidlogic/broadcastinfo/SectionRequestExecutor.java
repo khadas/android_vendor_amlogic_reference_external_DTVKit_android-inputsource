@@ -20,7 +20,7 @@ import java.util.List;
 import com.droidlogic.broadcastinfo.BroadcastRequestExecutor;
 
 public class SectionRequestExecutor extends BroadcastRequestExecutor {
-    private static final String TAG = "SectionRequestExecutor";
+    private static final String TAG = "SectionRequestExecutor1";
 
     private static final long BUFFER_SIZE_SECTION_DEFAULT = 1024 * 32L;
     private Filter mSectionFilter = null;
@@ -118,7 +118,7 @@ public class SectionRequestExecutor extends BroadcastRequestExecutor {
         Log.d(TAG, "filter id : " + mSectionFilter.getId());
         Settings sectionSettings = SectionSettingsWithTableInfo.builder(Filter.TYPE_TS)
                 .setTableId(sectionRequest.getTableId())
-                .setCrcEnabled(false)
+                .setCrcEnabled(true)
                 .setRaw(false)
                 .setRepeat(true)
                 .build();
