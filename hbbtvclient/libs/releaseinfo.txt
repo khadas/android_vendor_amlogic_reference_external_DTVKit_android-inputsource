@@ -1,7 +1,7 @@
 hbbtv-client
-commit    cfa53fc142a72101dc388a6ae073e4cbc8b535c0
-Date:     Fri May 23 09:05:56 2025 +0000
+commit    12553b113022900b9ca515bf13f25fe26230ba8a
+Date:     Tue Jun 10 11:57:11 2025 +0000
 
 hbbtv-orb
-commit    5c28ea4466a93c942b6ca2645570bc3d47decd0c
-Date      Sun May 25 19:48:34 2025 -0700
+commit   9d9b5dfeb042cc72e9a8bfbf1d8605eb18fc40ea
+Date     Mon Jun 9 06:27:54 2025 +0000
