@@ -36,6 +36,7 @@ public class GlobalBroadcastManager {
     private ParameterManager mParameterManager;
     private DataManager mDataManager;
     private AutomaticSearchingReceiver mAutomaticSearchingReceiver = null;
+    private int mCurSource = 0;
 
     public GlobalBroadcastManager(Context context) {
         mContext = context;
@@ -55,6 +56,7 @@ public class GlobalBroadcastManager {
         IntentFilter filter = new IntentFilter(Intent.ACTION_LOCALE_CHANGED);
         mContext.registerReceiver(mLocaleReceiver, filter);
         setDnsProp();
+        updateTvSource();
     }
 
     @NonNull
@@ -68,6 +70,13 @@ public class GlobalBroadcastManager {
         return exportFilter;
     }
 
+    private int updateTvSource() {
+        if (mCurSource == 0 && mParameterManager != null) {
+            mCurSource = mParameterManager.getCurrentDvbSource();
+        }
+        return mCurSource;
+    }
+
     private final BroadcastReceiver mExportedReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -77,14 +86,20 @@ public class GlobalBroadcastManager {
             String action = intent.getAction();
             switch (action) {
                 case Intent.ACTION_SCREEN_OFF:
+                    updateTvSource();
                     updateTKGSAlarmTime();
-                    CiPowerMonitor.getInstance(context).onReceiveScreenOff();
+                    if (mCurSource > 0 && mCurSource <= ParameterManager.SIGNAL_QAM) {
+                        CiPowerMonitor.getInstance(context).onReceiveScreenOff();
+                    }
                     break;
                 case Intent.ACTION_SCREEN_ON:
                     if (mAutomaticSearchingReceiver != null) {
                         mAutomaticSearchingReceiver.onReceiveScreenOn();
                     }
-                    CiPowerMonitor.getInstance(context).onReceiveScreenOn();
+                    updateTvSource();
+                    if (mCurSource > 0 && mCurSource <= ParameterManager.SIGNAL_QAM) {
+                        CiPowerMonitor.getInstance(context).onReceiveScreenOn();
+                    }
                     break;
                 case ConnectivityManager.CONNECTIVITY_ACTION:
                     setDnsProp();
@@ -100,7 +115,7 @@ public class GlobalBroadcastManager {
         public void onReceive(Context context, Intent intent) {
             Log.d(TAG, "Automatic searching onReceive");
             if (intent == null) return;
-            int dvbSource = mParameterManager.getCurrentDvbSource();
+            int dvbSource = updateTvSource();
             int recordingNum = recordingGetNumActiveRecordings();
             if (recordingNum > 0) {
                 Log.i(TAG, "Recording in progress, give up channel search");
@@ -183,7 +198,7 @@ public class GlobalBroadcastManager {
     }
 
     private void updateTKGSAlarmTime() {
-        if (mParameterManager.getCurrentDvbSource()== ParameterManager.SIGNAL_QPSK
+        if (updateTvSource() == ParameterManager.SIGNAL_QPSK
                 && "TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))) {
             Intent intent = new Intent(DtvkitBackGroundSearch.AUTOMATIC_SEARCHING_ACTION);
             intent.putExtra("tkgs_standby_search", true);
