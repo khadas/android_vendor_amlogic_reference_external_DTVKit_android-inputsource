@@ -130,6 +130,6 @@ public class DtvkitHelper {
         if (mDtvSysMode == null) {
             mDtvSysMode = getDtvSystem();
         }
-        return mDtvSysMode == DTV_SYS_ISDB || mDtvSysMode == DTV_SYS_ATSC;
+        return mDtvSysMode != DTV_SYS_DVB;
     }
 }
