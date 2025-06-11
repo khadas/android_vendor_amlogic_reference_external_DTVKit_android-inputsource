@@ -3420,7 +3420,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
 
             mSurface = surface;
-            if (surface != null) {
+            if (surface != null && !surface.isValid()) {
+                Log.d(TAG, "onSetSurface set invalid surface");
+            } else if (surface != null) {
                 Message msg =  mMainHandle.obtainMessage(MSG_SET_SURFACE);
                 msg.arg1 = mIsPip ? INDEX_FOR_PIP : INDEX_FOR_MAIN;
                 mMainHandle.sendMessage(msg);
@@ -3846,8 +3848,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 terminateGinga(false);
             }
             if (FeatureUtil.getFeatureSupportTunerFramework()) {
-                mMainHardware.setSurface(null, null);
-                releaseTvHardware();
+                if (mMainHardware != null) {
+                    mMainHardware.setSurface(null, null);
+                    releaseTvHardware();
+                }
             }
             mHandlerThreadHandle.sendEmptyMessage(MSG_DO_RELEASE);
         }
