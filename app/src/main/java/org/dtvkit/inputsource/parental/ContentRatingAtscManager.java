@@ -240,6 +240,82 @@ public class ContentRatingAtscManager {
         } catch (Exception ignore) {}
     }
 
+
+    public static void updateUserRatingsToAtv(List<TvContentRating> ratingList) {
+        Log.i(TAG, "start updateUserRatingsToAtv, ratingList is : " + ratingList);
+        int us_tv_rating = 0;
+        int us_mv_rating = 0;
+        int ca_en_rating = 0;
+        int ca_fr_rating = 0;
+
+        for (TvContentRating rating : ratingList) {
+            String ratingSystem = rating.getRatingSystem();
+            String mainRating = rating.getMainRating();
+            List<String> subRatings = rating.getSubRatings();
+            //Log.i(TAG, "ratingSystem: " + ratingSystem +" mainRating: " + mainRating + " subRatings: " + subRatings);
+            if ("US_TV".equals(ratingSystem)) {
+                if (subRatings == null) {
+                    int index = us_tv_rating_list.indexOf(mainRating);
+                    if (index != -1)
+                        us_tv_rating |= (1 << index);
+                    else {
+                        Log.i(TAG, "unknown rating " + rating.flattenToString());
+                    }
+                } else {
+                    for (String sr : subRatings) {
+                        String r = mainRating + "/" + sr;
+                        int index = us_tv_rating_list.indexOf(r);
+                        if (index != -1)
+                            us_tv_rating |= (1 << index);
+                        else {
+                            Log.i(TAG, "unknown rating " + rating.flattenToString());
+                        }
+                    }
+                }
+            } else if ("CA_TV_EN".equals(ratingSystem)) {
+                int index = ca_en_rating_list.indexOf(mainRating);
+                if (index != -1) {
+                    if (index == 0) {
+                        ca_en_rating |= 0x08;
+                    } else {
+                        if (ca_en_rating == 0 || (ca_en_rating & 0x07) > index ) {
+                            ca_en_rating = (ca_en_rating & 0x08) + index;
+                        }
+                    }
+                } else {
+                    Log.i(TAG, "unknown rating " + rating.flattenToString());
+                }
+            } else if ("CA_TV_FR".equals(ratingSystem)) {
+                int index = ca_fr_rating_list.indexOf(mainRating);
+                if (index != -1) {
+                    if (index == 0) {
+                        ca_fr_rating |= 0x80;
+                    } else {
+                        if (ca_fr_rating == 0 || (ca_fr_rating & 0x70) > (index * 16 )) {
+                            ca_fr_rating = (ca_fr_rating & 0x80) + (index * 16);
+                        }
+                    }
+                } else {
+                    Log.i(TAG, "unknown rating " + rating.flattenToString());
+                }
+            }
+        }
+
+        //update ratings to dtvkit
+        try {
+            JSONArray us_tv_args = new JSONArray();
+            us_tv_args.put(US_TV);
+            us_tv_args.put(us_tv_rating);
+            DtvkitGlueClient.getInstance().request("AtvPlayer.setParentalControlRating", us_tv_args);
+
+            JSONArray ca_rating_args = new JSONArray();
+            ca_rating_args.put(CAN_R);
+            int ca_rating = ca_fr_rating + ca_en_rating;
+            ca_rating_args.put(ca_rating);
+            DtvkitGlueClient.getInstance().request("AtvPlayer.setParentalControlRating", ca_rating_args);
+        } catch (Exception ignore) {}
+    }
+
     private static boolean isSubRating(String rating) {
         return (rating != null && rating.contains("/"));
     }

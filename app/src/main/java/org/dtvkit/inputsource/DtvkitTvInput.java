@@ -319,7 +319,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (isParentControlEnabled != getParentalControlOn()) {
             setParentalControlOn(isParentControlEnabled);
         }
-        if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+        if (isParentControlEnabled != getATVParentalControlOn()) {
+            setATVParentalControlOn(isParentControlEnabled);
+        }
+
+        int DtvSystem = DtvkitHelper.getDtvSystem();
+
+        if (DtvSystem == DtvkitHelper.DTV_SYS_ATSC ||
+            DtvSystem == DtvkitHelper.DTV_SYS_ISDB ||
+            DtvSystem == DtvkitHelper.DTV_SYS_ATV ) {
+            List<TvContentRating> ratingList = mTvInputManager.getBlockedRatings();
+            ContentRatingAtscManager.updateUserRatingsToAtv(ratingList);
+        }
+
+        if (DtvSystem == DtvkitHelper.DTV_SYS_ATSC) {
             List<TvContentRating> ratingList = mTvInputManager.getBlockedRatings();
             ContentRatingAtscManager.updateUserRatingsToDtv(ratingList, mRrt5DataBaseManager);
         } else {
@@ -5454,6 +5467,56 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 sendBundleToAppByTif("signal_no_data", null);
                             }
                             break;
+                        case "rating":
+                            int region = 0;
+                            String rating_system = " ";
+                            boolean locked = false;
+                            int value = 0;
+                            try {
+                                region = data.getInt("region");
+                                rating_system = data.getString("rating_system");
+                                locked = data.getBoolean("locked");
+                                value = data.getInt("value");
+                            } catch (JSONException e) {
+                                Log.e(TAG, e.getMessage());
+                            }
+                            Log.d(TAG, "region:" + region + " rating_system:" + rating_system
+                                + " locked:" + locked + " value:" + value);
+
+                            TvContentRating locked_rating =
+                                        ContentRatingAtscManager.createRating(region, rating_system, value, mRrt5DataBaseManager);
+
+                            if (locked_rating != null && locked) {
+                                notifyContentBlocked(locked_rating);
+                            } else {
+                                notifyContentAllowed();
+                            }
+
+                            setBlockMute(locked ? true : false);
+
+                            if (locked_rating != null) {
+                                String rating_info = locked_rating.flattenToString();
+                                Log.d(TAG, "rating_info:" + rating_info);
+                                if (mTunedChannel != null ) {
+                                    try {
+                                        InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
+                                        Object savedRating_info =internalProviderData.get("content_ratings");
+                                        Log.d(TAG, "original_rating_info:" + savedRating_info);
+                                        if (!String.valueOf(savedRating_info).equals(rating_info)) {
+                                        internalProviderData.put("content_ratings", rating_info);
+                                        Channel channel = new Channel.Builder(mTunedChannel)
+                                                .setInternalProviderData(internalProviderData)
+                                                .build();
+                                        Uri uri = TvContract.buildChannelUri(channel.getId());
+                                        mContentResolver.update(uri, channel.toContentValues(), null, null);
+                                        mTunedChannel = channel;
+                                        }
+                                    } catch (Exception e) {
+                                        Log.d(TAG, "doSelectTrack : " + "update ATV Channel fail");
+                                    }
+                                }
+                            }
+                            break;
                         default:
                             Log.i(TAG, "Unhandled state: " + state);
                             break;
@@ -9347,6 +9410,30 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.i(TAG, "setParentalControlOn:" + parental_ctrl_enabled);
         } catch (Exception e) {
             Log.e(TAG, "setParentalControlOn " + e.getMessage());
+        }
+    }
+
+    private boolean getATVParentalControlOn() {
+        boolean parental_control_enabled = false;
+        try {
+            JSONArray args = new JSONArray();
+            parental_control_enabled = DtvkitGlueClient.getInstance()
+                    .request("AtvPlayer.getParentalControlOn", args).getBoolean("data");
+            Log.i(TAG, "getATVParentalControlOn:" + parental_control_enabled);
+        } catch (Exception e) {
+            Log.e(TAG, "getATVParentalControlOn " + e.getMessage());
+        }
+        return parental_control_enabled;
+    }
+
+    private void setATVParentalControlOn(boolean parental_ctrl_enabled) {
+        try {
+            JSONArray args = new JSONArray();
+            args.put(parental_ctrl_enabled);
+            DtvkitGlueClient.getInstance().request("AtvPlayer.setParentalControlOn", args);
+            Log.i(TAG, "setATVParentalControlOn:" + parental_ctrl_enabled);
+        } catch (Exception e) {
+            Log.e(TAG, "setATVsetParentalControlOn " + e.getMessage());
         }
     }
 
