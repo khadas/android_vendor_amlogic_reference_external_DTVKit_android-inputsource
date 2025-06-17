@@ -714,13 +714,17 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 if (!TextUtils.isEmpty(event.getString("guidance"))) {
                     data.put("guidance", event.getString("guidance"));
                 }
-                TvContentRating contentRatings[] = null;
-                if (atsc_rating != null) {
+                TvContentRating contentRatings[];
+                if (channel.getType().equals(TvContract.Channels.TYPE_DTMB)) {
+                    contentRatings = null;
+                } else if (atsc_rating != null) {
                     contentRatings = parseAtscRatings(atsc_rating);
                 } else {
                     contentRatings = (parental_rating == 0 ? null : parseParentalRatings(parental_rating, event.getString("name"), channel.getType().startsWith("TYPE_ISDB")));
                 }
-                Log.d(TAG, "contentRatings is :" + contentRatings);
+                if (contentRatings != null) {
+                    Log.d(TAG, "contentRatings is :" + contentRatings);
+                }
 
                 pro = new Program.Builder()
                         .setChannelId(channel.getId())

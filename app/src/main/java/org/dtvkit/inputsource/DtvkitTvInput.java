@@ -8555,11 +8555,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 boolean audioAd = audioStream.optBoolean("ad");
                 boolean audioSS = audioStream.optBoolean("ss");
                 boolean audioHi = audioStream.optBoolean("hi");
-                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD, audioAd);
-                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_SS, audioSS);
-                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD_SS, audioAd && audioSS);
-                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_HI, audioHi);
-
+                if (DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_DTMB) {
+                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD, audioAd);
+                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_SS, audioSS);
+                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD_SS, audioAd && audioSS);
+                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_HI, audioHi);
+                }
                 bundle.putInt("suffix", 0);
                 for (int k = i; k > 0; k--) {
                     Bundle kBundle = audioTracks.get(k-1).getExtra();
