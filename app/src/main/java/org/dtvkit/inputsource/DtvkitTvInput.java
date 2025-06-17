@@ -6757,6 +6757,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     Log.d(TAG, "checkRealTimeResolution notify realtimeVideoFormat = "
                             + realtimeVideoFormat + ", videoSize width = " + videoSize[0]
                             + ", height = " + videoSize[1]);
+                    if (TextUtils.isEmpty(mTunedChannel.getVideoFormat())) {
+                        String videoFormat = "VIDEO_FORMAT_" + realtimeVideoFormat;
+                        mTunedChannel.setVideoCodec(videoFormat);
+                        Uri uri = ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, mTunedChannel.getId());
+                        ContentValues cv = new ContentValues();
+                        cv.put(TvContract.Channels.COLUMN_VIDEO_FORMAT, videoFormat);
+                        cv.put(TvContract.Channels.COLUMN_VIDEO_RESOLUTION, TvContract.Channels.getVideoResolution(videoFormat));
+                        mContext.getContentResolver().update(uri, cv, null);
+                    }
                 }
             }
             return result;

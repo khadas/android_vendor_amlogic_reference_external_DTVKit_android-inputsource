@@ -180,6 +180,13 @@ public final class Channel {
     }
 
     /**
+     * @param videoFormat The value of {@link TvContract.Channels#COLUMN_VIDEO_FORMAT} for the channel.
+     */
+    public void setVideoFormat(String videoFormat) {
+        mVideoFormat = videoFormat;
+    }
+
+    /**
      * @return The value of {@link TvContract.Channels#COLUMN_ORIGINAL_NETWORK_ID} for the channel.
      */
     public int getOriginalNetworkId() {
@@ -306,6 +313,13 @@ public final class Channel {
      */
     public String getVideoCodec() {
         return mVideoCodec;
+    }
+
+    /**
+     * @param videoCodec value of video decode for the channel.
+     */
+    public void setVideoCodec(String videoCodec) {
+        mVideoCodec = videoCodec;
     }
 
     public int getFrequency() {
