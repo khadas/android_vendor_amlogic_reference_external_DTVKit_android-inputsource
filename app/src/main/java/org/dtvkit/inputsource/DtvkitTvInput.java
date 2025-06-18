@@ -6790,8 +6790,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 DtvkitGlueClient.getInstance().registerSignalHandler(mHandler);
                 mAudioADAutoStart = mDataManager.getIntParameters(DataManager.TV_KEY_AD_SWITCH) == 1;
                 mIsTimeshiftingPlayed = true;
-                if (playerPlay(INDEX_FOR_MAIN, recordedProgram.getRecordingDataUri(),
-                        mAudioADAutoStart, true, 0, "", "").equals("ok")) {
+                if (dvrPlay(INDEX_FOR_MAIN, recordedProgram.getRecordingDataUri(),
+                        mAudioADAutoStart, true)) {
                     notifyChannelRetuned(uri);
                 } else {
                     DtvkitGlueClient.getInstance().unregisterSignalHandler(mHandler);
@@ -8049,6 +8049,29 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
     // atv player code end
 
+
+    private boolean dvrPlay(int index, String dvbUri, boolean ad_enable, boolean disable_audio) {
+        // 100 is offset defined same with tv_hal.
+        int audioAddr = 100 + (index == INDEX_FOR_MAIN ? HARDWARE_MAIN_DEVICE_ID : HARDWARE_PIP_DEVICE_ID);
+        synchronized (mLock) {
+            try {
+                JSONArray args = new JSONArray();
+                args.put(index);
+                args.put(dvbUri);
+                args.put(ad_enable);
+                args.put(disable_audio);
+                args.put(false);
+                args.put(audioAddr);
+                Log.d(TAG, "player.play: " + dvbUri);
+                JSONObject resp = DtvkitGlueClient.getInstance().request("Player.play", args);
+                return resp.optBoolean("data");
+            } catch (Exception e) {
+                Log.e(TAG, "dvrPlay = " + e.getMessage());
+            }
+        }
+        return false;
+    }
+
     private String playerPlay(int index, String dvbUri, boolean ad_enable, boolean disable_audio, int surface, String uri_cache1, String uri_cache2) {
         // 100 is offset defined same with tv_hal.
         int audioAddr = 100 + (index == INDEX_FOR_MAIN ? HARDWARE_MAIN_DEVICE_ID : HARDWARE_PIP_DEVICE_ID);
@@ -8314,11 +8337,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private boolean playerPlayTimeshiftRecording(int index, boolean startPlaybackPaused, boolean playFromCurrent) {
+        int audioAddr = 100 + (index == INDEX_FOR_MAIN ? HARDWARE_MAIN_DEVICE_ID : HARDWARE_PIP_DEVICE_ID);
         try {
             JSONArray args = new JSONArray();
             args.put(index);
             args.put(startPlaybackPaused);
             args.put(playFromCurrent);
+            args.put(audioAddr);
             DtvkitGlueClient.getInstance().request("Player.playTimeshiftRecording", args);
             return true;
         } catch (Exception e) {
