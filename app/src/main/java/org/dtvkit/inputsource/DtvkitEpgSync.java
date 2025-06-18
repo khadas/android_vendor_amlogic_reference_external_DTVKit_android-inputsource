@@ -46,11 +46,11 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     public static final int SIGNAL_COFDM = 2; // digital terrestrial
     public static final int SIGNAL_QAM = 4; // digital cable
     public static final int SIGNAL_ISDBT = 5;
-  public static final int SIGNAL_ANALOG = 8;
+    public static final int SIGNAL_ANALOG = 8;
     public static final int SIGNAL_ATSC_T = 16;
     public static final int SIGNAL_ATSC_C = 64;
 
-    boolean mIsUK = false;
+    private String mCurrentCountryName;
     ArrayMap<Integer, String> mChIdMap = new ArrayMap<>();
     com.droidlogic.dtvkit.inputsource.DataManager mDataManager;
     private Rrt5DataBaseManager mRrt5DataBaseManager = null;
@@ -163,7 +163,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         int dvbSource = TvContractUtils.dvbSourceToInt(getChannelTypeFilter());
         if (dvbSource != SIGNAL_ANALOG) {
             int countryCode = ParameterManager.getCurrentCountryCode();
-            mIsUK = "gbr".equals(ParameterManager.getIso3NameByCountryCode(countryCode));
+            mCurrentCountryName = ParameterManager.getIso3NameByCountryCode(countryCode);
             JSONArray refChTable = null;
             if (TvContractUtils.dvbSourceToInt(getChannelTypeFilter()) == SIGNAL_COFDM) {
                 if (mDataManager == null) {
@@ -701,13 +701,11 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     } else if (!TextUtils.isEmpty(content_level_1) || !TextUtils.isEmpty(content_level_2)) {
                         data.put("genre", !TextUtils.isEmpty(content_level_1) ? content_level_1 : content_level_2);
                     }
-                } else {
-                    String genre_str;
-                    if (genres.length == 0) {
-                        genre_str = !TextUtils.isEmpty(content_level_2) && content_value <= 0xff ? content_level_2 : content_level_1;
-                        if (!TextUtils.isEmpty(genre_str)) {
-                            data.put("genre", genre_str);
-                        }
+                } else if (genres.length == 0) {
+                    boolean isUKOrAU = "aus".equalsIgnoreCase(mCurrentCountryName) || "gbr".equalsIgnoreCase(mCurrentCountryName);
+                    String genreStr  = !TextUtils.isEmpty(content_level_2) && (content_value <= 0xff || !isUKOrAU) ? content_level_2 : content_level_1;
+                    if (!TextUtils.isEmpty(genreStr)) {
+                        data.put("genre", genreStr);
                     }
                 }
 
@@ -749,6 +747,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     @Override
     public void getProgramsForChannel(List<Program> container, Uri channelUri, Channel channel, long startMs, long endMs) {
         try {
+            int countryCode = ParameterManager.getCurrentCountryCode();
+            mCurrentCountryName = ParameterManager.getIso3NameByCountryCode(countryCode);
             String dvbUri = getDtvkitChannelUri(channel);
             if (DEBUG) {
                 Log.i(TAG, String.format("Get channel programs for epg sync. Uri %s, startMs %d, endMs %d",
@@ -808,7 +808,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     public List<Program> getAllProgramsForChannel(Uri channelUri, Channel channel) {
         List<Program> programs = new ArrayList<>();
         String dvbUri = getDtvkitChannelUri(channel);
-
+        int countryCode = ParameterManager.getCurrentCountryCode();
+        mCurrentCountryName = ParameterManager.getIso3NameByCountryCode(countryCode);
         try {
             JSONArray args = new JSONArray();
             args.put(dvbUri); // uri
@@ -976,7 +977,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 case "children's":
                     return new String[]{TvContract.Programs.Genres.FAMILY_KIDS};
                 case "music":
-                    if (mIsUK) {
+                    if ("gbr".equals(mCurrentCountryName)) {
                         return new String[]{TvContract.Programs.Genres.ENTERTAINMENT};
                     } else {
                         return new String[]{TvContract.Programs.Genres.MUSIC};
@@ -984,7 +985,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 case "arts":
                     return new String[]{TvContract.Programs.Genres.ARTS};
                 case "social":
-                    if (mIsUK) {
+                    if ("gbr".equals(mCurrentCountryName)) {
                         return new String[]{TvContract.Programs.Genres.NEWS};
                     } else {
                         return new String[]{TvContract.Programs.Genres.LIFE_STYLE};
@@ -1200,7 +1201,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     }
 
     private List<Channel> getIpChannel() {
-        if (!mIsUK || !FeatureUtil.getFeatureSupportFvp()) {
+        if (!"gbr".equals(mCurrentCountryName) || !FeatureUtil.getFeatureSupportFvp()) {
             Log.e(TAG, "not support get Ip channel ");
             return null;
         }
