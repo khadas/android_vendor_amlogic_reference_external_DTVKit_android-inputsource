@@ -330,6 +330,8 @@ public class SubtitleServerView extends FrameLayout {
         textView.setLineSpacing(0f, 0.9f);
         textView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(textView);
+        setWillNotDraw(false);
+        mPaint.setColor(Color.TRANSPARENT);
         DtvkitGlueClient.getInstance().setSubtileListener(mSubListener);
     }
 
