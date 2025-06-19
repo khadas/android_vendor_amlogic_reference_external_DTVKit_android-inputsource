@@ -3842,6 +3842,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mSessionState = SessionState.RELEASING;
             exitNumberSearch();
             doDestroyOverlay();
+            if (!mTeleTextMixNormal) {
+                mHandlerThreadHandle.sendEmptyMessage(MSG_SET_RECTANGLE);
+            }
             mMainHandle.removeCallbacksAndMessages(null);
             if (!hasAnotherSession(this)) {
                 deInitHbbtvResource();
