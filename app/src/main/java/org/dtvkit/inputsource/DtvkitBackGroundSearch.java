@@ -27,9 +27,6 @@ import android.widget.TextView;
 
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
-import com.droidlogic.dtvkit.inputsource.DataManager;
-import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
-import com.droidlogic.dtvkit.inputsource.TargetRegionManager;
 import com.droidlogic.dtvkit.inputsource.searchguide.DvbConflictHandler;
 import com.droidlogic.fragment.DvbsParameterManager;
 import com.droidlogic.fragment.ParameterManager;
@@ -77,6 +74,7 @@ public class DtvkitBackGroundSearch {
     private PowerManager.WakeLock mWakeLock = null;
     private PendingIntent mAlarmIntent = null;
     private String mUserMsg = "";
+    private int mDvbsOpType = 0;
     private boolean mNeedSetTargetRegion = false;
     private boolean mNeedLcnConflict = false;
     private final DvbConflictHandler mDvbConflictHandler;
@@ -101,11 +99,16 @@ public class DtvkitBackGroundSearch {
     }
 
     private boolean isNotSupportBackgroundSearch() {
-        return (mCurrentDvbSource != ParameterManager.SIGNAL_COFDM
-                && mCurrentDvbSource != ParameterManager.SIGNAL_QAM
-                && mCurrentDvbSource != ParameterManager.SIGNAL_ISDBT
-                && (mCurrentDvbSource != ParameterManager.SIGNAL_QPSK
-                || !"TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))));
+        if (mCurrentDvbSource == ParameterManager.SIGNAL_COFDM) {
+            return false;
+        } else if (mCurrentDvbSource == ParameterManager.SIGNAL_QAM) {
+            return false;
+        } else if (mCurrentDvbSource == ParameterManager.SIGNAL_ISDBT) {
+            return false;
+        } else if (mCurrentDvbSource == ParameterManager.SIGNAL_QPSK && mDvbsOpType > 0) {
+            return false;
+        }
+        return true;
     }
 
     private String getStartSearchCommand() {
@@ -120,7 +123,11 @@ public class DtvkitBackGroundSearch {
             }
             break;
             case ParameterManager.SIGNAL_QPSK: {
-                ret = "Dvbs.startDvbUpdate";
+                if (mDvbsOpType == DvbsParameterManager.OPERATOR_TKGS) {
+                    ret = "Dvbs.startDvbUpdate";
+                } else {
+                    ret = "Dvbs.startSearchEx";
+                }
             }
             break;
             case ParameterManager.SIGNAL_ISDBT: {
@@ -170,7 +177,7 @@ public class DtvkitBackGroundSearch {
                 break;
             case ParameterManager.SIGNAL_QPSK:
                 args.put("quick");
-                args.put(0x0301);
+                args.put(mDvbsOpType);
                 args.put("fti");
                 args.put(getLnbList().toString());
                 args.put("standby");
@@ -185,32 +192,36 @@ public class DtvkitBackGroundSearch {
     }
     private JSONObject getLnbList() {
         DvbsParameterManager mDvbsParameterManager = mParameterManager.getDvbsParaManager();
-        List<String> lnbList = mDvbsParameterManager.getLnbWrap().getLnbIdList();
         JSONObject lnbArgs = new JSONObject();
         JSONArray lnbArgs_array = new JSONArray();
-        Log.i(TAG, "initSearchParameter lnbList = " + lnbList);
         try {
-            for (String id : lnbList) {
+            if (mDvbsOpType == DvbsParameterManager.OPERATOR_TIVUSAT) {
+                int bound_lnb = mDvbsParameterManager.getSatelliteWrap().getSatelliteByName("HotBird 13E").getLinkedLnb();
                 JSONObject obj = new JSONObject();
-                if (!mDvbsParameterManager.getSatelliteNameListSelected(id).isEmpty()) {
-                    obj.put("lnb", id);
-                    lnbArgs_array.put(obj);
-                }
-            }
-            Log.i(TAG, "initSearchParameter lnbArgs_array = " + lnbArgs_array);
-            if (lnbArgs_array.length() > 0) {
+                obj.put("lnb", String.valueOf(bound_lnb));
+                lnbArgs_array.put(obj);
                 lnbArgs.put("lnblist", lnbArgs_array);
+            } else {
+                List<String> lnbList = mDvbsParameterManager.getLnbWrap().getLnbIdList();
+                for (String id : lnbList) {
+                    JSONObject obj = new JSONObject();
+                    if (!mDvbsParameterManager.getSatelliteNameListSelected(id).isEmpty()) {
+                        obj.put("lnb", id);
+                        lnbArgs_array.put(obj);
+                    }
+                }
+                if (lnbArgs_array.length() > 0) {
+                    lnbArgs.put("lnblist", lnbArgs_array);
+                }
             }
         } catch (Exception e) {
             Log.e(TAG, "getLnbList" + e.getMessage());
         }
+        Log.i(TAG, "initSearchParameter lnbArgs = " + lnbArgs);
         return lnbArgs;
     }
 
     public void startBackGroundAutoSearch() {
-        if (isNotSupportBackgroundSearch()) {
-            return;
-        }
         startMonitoringSearch();
         mFoundServiceNumber = 0;
         try {
@@ -513,7 +524,7 @@ public class DtvkitBackGroundSearch {
             }
         } else {
             if (mCurrentDvbSource == ParameterManager.SIGNAL_QPSK
-                    && "TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))) {
+                    && mDvbsOpType == DvbsParameterManager.OPERATOR_TKGS) {
                 setTKGSUserMsg();
             }
             onSearchFinished();
@@ -528,17 +539,22 @@ public class DtvkitBackGroundSearch {
         }
         int dvbSource = mCurrentDvbSource;
         int mode = mParameterManager.getIntParameters(ParameterManager.AUTO_SEARCHING_MODE);
-        Log.d(TAG, "mode = " + mode + ", signal type= " + mCurrentDvbSource);
-        if (isNotSupportBackgroundSearch()) {
-            Log.w(TAG, "only dvbt/c/TKGS and ISDB-T will do automatic search.");
-            return;
-        }
-
-        if (intent.getBooleanExtra("tkgs_standby_search", false)) {
-            if (dvbSource != ParameterManager.SIGNAL_QPSK) {
-                Log.i(TAG, "Currently not in DVBS format, finish");
+        mDvbsOpType = 0;
+        if (mCurrentDvbSource == ParameterManager.SIGNAL_QPSK) {
+            String dvbsOpMode = mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE);
+            if ("TKGS".equals(dvbsOpMode)) {
+                mDvbsOpType = DvbsParameterManager.OPERATOR_TKGS;
+            } else if ("Tivusat".equals(dvbsOpMode)) {
+                mDvbsOpType = DvbsParameterManager.OPERATOR_TIVUSAT;
+            } else {
+                Log.w(TAG, "DVBS OP not support:" + dvbsOpMode);
                 return;
             }
+        }
+        Log.d(TAG, "mode = " + mode + ", signal type= " + mCurrentDvbSource);
+        if (isNotSupportBackgroundSearch()) {
+            Log.w(TAG, "current source and op don't support automatic search.");
+            return;
         }
         // reset data
         mUserMsg = "";
@@ -580,12 +596,14 @@ public class DtvkitBackGroundSearch {
     private void setNextAlarm(Context context) {
         Intent intent = new Intent(AUTOMATIC_SEARCHING_ACTION);
         AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
-        if (mCurrentDvbSource == ParameterManager.SIGNAL_QPSK
-                && "TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))) {
+        if (mCurrentDvbSource == ParameterManager.SIGNAL_QPSK) {
             if (mAlarmIntent != null) {
                 alarmManager.cancel(mAlarmIntent);
             }
-            intent.putExtra("tkgs_standby_search", true);
+            if (mDvbsOpType == 0) {
+                Log.e(TAG, "setNextAlarm invalid OP=" + mDvbsOpType);
+                return;
+            }
             mAlarmIntent = PendingIntent.getBroadcast(context, 0, intent, PendingIntent.FLAG_IMMUTABLE);
             long current = System.currentTimeMillis();
             long alarmTime = current + TimeUnit.HOURS.toMillis(8);

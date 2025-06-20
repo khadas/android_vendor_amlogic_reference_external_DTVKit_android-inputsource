@@ -17,6 +17,7 @@ import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.inputsource.CiPowerMonitor;
 import com.droidlogic.dtvkit.inputsource.DataManager;
 import com.droidlogic.dtvkit.inputsource.DtvkitBackGroundSearch;
+import com.droidlogic.fragment.DvbsParameterManager;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.PropSettingManager;
 
@@ -87,7 +88,7 @@ public class GlobalBroadcastManager {
             switch (action) {
                 case Intent.ACTION_SCREEN_OFF:
                     updateTvSource();
-                    updateTKGSAlarmTime();
+                    updateDvbsAlarmTime();
                     if (mCurSource > 0 && mCurSource <= ParameterManager.SIGNAL_QAM) {
                         CiPowerMonitor.getInstance(context).onReceiveScreenOff();
                     }
@@ -197,18 +198,20 @@ public class GlobalBroadcastManager {
         return response;
     }
 
-    private void updateTKGSAlarmTime() {
-        if (updateTvSource() == ParameterManager.SIGNAL_QPSK
-                && "TKGS".equals(mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE))) {
+    private void updateDvbsAlarmTime() {
+        if (updateTvSource() == ParameterManager.SIGNAL_QPSK) {
+            String dvbsOpMode = mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE);
             Intent intent = new Intent(DtvkitBackGroundSearch.AUTOMATIC_SEARCHING_ACTION);
-            intent.putExtra("tkgs_standby_search", true);
+            if (!"TKGS".equals(dvbsOpMode)) {
+                return;
+            }
             AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
             PendingIntent mAlarmIntent = PendingIntent.getBroadcast(mContext, 0, intent, PendingIntent.FLAG_IMMUTABLE);
             if (mAlarmIntent != null) {
                 alarmManager.cancel(mAlarmIntent);
                 long current = System.currentTimeMillis();
                 long alarmTime = current + TimeUnit.MINUTES.toMillis(5);
-                Log.d(TAG, "current =" + new Date(current) + "   alarmTime =" + new Date(alarmTime));
+                Log.d(TAG, "current =" + new Date(current) + "   alarmTime =" + new Date(alarmTime) + ", OpMode=" + dvbsOpMode);
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarmTime, mAlarmIntent);
             }
         }
