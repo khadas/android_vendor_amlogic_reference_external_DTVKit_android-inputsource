@@ -8560,6 +8560,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_SS, audioSS);
                     bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD_SS, audioAd && audioSS);
                     bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_HI, audioHi);
+                    track.setAudioDescription(audioAd);
+                    track.setSpokenSubtitle(audioSS);
+                    track.setHardOfHearing(audioHi);
                 }
                 bundle.putInt("suffix", 0);
                 for (int k = i; k > 0; k--) {
