@@ -71,7 +71,7 @@ public class GlobalBroadcastManager {
     }
 
     private int updateTvSource() {
-        if (mCurSource == 0 && mParameterManager != null) {
+        if (mParameterManager != null) {
             mCurSource = mParameterManager.getCurrentDvbSource();
         }
         return mCurSource;
