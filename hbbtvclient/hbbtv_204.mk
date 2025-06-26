@@ -61,6 +61,20 @@ LOCAL_VENDOR_MODULE := true
 LOCAL_CHECK_ELF_FILES := false
 include $(BUILD_PREBUILT)
 
+include $(CLEAR_VARS)
+LOCAL_MODULE_CLASS := SHARED_LIBRARIES
+LOCAL_MODULE := liborblib_security_jni
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+LOCAL_MULTILIB := both
+LOCAL_SDK_VERSION := current
+LOCAL_SRC_FILES_32 := lib204/armeabi-v7a/liborblib_security_jni.so
+LOCAL_SRC_FILES_64 := lib204/arm64-v8a/liborblib_security_jni.so
+LOCAL_MODULE_SUFFIX := .so
+LOCAL_VENDOR_MODULE := true
+LOCAL_CHECK_ELF_FILES := false
+include $(BUILD_PREBUILT)
+
 # release opapp jar
 include $(CLEAR_VARS)
 LOCAL_MODULE_CLASS := JAVA_LIBRARIES
