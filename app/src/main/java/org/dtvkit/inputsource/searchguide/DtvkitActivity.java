@@ -42,12 +42,10 @@ public class DtvkitActivity extends Activity {
             JSONObject resp = DtvkitGlueClient.getInstance().request("Dvb.getDtvDeviceState", args);
             boolean ok = resp.optBoolean("data");
             if (!ok) {
-                Log.e(TAG, "DtvDevice not ready");
-                return false;
+                DtvkitGlueClient.getInstance().request("Dvb.requestDtvDevice", args);
             }
         } catch (Exception ignored) {
-            // legacy compatible
-            return true;
+            return false;
         }
         return true;
     }

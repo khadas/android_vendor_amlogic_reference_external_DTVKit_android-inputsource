@@ -11,6 +11,7 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.media.tv.TvInputInfo;
 import android.os.Bundle;
+import android.os.CountDownTimer;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Message;
@@ -40,7 +41,6 @@ import android.widget.Toast;
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.inputsource.DataManager;
-import com.droidlogic.dtvkit.inputsource.searchguide.DtvkitDvbScanSelect;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 import com.droidlogic.dtvkit.inputsource.DtvkitRequest;
 import com.droidlogic.dtvkit.inputsource.PvrStatusConfirmManager;
@@ -52,9 +52,7 @@ import com.droidlogic.settings.ConstantManager;
 
 import com.droidlogic.dtvkit.inputsource.searchguide.DataPresenter;
 import com.droidlogic.dtvkit.inputsource.searchguide.DtvkitDvbsSetupFragment;
-import com.droidlogic.dtvkit.inputsource.searchguide.OnNextListener;
 import com.droidlogic.dtvkit.inputsource.searchguide.SearchStageFragment;
-import com.droidlogic.dtvkit.inputsource.searchguide.SimpleListFragment;
 import com.droidlogic.settings.PropSettingManager;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
@@ -101,23 +99,47 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
     private TextView mChannelInfo;
     private ProgressBar mSearchProgress;
 
-    private boolean mHideByDiSEqCMsg = false;
+    private Spinner mChannelTypeSpinner;
+    private Spinner mServiceTypeSpinner;
+
+    private boolean mRcvAutoDiSEqCMsg = false;
     private boolean mSearchByManualDiSEqC = false;
     private boolean mSearchByManualTKGS = false;
 
     private final DtvkitGlueClient.SignalHandler mHandler = (signal, data) -> {
         Log.d(TAG, "onSignal = " + signal + ", " + data);
-        if (signal.equals("DvbsStatusChanged") || signal.equals("AutoDiseqcStatusChanged")) {
+        if (signal.equals("DvbsStatusChanged") || signal.equals("AutoDiseqcStatusChanged")
+            || signal.equals("M7LoadFstStatusChanged")) {
             int progress = getSearchProcess(data);
             if (mThreadHandler != null) {
                 mThreadHandler.removeMessages(MSG_ON_SIGNAL);
-                Message msg = mThreadHandler.obtainMessage(MSG_ON_SIGNAL, progress, 0, null);
+                int type = signal.equals("DvbsStatusChanged") ? 0 : 1;
+                Message msg = mThreadHandler.obtainMessage(MSG_ON_SIGNAL, progress, type, null);
                 boolean info = mThreadHandler.sendMessageDelayed(msg, 0);
             }
         } else if (signal.equals("DiseqcConfirmRequired")) {
-            mHideByDiSEqCMsg = true;
-            if (getListener() != null) {
-                getListener().onNext(DtvkitDvbsSetupFragment.this, DataPresenter.FRAGMENT_MANUAL_DISEQC);
+            if (mSearchByManualDiSEqC) {
+                mRcvAutoDiSEqCMsg = false;
+                sendFinishSearch(true);
+            } else {
+                mRcvAutoDiSEqCMsg = true;
+                sendFinishSearch(false);
+            }
+            if (mRcvAutoDiSEqCMsg && getActivity() != null) {
+                List<String> satellites = new ArrayList<>();
+                JSONArray results = data.optJSONArray("result");
+                if (results != null) {
+                    for (int i = 0; i < results.length(); i++) {
+                        JSONObject obj = results.optJSONObject(i);
+                        String name = obj.optString("satellite");
+                        if (!TextUtils.isEmpty(name)) {
+                            satellites.add(name);
+                        }
+                    }
+                }
+                getActivity().runOnUiThread(() -> {
+                    showSearchInformationDialog(getContext(), signal, satellites, null);
+                });
             }
         }
         if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7) {
@@ -376,9 +398,9 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
 
         fecMode.setSelection(mDataManager.getIntParameters(DataManager.KEY_FEC_MODE));
         modulationMode.setSelection(mDataManager.getIntParameters(DataManager.KEY_MODULATION_MODE));
-        Spinner channelTypeSpinner = (Spinner) view.findViewById(R.id.channel_type);
-        channelTypeSpinner.setSelection(getCurrentChannelType());
-        channelTypeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        mChannelTypeSpinner = (Spinner) view.findViewById(R.id.channel_type);
+        mChannelTypeSpinner.setSelection(getCurrentChannelType());
+        mChannelTypeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
                 if (DataPresenter.getOperateType() != DvbsParameterManager.OPERATOR_M7 && DataPresenter.getOperateType() != DvbsParameterManager.OPERATOR_TKGS) {
@@ -390,9 +412,9 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
             public void onNothingSelected(AdapterView<?> adapterView) {
             }
         });
-        Spinner serviceTypeSpinner = (Spinner) view.findViewById(R.id.service_type);
-        serviceTypeSpinner.setSelection(getCurrentServiceType());
-        serviceTypeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+        mServiceTypeSpinner = (Spinner) view.findViewById(R.id.service_type);
+        mServiceTypeSpinner.setSelection(getCurrentServiceType());
+        mServiceTypeSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> adapterView, View view, int i, long l) {
                 if (DataPresenter.getOperateType() != DvbsParameterManager.OPERATOR_M7 && DataPresenter.getOperateType() != DvbsParameterManager.OPERATOR_TKGS) {
@@ -414,13 +436,16 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
             Log.d(TAG, "disable UI widget");
             nit.setEnabled(false);
             fecMode.setEnabled(false);
-            serviceTypeSpinner.setEnabled(false);
-            channelTypeSpinner.setEnabled(false);
 
             //Set default parameters
             nit.setChecked(Boolean.TRUE);
-            channelTypeSpinner.setSelection(0);
-            serviceTypeSpinner.setSelection(0);
+
+            if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_TKGS) {
+                mServiceTypeSpinner.setEnabled(false);
+                mChannelTypeSpinner.setEnabled(false);
+                mChannelTypeSpinner.setSelection(0);
+                mServiceTypeSpinner.setSelection(0);
+            }
         }
 
         return view;
@@ -448,7 +473,7 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
                     break;
                 }
                 case MSG_ON_SIGNAL: {
-                    dealOnSignal(msg.arg1);
+                    dealOnSignal(msg.arg1, msg.arg2);
                     break;
                 }
                 case MSG_FINISH: {
@@ -499,6 +524,12 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
         if (mOptional != null) {
             mOptional.setEnabled(stop);
         }
+        if (mChannelTypeSpinner != null) {
+            mChannelTypeSpinner.setEnabled(stop);
+        }
+        if (mServiceTypeSpinner != null) {
+            mServiceTypeSpinner.setEnabled(stop);
+        }
         Log.i(TAG, String.format("Search status \"%s\"", reason));
         if (mSearchStatus != null) {
             mSearchStatus.setText(String.format("%s\t%s", reason, ""));
@@ -511,19 +542,17 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
         }
         if (mSearchProgress != null) {
             mSearchProgress.setIndeterminate(progressBarUi);
+            if (stop) {
+                mSearchProgress.setProgress(0);
+            }
         }
     }
 
-    private void dealOnSignal(int progress) {
-        Log.d(TAG, "onSignal progress = " + progress);
+    private void dealOnSignal(int progress, int signalType) {
+        Log.d(TAG, "onSignal progress = " + progress + ", type = " + signalType);
         if (!mStartSearch) {
             Log.w(TAG, "onSignal but search is finished.");
             return;
-        }
-        if (mSearchProgress != null) {
-            if (mSearchProgress.getProgress() == progress) {
-                return;
-            }
         }
         int found = getFoundServiceNumberOnSearch();
         setSearchProgress(progress);
@@ -531,7 +560,7 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
         int qualityStatus = mParameterManager.getQualityStatus();
         setSearchStatus(String.format(Locale.ENGLISH, "Searching (%d%%)", progress), "");
         setStrengthAndQualityStatus(String.format(Locale.getDefault(), "Strength: %d%%", strengthStatus), String.format(Locale.getDefault(), "Quality: %d%%", qualityStatus), String.format(Locale.getDefault(), "Channel: %d", found));
-        if (progress >= 100) {
+        if (signalType == 0 && progress >= 100) {
             sendFinishSearch(true);
             if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_TKGS) {
                 String msg = mParameterManager.getTKGSUserMessage();
@@ -543,28 +572,26 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
     }
 
     private void sendFinishSearch(boolean sync) {
+        Log.d(TAG, "sendFinishSearch sync=" + sync);
         mStartSearch = false;
         stopMonitoringSearch();
-        mThreadHandler.post(()-> {
-            Log.d(TAG, "sendFinishSearch over");
-            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
-            if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7
-                    && !mSearchByManualDiSEqC) {
-                mParameterManager.getDvbsParaManager().getSatelliteWrap().autoDiseqcStop();
-            } else {
-                JSONArray args = new JSONArray();
-                args.put(true);
-                try {
-                    DtvkitGlueClient.getInstance().request("Dvbs.finishSearch", args);
-                } catch (Exception e) {
-                    e.printStackTrace();
-                }
+        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+        if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7
+                && !mSearchByManualDiSEqC) {
+            mParameterManager.getDvbsParaManager().getSatelliteWrap().autoDiseqcStop();
+        } else {
+            JSONArray args = new JSONArray();
+            args.put(true);
+            try {
+                DtvkitGlueClient.getInstance().request("Dvbs.finishSearch", args);
+            } catch (Exception e) {
+                e.printStackTrace();
             }
-            if (sync) {
-                updateSearchUi(true, true, "Finishing search");
-                onSearchFinished();
-            }
-        });
+        }
+        if (sync) {
+            mThreadHandler.removeMessages(MSG_FINISH_SEARCH);
+            Log.d(TAG, "sendFinishSearch result=" + mThreadHandler.sendEmptyMessage(MSG_FINISH_SEARCH));
+        }
     }
 
     private void setSearchProgress(final int progress) {
@@ -855,7 +882,7 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
         mStartSearch = true;
         DtvkitRequest.getInstance().request(mThreadHandler, () -> {
             boolean success = false;
-            if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7
+            if (!mRcvAutoDiSEqCMsg && DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7
                     && !mSearchByManualDiSEqC) {
                 success = mParameterManager.getDvbsParaManager().getSatelliteWrap().autoDiSEqcRecognize();
             } else {
@@ -874,6 +901,12 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
                     }
                 } catch (Exception e) {
                     updateSearchUi(true, false, e.getMessage());
+                }
+                if (mRcvAutoDiSEqCMsg && DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7) {
+                    // if AutoDesiqc receive the RcvDiSEqCMsg, transfers to mSearchByManualDiSEqC search
+                    // manual M7 search receive the RcvDiSEqCMsg, means search failed
+                    mRcvAutoDiSEqCMsg = false;
+                    mSearchByManualDiSEqC = true;
                 }
             }
             mStartSearch = success;
@@ -1044,19 +1077,13 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
     @Override
     public void onHiddenChanged(boolean hidden) {
         if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_SKY_D
+            || DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7
             || DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_ASTRA_HD_PLUS) {
-            Log.i(TAG, "onHiddenChanged hidden => " + hidden + ", HideByDiSEqCMsg=" + mHideByDiSEqCMsg);
-            if (hidden) {
-                if (mHideByDiSEqCMsg) {
-                    // abort search
-                    sendFinishSearch(false);
-                }
-            } else {
-                if (mHideByDiSEqCMsg) {
-                    // restart search
-                    startSearch();
-                }
-                mHideByDiSEqCMsg = false;
+            Log.i(TAG, "onHiddenChanged hidden => " + hidden + ", RcvDiSEqCMsg=" + mRcvAutoDiSEqCMsg);
+            if (mRcvAutoDiSEqCMsg && !hidden) {
+                // restart search
+                mRcvAutoDiSEqCMsg = false;
+                startSearch();
             }
         }
     }
@@ -1119,6 +1146,71 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
                     alert.dismiss();
                     return false;
                 }
+            });
+        } else if ("DiseqcConfirmRequired".equals(searchType)) {
+            boolean success;
+            if (data != null && !data.isEmpty()) {
+                dialogTitle.setText("Diseqc Config Success\n");
+                ArrayAdapter<String> adapter = new ArrayAdapter<>(getActivity(),android.R.layout.simple_list_item_1, data);
+                listView.setAdapter(adapter);
+                listView.setVisibility(View.VISIBLE);
+                success = true;
+                alert.setCancelable(false);
+            } else {
+                success = false;
+                dialogTitle.setText("Diseqc Config Failed\n");
+                confirm.setVisibility(View.GONE);
+                cancel.setVisibility(View.GONE);
+                alert.setCancelable(true);
+                alert.setOnKeyListener(new DialogInterface.OnKeyListener() {
+                    @Override
+                    public boolean onKey(DialogInterface dialogInterface, int i, KeyEvent keyEvent) {
+                        alert.dismiss();
+                        updateSearchUi(true, false, getString(R.string.strSearchNotStarted));
+                        sendFinishSearch(true);
+                        return false;
+                    }
+                });
+            }
+            confirm.setText("Start Search\n");
+            cancel.setText("Go To Satellites SetUp\n");
+            CountDownTimer countDownTimer = new CountDownTimer(success ? 10000 : 2000, 1000) {
+                @Override
+                public void onTick(long millisUntilFinished) {
+                    long seconds = millisUntilFinished / 1000;
+                    if (success) {
+                        confirm.setText("Start Search (" + seconds + "s)\n");
+                    }
+                }
+
+                @Override
+                public void onFinish() {
+                    Log.i(TAG, "counter down timeout");
+                    if (success) {
+                        confirm.setText("Start Search\n");
+                        startSearch();
+                    } else {
+                        updateSearchUi(true, false, getString(R.string.strSearchNotStarted));
+                        sendFinishSearch(true);
+                    }
+
+                    alert.dismiss();
+                }
+            };
+            countDownTimer.start();
+            cancel.setOnClickListener(v -> {
+                countDownTimer.cancel();
+                Log.i(TAG, "user go to setup");
+                if (getListener() != null) {
+                    getListener().onNext(DtvkitDvbsSetupFragment.this, DataPresenter.FRAGMENT_MANUAL_DISEQC);
+                }
+                alert.dismiss();
+            });
+            confirm.setOnClickListener(v -> {
+                countDownTimer.cancel();
+                Log.i(TAG, "user start");
+                startSearch();
+                alert.dismiss();
             });
         }
 
