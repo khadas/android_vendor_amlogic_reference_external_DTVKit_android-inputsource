@@ -172,8 +172,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     /*teletext region id*/
     private int mRegionId = 0;
-    private String mDynamicDbSyncTag = "";
-    private String mCiTuneServiceUri = "";
 
     // Mutex for all mutable shared state.
     private final Object mLock = new Object();
@@ -603,19 +601,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 DtvkitTvInputSession mainSession = getMainTunerSession();
                 Bundle bundle = new Bundle();
                 if (TextUtils.equals("DvbUpdatedChannel", from)
-                    || TextUtils.equals("TVStatusChanged", from)) {
+                        || TextUtils.equals("TVStatusChanged", from)
+                        || TextUtils.equals("CiplusUpdateService", from)) {
                     sendEmptyMessageToInputThreadHandler(MSG_STOP_MONITOR_SYNCING);
                     if (mainSession != null) {
                         mainSession.sendBundleToAppByTif(ConstantManager.EVENT_CHANNEL_LIST_UPDATED, bundle);
                         mainSession.sendMsgTsUpdate();
                     }
-                } else if (TextUtils.equals("CiplusUpdateService", from)) {
-                    sendEmptyMessageToInputThreadHandler(MSG_STOP_MONITOR_SYNCING);
-                    if (TextUtils.equals(from, mDynamicDbSyncTag) && mainSession != null) {
-                        bundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_CHANNEL_UPDATED);
-                        mainSession.sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, bundle);
-                    }
-                    mDynamicDbSyncTag = "";
                 } else {
                     Log.d(TAG, "syncReceiver, ignore Msg is from:" + from);
                 }
@@ -1674,17 +1666,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
             intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, parameters);
             startService(intent);
-            if (TextUtils.isEmpty(mDynamicDbSyncTag)) {
-                mDynamicDbSyncTag = signal;
-                sendEmptyMessageToInputThreadHandler(MSG_START_MONITOR_SYNCING);
-            } else if (TextUtils.equals(signal, mDynamicDbSyncTag)) {
-                DtvkitTvInputSession mainSession = getMainTunerSession();
-                if (mainSession != null) {
-                    Bundle bundle = new Bundle();
-                    bundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_CHANNEL_UPDATED);
-                    mainSession.sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, bundle);
-                }
-            }
+            sendEmptyMessageToInputThreadHandler(MSG_START_MONITOR_SYNCING);
         } else if (signal.equals("acquireWakeLock")) {
             String reason = data.optString("reason");
             PowerManager pm = getSystemService(PowerManager.class);
@@ -5681,10 +5663,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "CiTuneServiceInfo s_id " + s_id + " t_id " + t_id + " onet_id " + onet_id + " tune_type " + tune_type);
                         Channel foundChannelById = TvContractUtils.getChannelByNetworkTransportServiceId(outService.getContentResolver(), onet_id, t_id, s_id);
                         if (foundChannelById != null) {
-                            mCiTuneServiceUri = getChannelInternalDvbUri(foundChannelById);
-                            Log.i(TAG, "mCiTuneServiceUri : " + mCiTuneServiceUri);
-                            removeMessageInInputThreadHandler(MSG_RESET_CI_TUNE_SERVICE_URI);
-                            sendDelayedEmptyMessageToInputThreadHandler(MSG_RESET_CI_TUNE_SERVICE_URI, MSG_RESET_CI_TUNE_SERVICE_URI_DELAY);
                             Bundle channelBundle = new Bundle();
                             channelBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_HOST_CONTROL);
                             channelBundle.putString(ConstantManager.VALUE_CI_PLUS_TUNE_TYPE, ConstantManager.VALUE_CI_PLUS_TUNE_TYPE_SERVICE);
@@ -6122,7 +6100,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         // protected static final int MSG_DO_RELEASE_SPECIFIED_SESSION = 17;
         protected static final int MSG_TRY_STOP_TIMESHIFT = 18;
         protected static final int MSG_TS_UPDATE = 19;
-        protected static final int MSG_RESET_CI_TUNE_SERVICE_URI = 20;
         protected static final int MSG_SET_STREAM_VOLUME = 21;
         protected static final int MSG_EVENT_SUBTITLE_OPENED = 22;
         protected static final int MSG_NUMBER_SEARCH = 23;
@@ -6163,7 +6140,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_CHECK_RESOLUTION_PERIOD = 1000;//MS
         protected static final int MSG_UPDATE_TRACK_INFO_DELAY = 2000;//MS
         protected static final int MSG_CHECK_PARENTAL_CONTROL_PERIOD = 2000;//MS
-        protected static final int MSG_RESET_CI_TUNE_SERVICE_URI_DELAY = 2000;//MS
         protected static final int MSG_BLOCK_MUTE_OR_UNMUTE_PERIOD = 100;//MS
         protected static final int MSG_GET_SIGNAL_STRENGTH_PERIOD = 1000;//MS
         protected static final int MSG_CHECK_REC_PATH_PERIOD = 1000;//MS
@@ -6460,10 +6436,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             Log.i(TAG,"MSG_TS_UPDATE and dtvkit not tuned");
                         }
-                        break;
-                    case MSG_RESET_CI_TUNE_SERVICE_URI:
-                        Log.i(TAG,"reset mCiTuneServiceUri");
-                        mCiTuneServiceUri = "";
                         break;
                     case MSG_NUMBER_SEARCH:
                         onFinish(false, false);
