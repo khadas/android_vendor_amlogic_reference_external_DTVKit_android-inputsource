@@ -508,6 +508,9 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     return j;
                 }
             }
+            // if not found, we set to default(first)
+            mParameterManager.setOperatorType(ParameterManager.SIGNAL_QAM,
+                ((JSONObject) mOperatorList.get(0)).optInt("operators_value"));
         } catch (Exception ignored) {
         }
         return 0;
