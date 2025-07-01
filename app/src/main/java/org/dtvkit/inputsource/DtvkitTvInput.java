@@ -6501,10 +6501,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             String startupLocation = data.getString("startup_location");
                             String launchLocation = data.getString("launch_location");
                             String tuneUri = data.getString("tune_uri");
+                            String launchParams = data.getString("op_app_launch_params");
                             Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN appId : " + appId + " orgId : " + orgId + " startupLocation : " + startupLocation
-                            + " launchLocation : " + launchLocation + " tuneUri : " + tuneUri);
+                            + " launchLocation : " + launchLocation + " tuneUri : " + tuneUri + " launchParams : " + launchParams);
                             if (null != mHbbTvManager) {
-                                mHbbTvManager.loadOpApp(appId, orgId, launchLocation, startupLocation, tuneUri);
+                                mHbbTvManager.loadOpApp(appId, orgId, launchLocation, startupLocation, tuneUri, launchParams);
                             }
                         } else {
                             Bundle data = msg.getData();
