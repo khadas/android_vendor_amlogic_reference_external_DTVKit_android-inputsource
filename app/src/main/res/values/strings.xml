@@ -158,6 +158,7 @@
 
     <string name="allow">ALLOW</string>
     <string name="deny">DENY</string>
+    <string name="string_tune_update_not_touch_remote_tip">Channel Tune update, key will be ignored!</string>
     <!-- tkgs strings-->
     <string name="string_tkgs_operate_mode">Operate Mode</string>
     <string name="string_tkgs_locator_list">TKGS Locator List</string>

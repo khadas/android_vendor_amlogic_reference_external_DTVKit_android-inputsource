@@ -180,6 +180,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     //ci authentication
     private boolean mCiAuthenticatedStatus = false;
+    private boolean bKeyDisabled = false;
 
     private ContentResolver mContentResolver;
     private TvInputManager mTvInputManager;
@@ -1643,6 +1644,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private final DtvkitGlueClient.SignalHandler mChannelUpdateHandler = (signal, data) -> {
         if (signal.equals("DvbUpdatedChannel")) {
             Log.i(TAG, "DvbUpdatedChannel");
+            bKeyDisabled = false;
             DtvkitTvInputSession mainSession = getMainTunerSession();
             if (mainSession != null) {
                 mainSession.mTuneInfo.update = true;
@@ -3843,6 +3845,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public void onRelease() {
             Log.i(TAG, "onRelease");
+            bKeyDisabled = false;
             if (!isSessionAvailable()) {
                 Log.w(TAG, "Session is released!!!");
                 return;
@@ -4876,6 +4879,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.i(TAG, "onKeyDown skip as ci Authentication");
                 showToast(R.string.play_ci_authentication);
                 return true;
+            } else if (bKeyDisabled) {
+                showToast(R.string.string_tune_update_not_touch_remote_tip);
+                return true;
             }
             /* It's possible for a keypress to be registered before the overlay is created */
             if (mView == null) {
@@ -4908,6 +4914,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mCiAuthenticatedStatus) {
                 Log.i(TAG, "onKeyDown skip as ci Authentication");
                 showToast(R.string.play_ci_authentication);
+                return true;
+            } else if (bKeyDisabled) {
+                showToast(R.string.string_tune_update_not_touch_remote_tip);
                 return true;
             }
             /* It's possible for a keypress to be registered before the overlay is created */
@@ -5933,6 +5942,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     notifySessionEvent(ConstantManager.ACTION_AUDIO_TRACK_SELECTED, null);
                     sendUpdateTrackMsg();
                     playerSetAdParams(0);
+                } else if (signal.equals("NotifyStartRetuneUpdate")) {
+                    bKeyDisabled = true;
+                    mMainHandle.post(()->showToast(R.string.string_tune_update_not_touch_remote_tip));
                 } else if (signal.equals("TkgsStartTuneUpdate")) {
                     mMainHandle.post(()->showToast(R.string.string_tune_update_tip));
                 } else if (signal.equals("TkgsFinishTuneUpdate")) {
