@@ -1467,12 +1467,19 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     Log.d(TAG, "spinner_1_search_method onItemSelected position = " + position);
                     mDataManager.saveIntParameters(DataManager.KEY_IS_FREQUENCY, position);
                     updateUi();
-                    if (isFrequencyMode == DataManager.VALUE_FREQUENCY_MODE) {
-                        trylockForScanParaChange();
-                    } else {
-                        int bandwidthPosition = getParamIndexFromChannelTable(UI.dvbSearchChannelNumber, "bandWidth");
-                        spinner_2_dvbt_bandwidth.setSelection(bandwidthPosition);
-                        mDataManager.saveIntParameters(DataManager.KEY_DVBT_BANDWIDTH, bandwidthPosition);
+                    if (isFrequencyMode != DataManager.VALUE_FREQUENCY_MODE) {
+                        if (mIsDvbt) {
+                            int bandwidthPosition = getParamIndexFromChannelTable(UI.dvbSearchChannelNumber, "bandWidth");
+                            spinner_2_dvbt_bandwidth.setSelection(bandwidthPosition);
+                            mDataManager.saveIntParameters(DataManager.KEY_DVBT_BANDWIDTH, bandwidthPosition);
+                        } else {
+                            int modulationPosition = getParamIndexFromChannelTable(UI.dvbSearchChannelNumber, "modulation");
+                            spinner_3_qam_mode.setSelection(modulationPosition);
+                            mDataManager.saveIntParameters(DataManager.KEY_DVBC_MODE, modulationPosition);
+                            if (mDvbcSymAutoEdit != null) {
+                                mDvbcSymAutoEdit.updateDefault(getParamIndexFromChannelTable(UI.dvbSearchChannelNumber, "symbol"));
+                            }
+                        }
                     }
                 }
 
@@ -1486,8 +1493,12 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 @Override
                 public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                     if (position == dvbSearchChannelNumber) {
-                        Log.d(TAG, "spinner_channel_number select same position = " + position);
-                        return;
+                        if (mIsDvbt ? (dvbtBandwidth == getParamIndexFromChannelTable(position, "bandWidth") &&
+                                dvbMode == getParamIndexFromChannelTable(position, "mode"))
+                                : (getParamIndexFromChannelTable(position, "modulation") == dvbMode)) {
+                            Log.d(TAG, "spinner_channel_number select same position = " + position);
+                            return;
+                        }
                     }
                     dvbSearchChannelNumber = position;
                     Log.d(TAG, "spinner_channel_number onItemSelected position = " + position);
@@ -1688,7 +1699,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 }
                 updateDvbcOperator(spinner_2_dvbc_operator.getSelectedItemPosition());
             }
-
+            trylockForScanParaChange();
             if (searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
                 if (!isPipOrFccEnable()) {
                     findViewById(R.id.channel_holder).setVisibility(View.GONE);
