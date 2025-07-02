@@ -25,13 +25,17 @@ public class HbbTvOverlayView extends FrameLayout {
         //According to spec, video view is on the bottom layer, hbbtv view is in the middle
         //and opapp view is on the top layer.
 
-        //opappView.setBackgroundColor(Color.BLUE);
-        //hbbtvView.setBackgroundColor(Color.YELLOW);
-        //opappVideoView.setBackgroundColor(Color.GREEN);
-
-        addView(hbbTvManager.getOpAppVideoView());
+        if (null != hbbTvManager.getOpAppVideoView()) {
+            addView(hbbTvManager.getOpAppVideoView());
+        } else {
+            Log.d(TAG,"not need add video view");
+        }
         addView(hbbTvManager.getHbbTvView());
-        addView(hbbTvManager.getOpAppMainView());
+        if (null != hbbTvManager.getOpAppMainView()) {
+            addView(hbbTvManager.getOpAppMainView());
+        } else {
+            Log.d(TAG,"not need add main view");
+        }
         mHbbTvManager = hbbTvManager;
         Log.d(TAG,"addHbbTvView3 end");
     }
