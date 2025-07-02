@@ -96,10 +96,10 @@ public class OpAppService extends Service {
                         jsonAppArray.put(appInfo);
                     }
                     Log.d(TAG, "setConfig app info : " + jsonAppArray);
-                    //mOpAppManager.setConfig(jsonAppArray.toString(), result->{
-                    //    Log.d(TAG, "setConfig result : " + result);
-                    //    commonResponse(receiver, result, OPAPP_RESULT_CODE_SET_CONFIG);
-                    //});
+                    mOpAppManager.setConfig(jsonAppArray.toString(), result->{
+                        Log.d(TAG, "setConfig result : " + result);
+                        commonResponse(receiver, result.toString(), OPAPP_RESULT_CODE_SET_CONFIG);
+                    });
 
                 } catch (Exception e) {
                     Log.e(TAG, "setConfig Exception : " + e.getMessage());
@@ -115,11 +115,10 @@ public class OpAppService extends Service {
                 Log.e(TAG, "input parameter error");
                 return;
             }
-            //mOpAppManager.getInstalledOpApps(result->{
-            //    Log.d(TAG, "OpApp get Installed OpApps result : " + result);
-            //    appArrayResponse(receiver, result, OPAPP_RESULT_CODE_GET_INSTALL_OPAPP);
-            //});
-
+            mOpAppManager.getInstalledOpApps(result->{
+                Log.d(TAG, "OpApp get Installed OpApps result : " + result);
+                appArrayResponse(receiver, result.toString(), OPAPP_RESULT_CODE_GET_INSTALL_OPAPP);
+            });
         }
 
         @Override
