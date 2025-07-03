@@ -262,7 +262,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private TunerAdapter mMainTuner = null;
     private final Object mMainTunerResourceLock = new Object();
     private Rrt5DataBaseManager mRrt5DataBaseManager = null;
-    private boolean mHbbtvInited = false;
+    private volatile boolean mHbbtvInited = false;
     private boolean mSubtitleEnabled = false;
     private GingaManager mGingaManager = null;
 
@@ -3011,10 +3011,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 runOnMainThread(()->{
                     Log.d(TAG,"do tune init hbbtv");
                     initHbbtvResource();
-                    mHbbtvInited = true;
                     if (mHbbTvManager != null) {
                         mHbbTvManager.setTuneChannelUri(channelUri);
                     }
+                    mHbbtvInited = true;
                 });
             }
             if (playResult) {
@@ -4655,10 +4655,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 layoutSurface(rect.left, rect.top, rect.right, rect.bottom);
                 //playerSetRectangle(x, y, width, height);
             } else if (TextUtils.equals("com.amazon.tv.opappmanager.OPEN_OPAPP", action)) {
-                if (false == sendInitHbbtvDelayMessage(data, MSG_HBBTV_OPAPP_OPEN)) {
-                    sendOpAppLoadMessage(data, 0);
+                if (false == mHbbtvInited) {
+                    sendOpAppLoadMessage(data, 2000);
                 } else {
-                    Log.d(TAG, "need load opapp after hbbtv init");
+                    sendOpAppLoadMessage(data, 0);
+                    Log.d(TAG, "not need load opapp after hbbtv init");
                 }
             } else if ((TextUtils.equals("launch_hbbtv_bi", action)) && null != data) {
                 if (false == sendInitHbbtvDelayMessage(data, MSG_HBBTV_LAUNCH_BI)) {
@@ -6405,16 +6406,22 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "Ginga create and launch end");
                     } break;
                     case MSG_HBBTV_OPAPP_OPEN: {
-                        Bundle data = msg.getData();
-                        int appId = data.getInt("app_id");
-                        int orgId = data.getInt("org_id");
-                        String startupLocation = data.getString("startup_location");
-                        String launchLocation = data.getString("launch_location");
-                        String tuneUri = data.getString("tune_uri");
-                        Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN appId : " + appId + " orgId : " + orgId + " startupLocation : " + startupLocation
+                        if (true == mHbbtvInited) {
+                            Bundle data = msg.getData();
+                            int appId = data.getInt("app_id");
+                            int orgId = data.getInt("org_id");
+                            String startupLocation = data.getString("startup_location");
+                            String launchLocation = data.getString("launch_location");
+                            String tuneUri = data.getString("tune_uri");
+                            Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN appId : " + appId + " orgId : " + orgId + " startupLocation : " + startupLocation
                             + " launchLocation : " + launchLocation + " tuneUri : " + tuneUri);
-                        if (null != mHbbTvManager) {
-                            mHbbTvManager.loadOpApp(appId, orgId, launchLocation, startupLocation, tuneUri);
+                            if (null != mHbbTvManager) {
+                                mHbbTvManager.loadOpApp(appId, orgId, launchLocation, startupLocation, tuneUri);
+                            }
+                        } else {
+                            Bundle data = msg.getData();
+                            sendOpAppLoadMessage(data, 500);
+                            Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN need load opapp after hbbtv initfinish");
                         }
                     } break;
                     case MSG_HBBTV_DELAY_INIT: {
@@ -7735,7 +7742,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             return false;
         }
 
-        private void sendOpAppLoadMessage(Bundle data, int delayTime) {
+        protected void sendOpAppLoadMessage(Bundle data, int delayTime) {
             if (null != mHandlerThreadHandle) {
                 mHandlerThreadHandle.removeMessages(MSG_HBBTV_OPAPP_OPEN);
                 Message msg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_OPAPP_OPEN);
