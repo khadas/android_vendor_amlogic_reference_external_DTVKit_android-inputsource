@@ -84,7 +84,7 @@ public class TvContractUtils {
             put(Channel.KEY_FAVOURITE_INFO, "");
             put(Channel.KEY_HIDDEN, "false");
             put(Channel.KEY_SET_DISPLAYNAME, "");
-            put(Channel.KEY_SET_DISPLAYNUMBER, "");
+            put(Channel.KEY_SET_DISPLAY_POS, "");
             put(Channels.COLUMN_APP_LINK_ICON_URI, "");
             put(Channels.COLUMN_APP_LINK_INTENT_URI, "");
         }
@@ -233,10 +233,10 @@ public class TvContractUtils {
 
                     //frequency = Integer.parseInt((String) internalProviderData.get(Channel.KEY_FREQUENCY));
                     ciNumber = (String) internalProviderData.get(Channel.KEY_CHANNEL_CI_NUMBER);
-                    String rawDisplayNumber = (String) internalProviderData.get(Channel.KEY_RAW_DISPLAYNUMBER);
+                    String setDisplayPos = (String) internalProviderData.get(Channel.KEY_SET_DISPLAY_POS);
                     String rawDisplayName = (String) internalProviderData.get(Channel.KEY_RAW_DISPLAYNAME);
-                    if (!TextUtils.equals(rawDisplayNumber, displayNumber)) {
-                        internalProviderData.put(Channel.KEY_SET_DISPLAYNUMBER, displayNumber);
+                    if (!TextUtils.isEmpty(setDisplayPos)) {
+                        internalProviderData.put(Channel.KEY_SET_DISPLAY_POS, setDisplayPos);
                     }
                     if (!TextUtils.equals(rawDisplayName, displayName)) {
                         internalProviderData.put(Channel.KEY_SET_DISPLAYNAME, displayName);
@@ -377,9 +377,7 @@ public class TvContractUtils {
                     Log.d(TAG, String.format("Mapping %s to %d", uniqueStr, rowId));
                 }
                 restoreRawUseSettingValuesToInternalProviderData(uniqueStr, TextUtils.equals(signalType, "ATV"), channelUseSettingValueMap, internalProviderData);
-                if (!TextUtils.isEmpty(singleUserSettings.get(Channel.KEY_SET_DISPLAYNUMBER))) {
-                    values.put(Channels.COLUMN_DISPLAY_NUMBER, singleUserSettings.get(Channel.KEY_SET_DISPLAYNUMBER));
-                }
+                // LiveApp to correct display number
                 if (!TextUtils.isEmpty(singleUserSettings.get(Channel.KEY_SET_DISPLAYNAME))) {
                     values.put(Channels.COLUMN_DISPLAY_NAME, singleUserSettings.get(Channel.KEY_SET_DISPLAYNAME));
                 }

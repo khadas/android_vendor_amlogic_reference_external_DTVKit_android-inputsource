@@ -445,11 +445,6 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 if (service.has("name")) {
                     data.put(Channel.KEY_RAW_DISPLAYNAME, service.getString("name"));
                 }
-                if (service.has("raw_lcn")) {
-                    data.put(Channel.KEY_RAW_DISPLAYNUMBER, String.format(Locale.ENGLISH, "%d", service.getInt("raw_lcn")));
-                } else {
-                    data.put(Channel.KEY_RAW_DISPLAYNUMBER, String.format(Locale.ENGLISH, "%d", service.getInt("lcn")));
-                }
                 if (service.has("category_id")) {
                     data.put("category_id", service.optJSONArray("category_id"));
                 }
@@ -468,6 +463,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 } else {
                     displayNumber = String.valueOf(service.getInt("lcn"));
                 }
+                data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);
                 channels.add(new Channel.Builder()
                         .setDisplayName(service.getString("name"))
                         .setType(channelType)

@@ -84,7 +84,7 @@ public final class Channel {
     public static final String KEY_RAW_DISPLAYNAME = "raw_displayname";
     public static final String KEY_SET_DISPLAYNAME = "set_displayname";
     public static final String KEY_RAW_DISPLAYNUMBER = "raw_displaynumber";
-    public static final String KEY_SET_DISPLAYNUMBER = "set_displaynumber"; // index when set
+    public static final String KEY_SET_DISPLAY_POS = "set_display_pos"; // index when set
     public static final String KEY_VIDEO_CODEC = "video_codec";
     public static final String KEY_CHANNEL_SIGNAL_TYPE = "channel_signal_type";
     public static final String KEY_FREQUENCY = "frequency";
