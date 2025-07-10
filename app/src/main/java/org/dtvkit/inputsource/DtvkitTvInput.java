@@ -6590,6 +6590,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private void setBlockMute(boolean mute) {
             Log.d(TAG, "setBlockMute = " + mute);
             if (Channel.isATV(mTunedChannel)) {
+                mDroidAudioManager.openTvAudio(DroidAudioManager.SOURCE_TYPE_ATV);
                 mAudioManager.setParameters("hal_param_tv_mute=" + (mute ? 1 : 0));
             } else if (mIsPip) {
                 playerSetPipMute(mute);
