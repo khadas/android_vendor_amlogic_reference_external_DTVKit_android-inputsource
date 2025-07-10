@@ -1877,7 +1877,24 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 if (rp.getRecordingDataUri().equals(obj.optString("uri"))) {
                     if (obj.optLong("length") == 0) {
-                        continue;
+                        JSONArray activeRecordings = recordingGetActiveRecordings();
+                        boolean isActiveRecording = false;
+                        if (activeRecordings != null) {
+                            for (int j = 0; j < activeRecordings.length(); j++) {
+                                try {
+                                    if (TextUtils.equals(rp.getRecordingDataUri(), activeRecordings.getJSONObject(j).getString("uri"))) {
+                                        isActiveRecording = true;
+                                        break;
+                                    }
+                                } catch (JSONException e) {
+                                    Log.e(TAG, e.getMessage());
+                                }
+                            }
+                        }
+                        if (!isActiveRecording) {
+                            continue;
+                        }
+                        keep.add(rp);
                     } else if (rp.getRecordingDurationMillis() != obj.optLong("length") * 1000
                         || rp.getRecordingDataBytes() != obj.optLong("size")) {
                         update.add(RecordedProgram.fromJson(obj, diskId,
@@ -4816,7 +4833,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         public long onTimeShiftGetCurrentPosition() {
             String comments = "";
             if (startPosition == 0) /* Playing back recorded program */ {
-                if (playerState == PlayerState.PLAYING) {
+                if (playerState == PlayerState.PLAYING || playerState == PlayerState.BLOCKED) {
                     long e_t_l[] = playerGetElapsedAndTruncated();
                     long length = e_t_l[2];
                     currentPosition = e_t_l[0];
@@ -5330,6 +5347,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (mMainHandle != null) {
                                     Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 1, 0);
                                     mHandlerThreadHandle.sendMessage(msg);
+                                }
+                                if (startPosition == TvInputManager.TIME_SHIFT_INVALID_TIME) {
+                                    startPosition = originalStartPosition = 0; // start position is always 0 when playing back recorded program
+                                    currentPosition = playerGetElapsedAndTruncated(data)[0];
+                                    Log.i(TAG, "dvbrecording currentPosition = " + currentPosition
+                                            + "as date = " + ConvertSettingManager.convertLongToDate(startPosition));
+                                    runOnMainThread(() -> {
+                                        notifyTimeShiftStatusChanged(TvInputManager.TIME_SHIFT_STATUS_AVAILABLE);
+                                    });
                                 }
                             }
                             ContentRatingSystem system = mContentRatingsManager
