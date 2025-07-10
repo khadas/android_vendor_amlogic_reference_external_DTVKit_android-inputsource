@@ -774,7 +774,9 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         final int toMode;
         boolean autoSearch = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE) == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
         JSONArray array = mParameterManager.getConflictLcn();
-        if (mParameterManager.needConfirmLcnInformation(array)) {
+        if (autoSearch) {
+            toMode = -1;
+        } else if (mParameterManager.needConfirmLcnInformation(array)) {
             toMode = 0;
         } else {
             array = mParameterManager.getNetworksOfRegion();

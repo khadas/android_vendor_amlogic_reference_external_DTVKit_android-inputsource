@@ -384,22 +384,12 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("video_codec", service.getString("video_codec"));
                 data.put("is_data", service.getBoolean("is_data"));
                 data.put(Channel.KEY_CHANNEL_SIGNAL_TYPE, service.getString("sig_name"));
-                data.put("scrambled", service.getBoolean("scrambled")?1:0);//to match with droidlogic_tv.jar
-                if (service.has("is_hdtv")) {
-                    data.put("is_hdtv", service.getBoolean("is_hdtv")?1:0);
-                } else {
-                    data.put("is_hdtv", 0);
-                }
-                if (service.has("mod")) {
-                    data.put("modulation", parseModulationInt(service.getString("mod")));
-                } else {
-                    data.put("modulation", parseModulationInt("auto"));
-                }
-                if (service.has("fec")) {
-                    data.put("fec", service.getString("fec"));
-                } else {
-                    data.put("fec", "auto");
-                }
+                data.put("scrambled", service.optBoolean("scrambled")?1:0);//to match with droidlogic_tv.jar
+                data.put("is_hdtv", service.optBoolean("is_hdtv")?1:0);
+                data.put("modulation", parseModulationInt(service.optString("mod")));
+                data.put("fec", service.optString("fec"));
+                data.put("guard_interval", service.optString("guard_interval"));
+                data.put("code_rate", service.optString("code_rate"));
                 if (ciTest && (i % 4 != 0)) {
                     int countFlag = i % 4;
                     data.put("ci_number", countFlag);
