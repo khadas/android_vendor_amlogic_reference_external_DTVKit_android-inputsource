@@ -1071,16 +1071,15 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             }
         } else {
             String ratingSystemDefinition = "DVB";
-            String[] DVB_ContentRating = {"DVB_4", "DVB_5", "DVB_6", "DVB_7", "DVB_8", "DVB_9", "DVB_10",
-                    "DVB_11", "DVB_12", "DVB_13", "DVB_14", "DVB_15", "DVB_16", "DVB_17", "DVB_18", "DVB_19"};
-
-            if (parentalRating == 0) {
-                //no rating
-                ratings_array = null;
-            } else {
+            parentalRating += 3;
+            if (parentalRating >= 4 && (parentalRating <= 19 || ("esp".equals(mCurrentCountryName) && parentalRating <= 34))) {
                 TvContentRating r = TvContentRating.createRating(ratingDomain,
-                    ratingSystemDefinition, "DVB_" + (parentalRating + 3), (String) null);
-                ratings_array[0] = r;
+                    ratingSystemDefinition, "DVB_" + (parentalRating), (String) null);
+                if (r != null) {
+                    ratings_array[0] = r;
+                }
+            } else {
+                ratings_array = null;
             }
         }
 
