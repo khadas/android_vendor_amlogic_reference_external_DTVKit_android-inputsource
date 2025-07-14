@@ -3672,6 +3672,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
+        private void setHbbTvUiSettingManagerByCallback() {
+            if (mHbbTvManager != null) {
+                HbbTvManager.HbbTvUiSettingManagerByCallback HbbTvUiSettingManagerByCallback = new HbbTvManager.HbbTvUiSettingManagerByCallback() {
+                    public int getAudioMode() {
+                        Log.d(TAG, "setHbbTvUiSettingManagerByCallback() Hbbtv getAudioMode");
+                        int result = 0;
+                        result = mDroidAudioManager.getDigitalAudioMode();
+                        return result;
+                    }
+                };
+                mHbbTvManager.registerHbbTvUiSettingManagerCallback(HbbTvUiSettingManagerByCallback);
+            }
+        }
+
         public void initHbbtvResource() {
             if (mIsPip) {
                 return;
@@ -3684,6 +3698,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     mHbbTvManager.initBrowser();
                     setResourceOwnedByBrCallback();
                     setDataInParameterManagerByCallBack();
+                    setHbbTvUiSettingManagerByCallback();
                     mView.addHbbTvView(mHbbTvManager);
                     HbbTvManager.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManager.HbbTvApplicationStartCallBack() {
                         public void onHbbtvApplicationStart(boolean applicationStatus) {
