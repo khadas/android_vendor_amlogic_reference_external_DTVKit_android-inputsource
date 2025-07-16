@@ -23,6 +23,7 @@ import com.droidlogic.dtvkit.inputsource.searchguide.OnNextListener;
 import com.droidlogic.dtvkit.inputsource.searchguide.SearchStageFragment;
 import com.droidlogic.dtvkit.inputsource.searchguide.SimpleListFragment;
 import com.droidlogic.fragment.DvbsParameterManager;
+import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.fragment.ScanDishSetupFragment;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import droidlogic.dtvkit.tuner.TunerAdapter;
@@ -345,6 +346,7 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
                 if (TextUtils.equals(title, DataPresenter.FRAGMENT_OPERATOR_LIST)
                         || TextUtils.equals(title, DataPresenter.FRAGMENT_OPERATOR_SUB_LIST)) {
                     int pos = 0;
+                    int countryCode = ParameterManager.getCurrentCountryCode();
                     JSONArray arg = new JSONArray();
                     if (title.equals(DataPresenter.FRAGMENT_OPERATOR_LIST)) {
                         arg.put(DvbsParameterManager.CMD_OPERATOR_M7
@@ -353,6 +355,7 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
                         arg.put(DvbsParameterManager.CMD_OPERATOR_M7
                                 + DvbsParameterManager.CMD_ACTION_GET_SUB_OPERATOR);
                     }
+                    arg.put(countryCode);
                     List<String> dataList = parseJsonObject(mDataPresenter.getParameterManager().dvbsScanControl(arg));
                     ((SimpleListFragment) fragment).updateData(dataList, pos);
                 } else if (TextUtils.equals(title, DataPresenter.FRAGMENT_REGIONAL_CHANNELS)) {
