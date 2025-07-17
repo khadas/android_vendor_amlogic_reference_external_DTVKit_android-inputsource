@@ -172,6 +172,9 @@ bool frontend_utils_parseFrontendStatus(JNIEnv *env, jobject jFrontendStatus, Fr
     jfieldID transmissionField = env->GetFieldID(clazz, "mTransmissionMode", "Ljava/lang/Integer;");
     TypeChangeUtils::getValue(env, localFrontendStatus, transmissionField, &(pFrontendStatus->transmission));
 
+    jfieldID guardIntervalField = env->GetFieldID(clazz, "mGuardInterval", "Ljava/lang/Integer;");
+    TypeChangeUtils::getValue(env, localFrontendStatus, guardIntervalField, &(pFrontendStatus->guard_interval));
+
     jfieldID isRfLockedField = env->GetFieldID(clazz, "mIsRfLocked", "Ljava/lang/Boolean;");
     TypeChangeUtils::getValue(env, localFrontendStatus, isRfLockedField, &(pFrontendStatus->is_rf_locked));
 

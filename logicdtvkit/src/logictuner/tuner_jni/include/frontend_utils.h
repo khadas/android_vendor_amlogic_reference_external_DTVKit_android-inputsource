@@ -131,6 +131,7 @@ typedef struct
     long freq_offset;
     int hierarchy;
     int transmission;
+    int guard_interval;
     long inner_fec;
     bool is_demod_locked;
     bool is_ewbs;
