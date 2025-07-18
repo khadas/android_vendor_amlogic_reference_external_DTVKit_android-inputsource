@@ -3780,6 +3780,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public boolean onSelectTrack(int type, String trackId) {
             Log.i(TAG, "onSelectTrack " + type + ", " + trackId);
+            //Log.d(TAG, "Backtrace:\n" + Log.getStackTraceString(new Throwable()));
+
             boolean result = false;
             if (mHbbTvManager != null) {
                 if (mResourceOwnedByBr == false) {
@@ -3798,6 +3800,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private void doSelectTrack(int type, final String trackId) {
             Log.i(TAG, "doSelectTrack " + type + ", " + trackId);
+            //Log.d(TAG, "Backtrace:\n" + Log.getStackTraceString(new Throwable()));
             if (type == TvTrackInfo.TYPE_AUDIO) {
                     for (TvTrackInfo info : mTunedTracks) {
                         if (info.getType() == type && info.getId().equals(trackId)) {
@@ -3812,6 +3815,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
                         }
                         gingaNotifyTrackChange(type, trackId);
+                        }else{
+                            if (playerSelectPrivateTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId),type)) {
+                                notifyTrackSelected(type, trackId);
+                                if (mHbbTvManager != null) {
+                                    mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
+                                }
+                                gingaNotifyTrackChange(type, trackId);
+                            }
                     }
             } else if (type == TvTrackInfo.TYPE_VIDEO) {
                     if (playerSelectVideoTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId))) {
@@ -3820,6 +3831,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
                         }
                         gingaNotifyTrackChange(type, trackId);
+                        }else{
+                            if (playerSelectPrivateTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId),type)) {
+                                notifyTrackSelected(type, trackId);
+                                if (mHbbTvManager != null) {
+                                    mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
+                                }
+                                gingaNotifyTrackChange(type, trackId);
+                            }
                     }
             } else if (type == TvTrackInfo.TYPE_SUBTITLE) {
                 if (Channel.isATV(mTunedChannel)) {
@@ -8715,21 +8734,78 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         return tracks;
     }
 
+    private boolean playerSelectPrivateTrack(int index,int type ) {
+        return playerSelectPrivateTrack(INDEX_FOR_MAIN, index,type);
+    }
+    private static final int COMPONENT_TYPE_AUDIO = 0;
+    private static final int COMPONENT_TYPE_VIDEO = 1;
+    private boolean playerSelectPrivateTrack(int idx, int index , int type) {
+        int pid = 0;
+        int id = 0;
+         try{
+              JSONArray args = new JSONArray();
+              JSONArray streams  = DtvkitGlueClient.getInstance().request("Player.getListOfPrivateStreams", args).getJSONArray("data");
+              for (int i = 0; i < streams.length(); i++) {
+                  JSONObject stream = streams.getJSONObject(i);
+                  id = stream.getInt("index");
+                  pid = stream.getInt("pid");
+                  int ctag = stream.getInt("ComponentTag");
+                  boolean encrypted = stream.getBoolean("encrypted");
+                  if (id ==  index) {
+                      Log.i(TAG, " Component List : id=" + id + " pid=" + pid + " ComponentTag=" + ctag + ", encrypted=" + encrypted);
+                      break;
+                  }
+              }
+         }
+        catch (Exception e){
+             Log.e(TAG, "getPrivateStreams"   + e.getMessage());
+        }
+////////////////////////////////////////////////////////////////////////////////////////////////////////////
+        try {
+            if (TvTrackInfo.TYPE_VIDEO == type) {
+                Log.i(TAG, "playerSelectPrivateTrack video stream index :" + id + "  type:" + type);
+                JSONArray args = new JSONArray();
+                args.put(INDEX_FOR_MAIN);
+                args.put(id);
+                args.put(COMPONENT_TYPE_VIDEO);
+                args.put(pid);
+                args.put("MPEG");// todo : need API hook codec parameter from videobroadcast.js hbbtv.objects.VideoBroadcast.prototype.selectComponent
+                DtvkitGlueClient.getInstance().request("Player.setPrivateStream", args);
+            }else{
+                Log.i(TAG, "playerSelectPrivateTrack audio stream index : " + id + "  type: " + type);
+                JSONArray args = new JSONArray();
+                args.put(INDEX_FOR_MAIN);
+                args.put(id);
+                args.put(COMPONENT_TYPE_AUDIO);
+                args.put(pid);
+                args.put("MP2");// todo : need API hook codec parameter from videobroadcast.js hbbtv.objects.VideoBroadcast.prototype.selectComponent
+                DtvkitGlueClient.getInstance().request("Player.setPrivateStream", args);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "playerSelectPrivateTrack = " + e.getMessage());
+            return false;
+        }
+        return true;
+    }
+
     private boolean playerSelectAudioTrack(int index) {
         return playerSelectAudioTrack(INDEX_FOR_MAIN, index);
     }
 
     private boolean playerSelectAudioTrack(int id, int index) {
+        boolean ret = false;
         try {
             JSONArray args = new JSONArray();
             args.put(id);
             args.put(index);
-            DtvkitGlueClient.getInstance().request("Player.setAudioStream", args);
+            JSONObject obj  = DtvkitGlueClient.getInstance().request("Player.setAudioStream", args);
+            ret = obj.optBoolean("data", false);
+            Log.i(TAG, "playerSelectAudioTrack  result :" +ret);
         } catch (Exception e) {
             Log.e(TAG, "playerSelectAudioTrack = " + e.getMessage());
-            return false;
+            return ret;
         }
-        return true;
+        return ret;
     }
 
     private boolean playerSelectVideoTrack(int index) {
@@ -8741,16 +8817,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private boolean playerSelectVideoTrack(int id, int index) {
+        boolean ret = false;
         try {
             JSONArray args = new JSONArray();
             args.put(id);
             args.put(index);
-            DtvkitGlueClient.getInstance().request("Player.setVideoStream", args);
+            JSONObject obj  = DtvkitGlueClient.getInstance().request("Player.setVideoStream", args);
+            ret = obj.optBoolean("data", false);
+            Log.i(TAG, "playerSelectVideoTrack  result :" +ret);
         } catch (Exception e) {
             Log.e(TAG, "playerSelectVideoTrack = " + e.getMessage());
-            return false;
+            return ret;
         }
-        return true;
+        return ret;
     }
 
     private boolean playerSetAudioDescriptionOn(int index, boolean on) {
