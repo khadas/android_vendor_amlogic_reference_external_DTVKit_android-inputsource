@@ -3139,6 +3139,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected TunerAdapter mTunerAdapterFCCPrev = null;
 
         protected TIASRequestManager mTIASRequestManager = null;
+        private volatile boolean mTiasNotificationEnabled = false;
 
         private final class AvailableState {
             AvailableState() {
@@ -3557,16 +3558,25 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         public void onSetInteractiveAppNotificationEnabled(boolean enabled) {
             int dvbSource = getCurrentDvbSource();
             AitInfo aitInfo;
-            Log.i(TAG, "onSetInteractiveAppNotificationEnabled send AIT Update enabled : " + enabled + " dvbSource : " + dvbSource);
-            if (enabled) {
-                if (dvbSource == ParameterManager.SIGNAL_ISDBT) {
-                    aitInfo = new AitInfo(TvInteractiveAppServiceInfo.INTERACTIVE_APP_TYPE_GINGA, 0);
+            Log.i(TAG, "onSetInteractiveAppNotificationEnabled send AIT Update enabled : " + enabled + " dvbSource : " + dvbSource
+                + " mTiasNotificationEnabled : " + mTiasNotificationEnabled);
+            if (enabled != mTiasNotificationEnabled) {
+                mTiasNotificationEnabled = enabled;
+                if (enabled) {
+                    if (ParameterManager.SIGNAL_ISDBT == dvbSource) {
+                        aitInfo = new AitInfo(TvInteractiveAppServiceInfo.INTERACTIVE_APP_TYPE_GINGA, 0);
+                        notifyAitInfoUpdated(aitInfo);
+                    } else if ((ParameterManager.SIGNAL_QPSK == dvbSource) || (ParameterManager.SIGNAL_COFDM == dvbSource)
+                        || (ParameterManager.SIGNAL_QAM == dvbSource)) {
+                        aitInfo = new AitInfo(TvInteractiveAppServiceInfo.INTERACTIVE_APP_TYPE_HBBTV, 0);
+                        notifyAitInfoUpdated(aitInfo);
+                    } else {
+                        //TBD ATSC3.0 AIT
+                        Log.i(TAG, "this source not need ait info");
+                    }
                 } else {
-                    aitInfo = new AitInfo(TvInteractiveAppServiceInfo.INTERACTIVE_APP_TYPE_HBBTV, 0);
+                    //TBD:close AIT table check from PMT for HBBTV by Tuner Framework
                 }
-                notifyAitInfoUpdated(aitInfo);
-            } else {
-                //TBD:close AIT table check from PMT for HBBTV by Tuner Framework
             }
         }
 
@@ -3764,6 +3774,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Channel targetChannel = TvContractUtils.getChannel(mContentResolver, channelUri);
             if (channelUri == null) {
                 targetChannel = createDummyATvChannel();
+            } else if (2147483647 == ContentUris.parseId(channelUri)) {
+                Log.d(TAG, "onTuneByHandlerThreadHandle for B-I");
+                notifyTuned(channelUri); //For BI app start to need TV APP connect TIS session
+                return;
             } else if (targetChannel == null) {
                 int dvbSource = getCurrentDvbSource();
                 Channel firstDbValidChannel = getFirstChannel(dvbSource);
@@ -4691,13 +4705,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     sendOpAppLoadMessage(data, 0);
                     Log.d(TAG, "not need load opapp after hbbtv init");
                 }
-            } else if ((TextUtils.equals("launch_hbbtv_bi", action)) && null != data) {
+            } else if ((TextUtils.equals("com.amazon.tv.livetv.LAUNCH_HBBTV_BI", action)) && null != data) {
                 if (false == sendInitHbbtvDelayMessage(data, MSG_HBBTV_LAUNCH_BI)) {
                     sendBroadcastIndependentAppLoadMessage(data, 0);
                 } else {
                     Log.d(TAG, "need load B-I App after hbbtv init");
                 }
-            } else if(TextUtils.equals("stop_hbbtv_bi", action)) {
+            } else if(TextUtils.equals("com.amazon.tv.livetv.STOP_HBBTV_BI", action)) {
                 sendStopBroadcastIndependentAppMessage();
             } else if ((TextUtils.equals("set_hbbtv_visibility", action)) && null != data) {
                 sendSetHbbtvVisibilityMessage(data);
@@ -6527,8 +6541,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Bundle data = msg.getData();
                         String url = data.getString("url");
                         String appId = data.getString("app_id");
-                        String deviceModel = data.getString("device_model_override");
-                        String userAgent = data.getString("user_agent_suffix");
+                        String deviceModel = data.getString("device_model_override", "");
+                        String userAgent = data.getString("user_agent_suffix", "");
                         byte[] certificateBytes = data.getByteArray("certificate");
                         Log.d(TAG, "MSG_HBBTV_LAUNCH_BI url : " + url + " appId : " + appId + " deviceModel : " + deviceModel +
                             " userAgent : " + userAgent + " certificateBytes : " + certificateBytes);
@@ -7821,7 +7835,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private boolean sendInitHbbtvDelayMessage(Bundle data, int loadMessageType) {
             //Need init hbbtv here when connect tis session by tune channel uri null
-            if ((null == mView) && (null != mHandlerThreadHandle)) {
+            if (((null == mView) || (false == mHbbtvInited)) && (null != mHandlerThreadHandle)) {
                 mHandlerThreadHandle.removeMessages(MSG_HBBTV_DELAY_INIT);
                 Message hbbtvInitMsg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_DELAY_INIT);
                 hbbtvInitMsg.arg1 = loadMessageType;
@@ -7857,7 +7871,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         sendBroadcastIndependentAppLoadMessage(data, 1000);
                     }
                 });
-                notifyTuned(null);
+                //notifyTuned(null); tune MAX_INIT channel uri not need this
                 return true;
             } else {
                 Log.d(TAG, "hbbtv not need init");
