@@ -21,6 +21,7 @@ import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.AdapterView;
@@ -41,6 +42,7 @@ import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
+import org.droidlogic.dtvkit.DtvkitHelper;
 import com.droidlogic.dtvkit.inputsource.DtvkitBackGroundSearch;
 import com.droidlogic.dtvkit.inputsource.R;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
@@ -302,6 +304,16 @@ public class DtvkitDvbSettings extends Activity {
             Log.d(TAG, "initLayout update");
             return;
         }
+        country.setOnKeyListener((v, keyCode, event) -> {
+            if (event.getAction() == KeyEvent.ACTION_UP && keyCode == KeyEvent.KEYCODE_DPAD_CENTER) {
+                if (country.getCount() == 1 && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+                    sendMessageToHandler(MSG_SELECT_COUNTRY, 0, 0, null, 100);
+                    return true;
+                }
+            }
+            return false;
+        });
+
         country.setOnItemSelectedListener(new OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {

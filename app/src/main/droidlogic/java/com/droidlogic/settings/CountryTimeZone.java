@@ -134,7 +134,14 @@ public class CountryTimeZone {
         {"America/Asuncion"}, //pry
         {"America/Montevideo"}, //ury
         {"America/Managua"}, //cst
-        {"America/New_York"}, //usa
+        {
+            "America/New_York",
+            "America/Chicago",
+            "America/Denver",
+            "America/Los_Angeles",
+            "America/Anchorage",
+            "Pacific/Honolulu",
+        }, //usa
 };
 
     public String[] getTimezone(String name){

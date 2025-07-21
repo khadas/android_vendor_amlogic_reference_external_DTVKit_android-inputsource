@@ -10,6 +10,8 @@ import java.util.Calendar;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TimeZone;
+import java.util.stream.IntStream;
+
 import com.droidlogic.fragment.ParameterManager;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 
@@ -100,7 +102,13 @@ public class TimezoneSelect {
     private void showDialog(String[] items){
         AlertDialog.Builder alertBuilder = new AlertDialog.Builder(mContext);
         alertBuilder.setTitle("Select Timezone:");
-        alertBuilder.setSingleChoiceItems(items, 0, new DialogInterface.OnClickListener() {
+        String timeZoneId = TimeZone.getDefault().getID();
+        String currentTimeZone = timeZoneId.substring(timeZoneId.indexOf("/") + 1) + " " + getGmtName(timeZoneId);
+        int index = IntStream.range(0, items.length)
+                .filter(i -> items[i].equals(currentTimeZone))
+                .findFirst()
+                .orElse(-1);
+        alertBuilder.setSingleChoiceItems(items, index < 0 ? 0 : index, new DialogInterface.OnClickListener() {
             @Override
             public void onClick(DialogInterface dialogInterface, int i) {
                 //Toast.makeText(mContext, items[i], Toast.LENGTH_SHORT).show();
@@ -112,7 +120,7 @@ public class TimezoneSelect {
         alertBuilder.setOnCancelListener(new DialogInterface.OnCancelListener() {
             @Override
             public void onCancel(DialogInterface dialog) {
-                setTimeZone(time[0]);
+                setTimeZone(index < 0 ? time[0] : time[index]);
                 mParameterManager.setCountryRegionId(1);
             }
         });
