@@ -28,9 +28,12 @@ public class ContentRatingAtscManager {
 
     private static final int US_TV = 1;
     private static final int CAN_R = 2;
+    private static final int US_MV = 3;
+
 
     private static final String US_TV_SYSTEM = "US_TV";
     private static final String US_MV_SYSTEM = "US_MV";
+    private static final String US_MPAA_SYSTEM = "US_MPAA";//US_MV alias
     private static final String CA_EN_SYSTEM = "CA_TV_EN";
     private static final String CA_FR_SYSTEM = "CA_TV_FR";
 
@@ -248,6 +251,9 @@ public class ContentRatingAtscManager {
         int ca_en_rating = 0;
         int ca_fr_rating = 0;
 
+        boolean en_has_exempt = false;
+        boolean fr_has_exempt = false;
+
         for (TvContentRating rating : ratingList) {
             String ratingSystem = rating.getRatingSystem();
             String mainRating = rating.getMainRating();
@@ -272,11 +278,23 @@ public class ContentRatingAtscManager {
                         }
                     }
                 }
+            }  else if ("US_MV".equals(ratingSystem)) {
+                int index = us_mv_rating_list.indexOf(mainRating);
+                if (index != -1) {
+                    if (index == 0)
+                        us_mv_rating |= 0x10;
+                    else {
+                        if (us_mv_rating == 0 || (us_mv_rating & 0x07) > (index + 1))
+                            us_mv_rating = (us_mv_rating & 0x10) + (index + 1);
+                    }
+                } else {
+                    Log.i(TAG, "unknown rating " + rating.flattenToString());
+                }
             } else if ("CA_TV_EN".equals(ratingSystem)) {
                 int index = ca_en_rating_list.indexOf(mainRating);
                 if (index != -1) {
                     if (index == 0) {
-                        ca_en_rating |= 0x08;
+                        en_has_exempt = true;
                     } else {
                         if (ca_en_rating == 0 || (ca_en_rating & 0x07) > index ) {
                             ca_en_rating = (ca_en_rating & 0x08) + index;
@@ -289,7 +307,7 @@ public class ContentRatingAtscManager {
                 int index = ca_fr_rating_list.indexOf(mainRating);
                 if (index != -1) {
                     if (index == 0) {
-                        ca_fr_rating |= 0x80;
+                        fr_has_exempt = true;
                     } else {
                         if (ca_fr_rating == 0 || (ca_fr_rating & 0x70) > (index * 16 )) {
                             ca_fr_rating = (ca_fr_rating & 0x80) + (index * 16);
@@ -308,6 +326,13 @@ public class ContentRatingAtscManager {
             us_tv_args.put(us_tv_rating);
             DtvkitGlueClient.getInstance().request("AtvPlayer.setParentalControlRating", us_tv_args);
 
+            JSONArray us_mv_args = new JSONArray();
+            us_mv_args.put(US_MV);
+            us_mv_args.put(us_mv_rating);
+            DtvkitGlueClient.getInstance().request("AtvPlayer.setParentalControlRating", us_mv_args);
+
+            ca_en_rating = (en_has_exempt ? 0x08 : 0x00) + ca_en_rating;
+            ca_fr_rating = (fr_has_exempt ? 0x80 : 0x00) + ca_fr_rating;
             JSONArray ca_rating_args = new JSONArray();
             ca_rating_args.put(CAN_R);
             int ca_rating = ca_fr_rating + ca_en_rating;
@@ -366,6 +391,7 @@ public class ContentRatingAtscManager {
                         }
                         break;
                     }
+                    case US_MPAA_SYSTEM:
                     case US_MV_SYSTEM: {
                         if (value == 0x10) {
                             rating = us_mv_rating_list.get(0);
