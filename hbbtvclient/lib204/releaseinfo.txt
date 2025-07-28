@@ -1,11 +1,80 @@
-hbbtv-orb-client204
-commit    858c7080cca4de12945810141c5e30c1068b4dc8
-Date:     Fri Jul 11 07:28:33 2025 +0000
+DTVKit/CERT hbbtv-client
+commit 849875908fec92c8fc7674528bae8a6f12c5fbb8
+Author: ming.an <ming.an@amlogic.com>
+Date:   Fri Jul 25 08:26:13 2025 +0000
 
-hbbtv-orb-204
-commit   4bb965fe1e7f485b8da9250bed23684d3da0a324
-Date     Fri Jul 11 07:31:07 2025 +0000
+    HBBTV: Tuning to Virtual Channel null breaks TIF [1/1]
+    
+    PD#TV-170127
+    
+    Problem:
+    add tune specific channel uri and add opapp launch callback
+    
+    Solution:
+    add tune specific channel uri and add opapp launch callback
+    
+    Verify:
+    T6D
+    
+    Change-Id: Ic46aa4de01dc880799d8dcc311bead083c7c9708
+    Signed-off-by: ming.an <ming.an@amlogic.com>
+DTVKit/CERT hbbtv-orb
+commit b04831c2c1672f4f3a384e81647b9872d24bbfc7
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Thu Jul 24 08:53:25 2025 +0000
 
-opapp
-commit   67b05b5a611d90d6e21c84ae035830d9d6935ae4
-Date     Wed Jul 9 02:21:48 2025 -0700
+    hbbtv--orb: tls name [1/1]
+    
+    PD#SWPL-220107
+    
+    Problem:
+    tls rename
+    
+    Solution:
+    tls rename
+    
+    Verify:
+    T6D
+    
+    Change-Id: I03269a565f301ef96dbe364fa6371c195373beff
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+DTVKit/DVBI
+commit bc8fa15b74071935f9f322cd5c3ce6de3d1ef6f4
+Author: qing.liu1 <qing.liu1@amlogic.com>
+Date:   Thu Apr 3 08:07:41 2025 +0000
+
+    HbbTV: Media synchronization -mpd [1/3]
+    
+    PD#SWPL-192489
+    
+    Problem:
+    add the function of get and set dvbi broadband channel current time
+    
+    Solution:
+    fix it
+    
+    Verify:
+    T6D
+    
+    Change-Id: Icad348c9848ad14b7b9d153ed125f1910dc32e25
+    Signed-off-by: qing.liu1 <qing.liu1@amlogic.com>
+DTVKit/OpApp
+commit edf36d71a18e6bef1c1170440a92689eaa389d02
+Author: ming.an <ming.an@amlogic.com>
+Date:   Fri Jul 25 08:24:32 2025 +0000
+
+    HBBTV: Tuning to Virtual Channel null breaks TIF [1/1]
+    
+    PD#TV-170127
+    
+    Problem:
+    add tune specific channel uri and add opapp launch callback
+    
+    Solution:
+    add tune specific channel uri and add opapp launch callback
+    
+    Verify:
+    T6D
+    
+    Change-Id: I7fcc0b3d1517fc5e2c5ccc1de6fee27acf4febda
+    Signed-off-by: ming.an <ming.an@amlogic.com>
