@@ -101,6 +101,8 @@ public class ContentRatingAtscManager {
         int us_mv_rating = 0;
         int ca_en_rating = 0;
         int ca_fr_rating = 0;
+        boolean en_has_exempt = false;
+        boolean fr_has_exempt = false;
         boolean existsInCurrent = false;
         List<int[]> beforeRrt5Rating = new ArrayList<>(previousRrt5Rating);
         //Map<Integer, int[]> rrt5RatingsMap = new HashMap<>();
@@ -154,7 +156,7 @@ public class ContentRatingAtscManager {
                 int index = ca_en_rating_list.indexOf(mainRating);
                 if (index != -1) {
                     if (index == 0) {
-                        ca_en_rating |= 0x08;
+                        en_has_exempt = true;
                     } else {
                         if (ca_en_rating == 0 || (ca_en_rating & 0x07) > index ) {
                             ca_en_rating = (ca_en_rating & 0x08) + index;
@@ -167,7 +169,7 @@ public class ContentRatingAtscManager {
                 int index = ca_fr_rating_list.indexOf(mainRating);
                 if (index != -1) {
                     if (index == 0) {
-                        ca_fr_rating |= 0x80;
+                        fr_has_exempt = true;
                     } else {
                         if (ca_fr_rating == 0 || (ca_fr_rating & 0x70) > (index * 16 )) {
                             ca_fr_rating = (ca_fr_rating & 0x80) + (index * 16);
@@ -201,6 +203,8 @@ public class ContentRatingAtscManager {
             us_mv_args.put(us_mv_rating);
             DtvkitGlueClient.getInstance().request("Dtv.setParentalControlMPAA", us_mv_args);
 
+            ca_en_rating = (en_has_exempt ? 0x08 : 0x00) + ca_en_rating;
+            ca_fr_rating = (fr_has_exempt ? 0x80 : 0x00) + ca_fr_rating;
             JSONArray ca_rating_args = new JSONArray();
             ca_rating_args.put(CAN_R);
             int ca_rating = ca_fr_rating + ca_en_rating;
