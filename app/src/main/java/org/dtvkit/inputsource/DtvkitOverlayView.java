@@ -80,14 +80,6 @@ public class DtvkitOverlayView extends FrameLayout {
 
         initRelativeLayout();
 
-        if (dtvSystem == DtvkitHelper.DTV_SYS_DVB) {
-            mCasOsm = new TextView(getContext());
-            addView(mCasOsm);
-            mCasOsm.setVisibility(View.GONE);
-            ciOverlayView = new CiMenuView(getContext());
-            addView(ciOverlayView);
-        }
-
         if (dtvSystem == DtvkitHelper.DTV_SYS_ISDB) {
             mEwbsAlarmOverlayView = new EWBSAlarmOverlayView(getContext());
             addView(mEwbsAlarmOverlayView);
@@ -99,6 +91,14 @@ public class DtvkitOverlayView extends FrameLayout {
         } else {
             mHbbTvFrameLayout = new HbbTvOverlayView(getContext());
             addView(mHbbTvFrameLayout);
+        }
+
+        if (dtvSystem == DtvkitHelper.DTV_SYS_DVB) {
+            mCasOsm = new TextView(getContext());
+            addView(mCasOsm);
+            mCasOsm.setVisibility(View.GONE);
+            ciOverlayView = new CiMenuView(getContext());
+            addView(ciOverlayView);
         }
     }
 
