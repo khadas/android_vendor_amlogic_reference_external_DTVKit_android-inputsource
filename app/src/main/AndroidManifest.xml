@@ -57,7 +57,6 @@
         android:label="DTVKit Source"
         android:supportsRtl="true"
         android:theme="@style/Theme.Leanback"
-        android:banner="@drawable/dtvkit"
         android:name="org.dtvkit.inputsource.DTvKitInputApp"
         android:enableOnBackInvokedCallback="false"
         android:defaultToDeviceProtectedStorage="true"
