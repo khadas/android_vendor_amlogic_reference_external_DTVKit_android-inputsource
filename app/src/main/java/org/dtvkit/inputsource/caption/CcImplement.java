@@ -847,7 +847,7 @@ public class CcImplement {
                 if (mRowsStrPos == -1) {
                     cc_log("empty Str");
                     mRowsStrPos= mEndStrPos = 0;
-                }else {
+                } else {
                     for (int i = 0; i < mRowsStrPos && fill_opacity_int != 0; i++) {
                         tempContent.add(new SpannableStringBuilder("\n"));
                     }
@@ -1051,11 +1051,6 @@ public class CcImplement {
                 window_paint.reset();
                 /* Draw window */
                 if (ccVersion.equalsIgnoreCase("cea708")) {
-                    window_left = window_start_x;
-                    window_top = window_start_y;
-                    /* Use columns count to get window right margin */
-                    window_right = window_start_x + window_width;
-                    window_bottom = window_start_y + caption_screen.max_font_height * row_count;
 
                     window_paint.setXfermode(porter_src);
                     /* Draw border */
