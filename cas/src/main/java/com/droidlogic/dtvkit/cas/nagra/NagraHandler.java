@@ -29,6 +29,7 @@ public class NagraHandler extends CasHandler {
     //0~99 Reserved for ccl, 100-199  reserved for cak, 200~299  reserved for common
     private static final int CAS_MSG_ERROR_BANNER = 0;
     private static final int CAS_MSG_PROVISION_STATUS = 3;
+    private static final int CAS_MSG_KEY_STATUS = 4;
     private static final int CAS_CAK_EVENT_CA_POPUP = 100;
     private static final int CAS_CAK_EVENT_ACCESS_STATUS = 101;
     private static final int CAS_CAK_EVENT_IRD_COMMAND = 200;
@@ -113,6 +114,23 @@ public class NagraHandler extends CasHandler {
                     mThreadHandler.postDelayed(() ->
                                     mCasProviderManager
                                             .putCasSettingsValue(mContext, id, value.toString()),
+                            50);
+
+                    mThreadHandler.postDelayed(() -> {
+                        JSONObject ret = casRequest(CAS_REQUEST_INVOKE_SYSTEM_INFO);
+                        if (ret != null) {
+                            handleCasProvider(ret);
+                        }
+                    }, 50);
+                }
+                break;
+            }
+            case CAS_MSG_KEY_STATUS: {
+                String id = "cas.nagra.info.key_status";
+                JSONObject value = casEvent.optJSONObject("content");
+                if (value != null) {
+                    mThreadHandler.postDelayed(() ->
+                            mCasProviderManager.putCasSettingsValue(mContext, id, value.toString()),
                             50);
                 }
                 break;
@@ -269,4 +287,3 @@ public class NagraHandler extends CasHandler {
         return null;
     }
 }
-
