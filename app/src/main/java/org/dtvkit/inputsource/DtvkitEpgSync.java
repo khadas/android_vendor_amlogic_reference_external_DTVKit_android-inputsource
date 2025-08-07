@@ -1231,6 +1231,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("mds_service_name", ipChannelInfo.getString("mds_service_name"));
                 data.put("service_type", ipChannelInfo.getString("service_type"));
                 data.put("service_attributes", ipChannelInfo.getString("service_attributes"));
+                data.put("channelType", ipChannelInfo.getInt("channelType"));
+                data.put("idType", ipChannelInfo.getInt("idType"));
+                data.put("ipBroadcastID", ipChannelInfo.getString("ipBroadcastID"));
                 if (TextUtils.equals("Hidden and not selectable", ipChannelInfo.getString("service_attributes"))) {
                     Log.d(TAG, "This ip channel not save");
                     continue;

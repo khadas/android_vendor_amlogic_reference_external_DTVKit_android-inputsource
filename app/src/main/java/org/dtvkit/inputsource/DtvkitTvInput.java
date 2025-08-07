@@ -3200,7 +3200,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             initWorkThread();
             if (!mIsPip) {
                 mProviderSync = new ProviderSync();
-                mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_ALL_INFO));
+                mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_ALL_INFO, mInputId));
             }
             if ((DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) && !mIsPip) {
                 mEasHandler = new AtscEasHandler(mHandlerThreadHandle);
@@ -3834,6 +3834,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
             if (isIpChannel(targetChannel)) {
                 Log.d(TAG, "do IP channel tune");
+                //for opapp channel tune need stop hbbtv
+                if ((null != mHbbTvManager) && (mHbbTvManager.isHbbTvApplicationRunning())) {
+                    mHbbTvManager.terminateApplication();
+                }
                 dvbUri = null;
             }
 
@@ -5890,7 +5894,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         if (null == mProviderSync) {
                             mProviderSync = new ProviderSync();
                         }
-                        mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_CHANNEL_ENCHANCE_INFO));
+                        mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_CHANNEL_ENHANCE_INFO, mInputId));
                     }
                 } else if (signal.equals("EWSNotify")) {
                     Bundle EWSEvent = new Bundle();
@@ -5980,7 +5984,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         if (null == mProviderSync) {
                             mProviderSync = new ProviderSync();
                         }
-                        mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_IP_CHANNEL_INFO));
+                        mProviderSync.run(new FvpChannelEnhancedInfoSync(outService, FvpChannelEnhancedInfoSync.FVP_SYNC_IP_CHANNEL_INFO, mInputId));
                     }
                 } else if (signal.equals("TVStatusChanged")) {
                     boolean tvScan = false;

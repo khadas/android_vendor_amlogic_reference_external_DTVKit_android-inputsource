@@ -5,24 +5,32 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.ContentProviderOperation;
 import android.content.OperationApplicationException;
-import android.net.Uri;
 import android.database.Cursor;
 import android.media.tv.TvContract;
 import android.media.tv.TvContract.Channels;
+import android.net.Uri;
 import android.util.ArrayMap;
 import android.util.Log;
+import android.text.TextUtils;
+
+import com.droidlogic.dtvkit.companionlibrary.model.Channel;
+import com.droidlogic.dtvkit.inputsource.fvp.DtvkitFvp;
+import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
+
+import java.lang.Runnable;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
-import java.lang.Runnable;
+import java.util.Locale;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
-import com.droidlogic.dtvkit.companionlibrary.model.Channel;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
-import com.droidlogic.dtvkit.inputsource.fvp.DtvkitFvp;
-
 
 public class FvpChannelEnhancedInfoSync implements Runnable {
     private static final String TAG = "FvpChannelEnhancedInfoSync";
@@ -30,17 +38,19 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
 
     public static final String DTVKIT_INPUTID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW19";
 
-    public static final int FVP_SYNC_CHANNEL_ENCHANCE_INFO = 0;
+    public static final int FVP_SYNC_CHANNEL_ENHANCE_INFO = 0;
     public static final int FVP_SYNC_IP_CHANNEL_INFO = 1;
     public static final int FVP_SYNC_ALL_INFO = 2;
 
     private static final int BATCH_OPERATION_COUNT = 50;
     private Context mContext = null;
-    private int mSyncType = FVP_SYNC_CHANNEL_ENCHANCE_INFO;
+    private String mInputId;
+    private int mSyncType = FVP_SYNC_CHANNEL_ENHANCE_INFO;
 
-    public FvpChannelEnhancedInfoSync(Context context, int syncType) {
+    public FvpChannelEnhancedInfoSync(Context context, int syncType, String inputId) {
         mContext = context;
         mSyncType = syncType;
+        mInputId = inputId;
     }
 
     @Override
@@ -49,18 +59,39 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         List<Channel> channels = new ArrayList<>();
         int needUpdateChannelNumber = 0;
 
-        if (FVP_SYNC_CHANNEL_ENCHANCE_INFO == mSyncType) {
+        if (FVP_SYNC_CHANNEL_ENHANCE_INFO == mSyncType) {
             needUpdateChannelNumber = parseChannelEnhancedDataToChannelList(DtvkitFvp.getInstance().getChannelEnhancedInfo(), channels);
         } else if (FVP_SYNC_IP_CHANNEL_INFO == mSyncType) {
-            needUpdateChannelNumber = parseIpChannelEnhancedDataToChannelList(DtvkitFvp.getInstance().getIpChannelEnhancedInfo(), channels);
+            //needUpdateChannelNumber = parseIpChannelEnhancedDataToChannelList(DtvkitFvp.getInstance().getIpChannelEnhancedInfo(), channels);
+            try {
+                JSONObject obj = DtvkitGlueClient.getInstance().request("Fvp.FvpGetClmIpServicesInfo", new JSONArray()).getJSONObject("data");
+                if (null != obj) {
+                    needUpdateChannelNumber += parseOppAndCLMIpChannelEnhancedDataToChannelList(obj, channels);
+                } else {
+                    Log.e(TAG, "getIpChannel error no ip channel data ");
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "get ip channel Exception = " + e.getMessage());
+            }
         } else if (FVP_SYNC_ALL_INFO == mSyncType) {
             needUpdateChannelNumber = parseChannelEnhancedDataToChannelList(DtvkitFvp.getInstance().getChannelEnhancedInfo(), channels);
-            needUpdateChannelNumber += parseIpChannelEnhancedDataToChannelList(DtvkitFvp.getInstance().getIpChannelEnhancedInfo(), channels);
+            //needUpdateChannelNumber += parseIpChannelEnhancedDataToChannelList(DtvkitFvp.getInstance().getIpChannelEnhancedInfo(), channels);
+            try {
+                JSONObject obj = DtvkitGlueClient.getInstance().request("Fvp.FvpGetClmIpServicesInfo", new JSONArray()).getJSONObject("data");
+                if (null != obj) {
+                    needUpdateChannelNumber += parseOppAndCLMIpChannelEnhancedDataToChannelList(obj, channels);
+                } else {
+                    Log.e(TAG, "getIpChannel error no ip channel data ");
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "get ip channel Exception = " + e.getMessage());
+            }
         }
 
         if (0 != needUpdateChannelNumber) {
             cacheProviderChannel(channelsMap);
-            updateChannelProvider(channels, channelsMap);
+            updateOrInsertChannelProvider(channels, channelsMap);
+            //updateChannelProvider(channels, channelsMap);
         }
     }
 /*
@@ -84,14 +115,13 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         }
 
         try {
-
             for (int i = 0; i < channelEnhancedArray.length(); i++) {
                 JSONObject service = channelEnhancedArray.getJSONObject(i);
                 int networkId = service.getInt("Onid");
                 int streamId = service.getInt("Tsid");
                 int serviceId = service.getInt("Sid");
                 int onDemand = service.getInt("EnhancedOnDemand");
-                String serviceUrl = service.getString("SeviceURL");
+                String serviceUrl = service.getString("ServiceURL");
                 String logoUrl = service.getString("MediaUri");
                 channels.add(new Channel.Builder()
                         .setOriginalNetworkId(networkId)
@@ -146,7 +176,6 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         }
 
         try {
-
             for (int i = 0; i < ipChannelEnhancedArray.length(); i++) {
                 JSONObject service = ipChannelEnhancedArray.getJSONObject(i);
                 int networkId = service.getInt("Onid");
@@ -191,6 +220,73 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         return needUpdateChannelNumber;
     }
 
+    private int parseOppAndCLMIpChannelEnhancedDataToChannelList(JSONObject ipChannelData, List<Channel> channels) {
+        int needUpdateChannelNumber = 0;
+        if (null == ipChannelData) {
+            Log.e(TAG, "parseOppAndCLMIpChannelEnhancedDataToChannelList can't get channel enhanced data");
+            return needUpdateChannelNumber;
+        }
+        try {
+            int vnid = ipChannelData.getInt("ondemand_vnid");
+            int virtualNetworkId = ipChannelData.getInt("virtual_network_id");
+            JSONArray ipChannelArray = ipChannelData.getJSONArray("ip_service_details");
+            if ((null == ipChannelArray) || (0 == ipChannelArray.length())) {
+                Log.e(TAG, "ipChannelArray length is 0 no ip channel array ");
+                return needUpdateChannelNumber;
+            }
+            MessageDigest messageDigest = getMd5Sum();
+            Log.d(TAG, "IP Channel number : " + ipChannelArray.length());
+            for (int i = 0; i < ipChannelArray.length(); i ++) {
+                JSONObject ipChannelInfo = ipChannelArray.getJSONObject(i);
+                if (null == ipChannelInfo) {
+                    continue;
+                }
+                Log.d(TAG, "Index : " + i + " IP Channel info : " + ipChannelInfo);
+                //prepare ip channel private data
+                InternalProviderData data = new InternalProviderData();
+                data.put("ondemand_vnid", vnid);
+                data.put("virtual_network_id", virtualNetworkId);
+                data.put("mds_service_name", ipChannelInfo.getString("mds_service_name"));
+                data.put("service_type", ipChannelInfo.getString("service_type"));
+                data.put("service_attributes", ipChannelInfo.getString("service_attributes"));
+                data.put("channelType", ipChannelInfo.getInt("channelType"));
+                data.put("idType", ipChannelInfo.getInt("idType"));
+                String serviceUrl = ipChannelInfo.getString("ipBroadcastID");
+                data.put("ipBroadcastID", serviceUrl);
+                if (TextUtils.equals("Hidden and not selectable", ipChannelInfo.getString("service_attributes"))) {
+                    Log.d(TAG, "This ip channel not save");
+                    continue;
+                } else if (TextUtils.equals("Hidden but selectable", ipChannelInfo.getString("service_attributes"))) {
+                    data.put("hidden", "true");
+                }
+                if (messageDigest != null) {
+                    putMd5ToInternalProviderData(messageDigest, data, ipChannelInfo.toString());
+                }
+
+                //Save Ip channel to List
+                channels.add(new Channel.Builder()
+                        .setInputId(mInputId)
+                        .setDisplayName(ipChannelInfo.getString("short_service_name"))
+                        .setDisplayNumber(String.format(Locale.ENGLISH, "%d", ipChannelInfo.getInt("Lcn")))
+                        .setOriginalNetworkId(ipChannelInfo.getInt("Onid"))
+                        .setTransportStreamId(ipChannelInfo.getInt("Tsid"))
+                        .setServiceId(ipChannelInfo.getInt("Sid"))
+                        .setSearchable(TextUtils.equals(ipChannelInfo.getString("service_attributes"), "Visible and selectable"))
+                        .setInternalProviderData(data)
+                        .setAppLinkIntentUri(serviceUrl)
+                        .setServiceType(TvContract.Channels.SERVICE_TYPE_OTHER)
+                        .setType(TvContract.Channels.TYPE_DVB_T)
+                        .build());
+            }
+
+        } catch (Exception e) {
+            Log.e(TAG, "parseOppAndCLMIpChannelEnhancedDataToChannelList Exception = " + e.getMessage());
+        }
+        needUpdateChannelNumber = channels.size();
+        Log.d(TAG, "parseIpChannelEnhancedDataToChannelList needUpdateChannelNumber = " + needUpdateChannelNumber);
+        return needUpdateChannelNumber;
+    }
+
     private void cacheProviderChannel (ArrayMap<String, Long> channelsMap) {
         Uri channelsUri = TvContract.buildChannelsUriForInput(DTVKIT_INPUTID);
         String[] projection = {Channels._ID, Channels.COLUMN_TYPE, Channels.COLUMN_ORIGINAL_NETWORK_ID, Channels.COLUMN_TRANSPORT_STREAM_ID, Channels.COLUMN_SERVICE_ID};
@@ -214,6 +310,78 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 cursor.close();
             }
         }
+    }
+
+    private void updateOrInsertChannelProvider(List<Channel> channels, ArrayMap<String, Long> channelsMap) {
+        ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        List<Channel> insertChannelList = new ArrayList<>();
+        ContentValues values = new ContentValues();
+        String channelUniqueStr = null;
+        Log.d(TAG, "total channel size : " + channels.size());
+        //need update channel
+        for (Channel channel : channels) {
+            channelUniqueStr = getUniqueStrForChannel(channel.getOriginalNetworkId(), channel.getServiceId());
+            Long channelId = channelsMap.get(channelUniqueStr);
+            if (DEBUG) {
+                Log.d(TAG, "updateChannelProvider channelUniqueStr = " + channelUniqueStr + "|channelId = " + channelId
+                    + "|link uri = " + channel.getAppLinkIntentUri() + "|link icon uri = " + channel.getAppLinkIconUri() + "|onDemand = " +channel.getOnDemand());
+            }
+            if (null != channelId) {
+                values.put(Channels._ID, channelId);
+                values.put(TvContract.Channels.COLUMN_APP_LINK_INTENT_URI, channel.getAppLinkIntentUri());
+                values.put(TvContract.Channels.COLUMN_APP_LINK_ICON_URI, channel.getAppLinkIconUri());
+                values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_FLAG1, channel.getOnDemand());
+                InternalProviderData internalProviderData = channel.getInternalProviderData();
+                byte[] dataByte = internalProviderData.toString().getBytes();
+                if (dataByte != null && dataByte.length > 0) {
+                    values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_DATA, dataByte);
+                }
+                ops.add(ContentProviderOperation.newUpdate(
+                                    TvContract.buildChannelUri(channelId))
+                                    .withValues(values)
+                                    .build());
+                channelsMap.remove(channelUniqueStr);
+                values.clear();
+            } else {
+                insertChannelList.add(channel);
+            }
+        }
+        //need insert new channel
+        Log.d(TAG, "insert channel size : " + insertChannelList.size());
+        if (insertChannelList.size() > 0) {
+            for (Channel channel : insertChannelList) {
+                if (DEBUG) {
+                    Log.d(TAG, "insert channel = " +  channel.getDisplayName());
+                }
+                values.put(Channels.COLUMN_INPUT_ID, mInputId);
+                values.putAll(channel.toContentValues());
+                ops.add(ContentProviderOperation.newInsert(
+                                    TvContract.Channels.CONTENT_URI)
+                                    .withValues(values)
+                                    .build());
+                if (DEBUG) {
+                    Log.d(TAG, "Adding channel " + channel.getDisplayName());
+                }
+            }
+        }
+        ContentResolver resolver = mContext.getContentResolver();
+        for (int i = 0; i < ops.size(); i += BATCH_OPERATION_COUNT) {
+            int toIndex =
+                    (i + BATCH_OPERATION_COUNT) > ops.size()
+                            ? ops.size()
+                            : (i + BATCH_OPERATION_COUNT);
+            ArrayList<ContentProviderOperation> batchOps =
+                    new ArrayList<>(ops.subList(i, toIndex));
+            if (DEBUG) {
+                Log.d(TAG, "syncToDb from fromIndex " + i + " to " + toIndex);
+            }
+            try {
+                resolver.applyBatch(TvContract.AUTHORITY, batchOps);
+            } catch (Exception e) {
+                Log.e(TAG, "syncToDb Failed = " + e.getMessage());
+            }
+        }
+        ops.clear();
     }
 
     private void updateChannelProvider(List<Channel> channels, ArrayMap<String, Long> channelsMap) {
@@ -290,6 +458,36 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
             if (cursor != null) {
                 cursor.close();
             }
+        }
+    }
+
+    private MessageDigest getMd5Sum() {
+        MessageDigest messageDigest = null;
+        String error = "";
+        try {
+            messageDigest = MessageDigest.getInstance("MD5");
+        } catch (NoSuchAlgorithmException e) {
+            error = e.getMessage();
+        }
+        if (messageDigest == null) {
+            Log.e(TAG, "getMD5 error:" + error);
+        }
+        return messageDigest;
+    }
+
+    private void putMd5ToInternalProviderData(MessageDigest messageDigest, InternalProviderData data, String content) {
+        if (messageDigest == null || data == null || content == null) {
+            return;
+        }
+        StringBuilder hex = new StringBuilder();
+        byte[] byteArray = messageDigest.digest(content.getBytes(StandardCharsets.UTF_8));
+        for (byte i : byteArray) {
+            hex.append(String.format("%02x", i));
+        }
+        try {
+            data.put("md5", hex.toString());
+        } catch (InternalProviderData.ParseException e) {
+            Log.e(TAG, "putMd5 error:" + e.getMessage());
         }
     }
 }
