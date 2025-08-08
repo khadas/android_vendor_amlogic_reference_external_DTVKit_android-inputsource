@@ -3,12 +3,14 @@ package org.dtvkit.inputsource;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.ConnectivityManager;
 import android.net.LinkProperties;
 import android.net.Network;
+import android.text.TextUtils;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -17,9 +19,11 @@ import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.inputsource.CiPowerMonitor;
 import com.droidlogic.dtvkit.inputsource.DataManager;
 import com.droidlogic.dtvkit.inputsource.DtvkitBackGroundSearch;
+import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.fragment.DvbsParameterManager;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.PropSettingManager;
+import com.droidlogic.settings.SysSettingManager;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.json.JSONArray;
@@ -56,6 +60,12 @@ public class GlobalBroadcastManager {
 
         IntentFilter filter = new IntentFilter(Intent.ACTION_LOCALE_CHANGED);
         mContext.registerReceiver(mLocaleReceiver, filter);
+
+        IntentFilter storage = new IntentFilter();
+        storage.addAction(Intent.ACTION_MEDIA_MOUNTED);
+        storage.addDataScheme(ContentResolver.SCHEME_FILE);
+        mContext.registerReceiver(mStorageEventReceiver, storage);
+
         setDnsProp();
         updateTvSource();
     }
@@ -145,6 +155,36 @@ public class GlobalBroadcastManager {
         }
     };
 
+    protected final BroadcastReceiver mStorageEventReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (intent == null) {
+                return;
+            }
+            String action = intent.getAction();
+            if (action.equals(Intent.ACTION_MEDIA_MOUNTED)) {
+                String mountPath = intent.getData().getPath();
+                Log.d(TAG, "mStorageEventReceiver mountPath = " + mountPath);
+                if (FeatureUtil.getFeatureSupportNewTvApp() && SysSettingManager.isStoragePath(mountPath)) {
+                    if (FeatureUtil.getFeatureSupportTunerFramework()) {
+                        mountPath = mountPath + "/" + SysSettingManager.PVR_DEFAULT_FOLDER + "/";
+                    } else {
+                        mountPath = SysSettingManager.convertStoragePathToMediaPath(mountPath)
+                                + "/" + SysSettingManager.PVR_DEFAULT_FOLDER;
+                    }
+                    recordingAddDiskPath(mountPath);
+                    String pvrPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
+                    if (TextUtils.isEmpty(pvrPath) || DataManager.PVR_DEFAULT_PATH.equals(pvrPath)) {
+                        mDataManager.saveStringParameters(DataManager.KEY_PVR_RECORD_PATH, mountPath);
+                        recordingSetDefaultDisk(mountPath);
+                    }
+                }
+            } else {
+                Log.d(TAG, "mStorageEventReceiver other action");
+            }
+        }
+    };
+
     private void setDnsProp() {
         Log.d(TAG, "setDnsProp network change action");
         LinkProperties defLinkProperties = null;
@@ -230,6 +270,32 @@ public class GlobalBroadcastManager {
             return true;
         } catch (Exception e) {
             Log.e(TAG, "dvbSetLocalLanguage = " + e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean recordingAddDiskPath(String diskPath) {
+        try {
+            Log.d(TAG, "addDiskPath: " + diskPath);
+            JSONArray args = new JSONArray();
+            args.put(diskPath);
+            DtvkitGlueClient.getInstance().request("Recording.addDiskPath", args);
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "recordingAddDiskPath = " + e.getMessage());
+            return false;
+        }
+    }
+
+    private boolean recordingSetDefaultDisk(String disk_path) {
+        try {
+            Log.d(TAG, "setDefaultDisk: " + disk_path);
+            JSONArray args = new JSONArray();
+            args.put(disk_path);
+            DtvkitGlueClient.getInstance().request("Recording.setDefaultDisk", args);
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "recordingSetDefaultDisk = " + e.getMessage());
             return false;
         }
     }

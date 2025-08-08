@@ -6,7 +6,6 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentProviderClient;
-import android.content.ContentProviderOperation;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -90,7 +89,6 @@ import com.droidlogic.settings.CountryTimeZone;
 import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.settings.SysSettingManager;
 import com.droidlogic.broadcastinfo.TIASRequestManager;
-import com.google.common.collect.Lists;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.droidlogic.dtvkit.DtvkitHelper;
@@ -187,7 +185,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private String mCurrentRatingSystem = "DVB";
 
     private String mInputId;
-    private PowerManager.WakeLock mDTVKitWakeLock;
 
     private TvMTSSetting mTvMTSSetting;
 
@@ -364,18 +361,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (intent == null) {
                 return;
             }
-            String action = intent.getAction();
-            if (action.equals(Intent.ACTION_MEDIA_MOUNTED)) {
-                String mountPath = intent.getData().getPath();
-                Log.d(TAG, "mStorageEventReceiver mountPath = " + mountPath);
-                if (FeatureUtil.getFeatureSupportNewTvApp() && SysSettingManager.isStoragePath(mountPath)) {
-                    if (mInputThreadHandler != null) {
-                        Message mess = mInputThreadHandler.obtainMessage(MSG_ADD_DTVKIT_DISK_PATH, 0, 0, mountPath);
-                        boolean info = mInputThreadHandler.sendMessageDelayed(mess, 0);
-                        Log.d(TAG, "sendMessage MSG_ADD_DTVKIT_DISK_PATH " + info);
-                    }
-                }
-            } else if (action.equals(Intent.ACTION_MEDIA_EJECT)) {
+            if (intent.getAction().equals(Intent.ACTION_MEDIA_EJECT)) {
                 Uri uri = intent.getData();
                 if (uri != null) {
                     String ejectPath = uri.getPath();
@@ -658,7 +644,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         registerReceiver(mCiTestBroadcastReceiver, ciTest, 4/*RECEIVER_NOT_EXPORTED*/);
 
         IntentFilter storage = new IntentFilter();
-        storage.addAction(Intent.ACTION_MEDIA_MOUNTED);
         storage.addAction(Intent.ACTION_MEDIA_EJECT);
         storage.addDataScheme(ContentResolver.SCHEME_FILE);
         registerReceiver(mStorageEventReceiver, storage);
@@ -680,12 +665,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     protected static final int MSG_START_CA_SETTINGS_SERVICE = 1;
     protected static final int MSG_CHECK_TV_PROVIDER_READY = 2;
     protected static final int MSG_CHECK_DTVKIT_SATELLITE = 3;
-    protected static final int MSG_ADD_DTVKIT_DISK_PATH = 4;
+    protected static final int MSG_CHECK_EJECT_DISK_PATH = 4;
     protected static final int MSG_UPDATE_DTVKIT_DATABASE = 5;
     protected static final int MSG_START_MONITOR_SYNCING = 6;
     protected static final int MSG_STOP_MONITOR_SYNCING = 7;
     protected static final int MSG_CHECK_PIN_CODE_CHANGED = 8;
-    protected static final int MSG_CHECK_EJECT_DISK_PATH = 9;
 
     protected static final int PERIOD_RIGHT_NOW = 0;
     protected static final int PERIOD_CHECK_TV_PROVIDER_DELAY = 200;
@@ -695,10 +679,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     //dtvkit tune record session message 101~150
     protected static final int MSG_UPDATE_RECORDING_FROM_DTVKIT = 101;
-    protected static final int MSG_HANDLE_RECORDING_FROM_DTVKIT = 103;
 
     protected static final int MSG_UPDATE_RECORDING_PROGRAM_DELAY = 500;
-    protected static final int MSG_HANDLE_RECORDING_PROGRAM_DELAY = 200;
 
     private void initInputThreadHandler() {
         mInputThreadHandler = new Handler(mHandlerThread.getLooper(), (msg) -> {
@@ -730,29 +712,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 case MSG_UPDATE_RECORDING_FROM_DTVKIT: {
                     recordingGetListOfRecordingsAsync(String.valueOf(msg.obj));
-                    break;
-                }
-                case MSG_HANDLE_RECORDING_FROM_DTVKIT: {
-                    syncRecordingProgramsWith((JSONArray) msg.obj);
-                    break;
-                }
-                case MSG_ADD_DTVKIT_DISK_PATH: {
-                    if (null == msg.obj) {
-                        break;
-                    }
-                    String mountPath;
-                    if (FeatureUtil.getFeatureSupportTunerFramework()) {
-                        mountPath = (String) msg.obj + "/" + SysSettingManager.PVR_DEFAULT_FOLDER + "/";
-                    } else {
-                        mountPath = SysSettingManager.convertStoragePathToMediaPath((String) msg.obj)
-                            + "/" + SysSettingManager.PVR_DEFAULT_FOLDER;
-                    }
-                    recordingAddDiskPath(mountPath);
-                    String pvrPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
-                    if (TextUtils.isEmpty(pvrPath) || DataManager.PVR_DEFAULT_PATH.equals(pvrPath)) {
-                        mDataManager.saveStringParameters(DataManager.KEY_PVR_RECORD_PATH, mountPath);
-                        recordingSetDefaultDisk(mountPath);
-                    }
                     break;
                 }
                 case MSG_START_MONITOR_SYNCING: {
@@ -917,10 +876,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (mSystemControlManager != null) {
             mSystemControlManager.setListener(mSystemControlEvent);
         }
-        //DtvkitGlueClient.getInstance().setSystemControlHandler(mSysControlHandler);
-        DtvkitGlueClient.getInstance().registerSignalHandler(mRecordingManagerHandler);
         DtvkitGlueClient.getInstance().registerSignalHandler(mChannelUpdateHandler);
-        DtvkitGlueClient.getInstance().registerSignalHandler(mCIPLUSCardHandler);
         mParameterManager = new ParameterManager(this, DtvkitGlueClient.getInstance());
         if (null == mDtvKitScheduleManager) {
             mDtvKitScheduleManager = new DtvKitScheduleManager(this, DtvkitGlueClient.getInstance(), true);
@@ -1086,9 +1042,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (mAutoTimeManager != null) {
             mAutoTimeManager.release();
         }
-        DtvkitGlueClient.getInstance().unregisterSignalHandler(mRecordingManagerHandler);
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mChannelUpdateHandler);
-        DtvkitGlueClient.getInstance().unregisterSignalHandler(mCIPLUSCardHandler);
         //DtvkitGlueClient.getInstance().setSystemControlHandler(null);
         mHandlerThread.getLooper().quitSafely();
         mHandlerThread = null;
@@ -1623,15 +1577,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 */
-    private final DtvkitGlueClient.SignalHandler mRecordingManagerHandler = (signal, data) -> {
-        if (signal.equals("ListOfRecordings")) {
-            Log.i(TAG, "Recording onSignal: " + signal);
-            sendHandleRecordingListMsg(data);
-        } else if (signal.equals("RecordingsDiskConnected")
-            || signal.equals("RecordingsDiskRm")) {
-            sendGetRecordingListMsg(signal);
-        }
-    };
 
     private final DtvkitGlueClient.SignalHandler mChannelUpdateHandler = (signal, data) -> {
         if (signal.equals("DvbUpdatedChannel")) {
@@ -1643,96 +1588,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mainSession.mTuneInfo.isDTv = true;
                 mainSession.mTuneInfo.dvbUri = data.optString("uri");
             }
-            checkAndUpdateLcn();
-            Bundle parameters = new Bundle();
-            parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE,
-                    EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL);
-            /* freq=-1 for special stream trigger update when play */
-            parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, -1);
-            Intent intent = new Intent(this, DtvkitEpgSync.class);
-            intent.putExtra("inputId", mInputId);
-            intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
-            intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, parameters);
-            startService(intent);
             sendEmptyMessageToInputThreadHandler(MSG_START_MONITOR_SYNCING);
         } else if (signal.equals("CiplusUpdateService")) {
             //update CiOpSearchRequest search result
             Log.i(TAG, "CiplusUpdateService");
-            Bundle parameters = new Bundle();
-            parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, "full");
-
-            Intent intent = new Intent(this, DtvkitEpgSync.class);
-            intent.putExtra("inputId", mInputId);
-            intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
-            intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, parameters);
-            startService(intent);
             sendEmptyMessageToInputThreadHandler(MSG_START_MONITOR_SYNCING);
-        } else if (signal.equals("acquireWakeLock")) {
-            String reason = data.optString("reason");
-            PowerManager pm = getSystemService(PowerManager.class);
-            mDTVKitWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "DTVKit_0");
-            if (mDTVKitWakeLock != null) {
-                Log.d(TAG, "acquireWakeLock " + mDTVKitWakeLock);
-                mDTVKitWakeLock.acquire();
-            }
-        } else if (signal.equals("releaseWakeLock")) {
-            String reason = data.optString("reason");
-            if (mDTVKitWakeLock != null) {
-                Log.d(TAG, "releaseWakeLock " + mDTVKitWakeLock.isHeld());
-                if (mDTVKitWakeLock.isHeld()) {
-                    mDTVKitWakeLock.release();
-                }
-                mDTVKitWakeLock = null;
-            }
-        } else if (signal.equals("setExactAlarm")) {
-            long pendingTime = data.optLong("time"); // milliseconds
-            AlarmManager alarm = getSystemService(AlarmManager.class);
-            PendingIntent pendingIntent = buildPendingIntent();
-            alarm.setExact(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + pendingTime, pendingIntent);
-        }
-    };
-
-    private PendingIntent buildPendingIntent() {
-        Intent intent = new Intent("DTVKit_Alarm");
-        intent.addFlags(0x01000000/*Intent.FLAG_RECEIVER_INCLUDE_BACKGROUND*/);
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-        Log.d(TAG, "buildPendingIntent = " + pendingIntent);
-        return pendingIntent;
-    }
-
-    private final DtvkitGlueClient.SignalHandler mCIPLUSCardHandler = (signal, data) -> {
-        if (signal.equals("CIPLUS_CARD_INSERT")) {
-            PropSettingManager.setProp(PropSettingManager.CIPLUS_CARD_INSERTED_STATE, "insert");
-        } else if (signal.equals("CIPLUS_CARD_REMOVE")) {
-            PropSettingManager.setProp(PropSettingManager.CIPLUS_CARD_INSERTED_STATE, "remove");
-        } else if (signal.equals("CIPLUS_PROFILE_SCAN_REQUIRED")) {
-            //tell app to search related module
-            try {
-                int module = data.getInt("value");
-                Log.d(TAG, "Ci operator request, need yes/no. module no. " + module);
-                if (getMainTunerSession() != null) {
-                    Bundle searchBundle = new Bundle();
-                    searchBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_REQUEST);
-                    searchBundle.putInt(ConstantManager.VALUE_CI_PLUS_SEARCH_MODULE, module);
-                    getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, searchBundle);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "CiOpSearchRequest Exception = " + e.getMessage());
-            }
-        } else if (signal.equals("CIPLUS_PROFILE_SCAN_PROGRESS")) {
-            // only a status and skip it for the moment
-            try {
-                if (data.getInt("value") == 3 && getMainTunerSession() != null) {
-                    Log.d(TAG, "Ci operator search has finished");
-                    Bundle finishBundle = new Bundle();
-                    finishBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_FINISHED);
-                    finishBundle.putBoolean(ConstantManager.VALUE_CI_PLUS_SEARCH_RESULT_IS_OPERATOR_PROFILE_SUPPORTED, isOperatorProfileSupported());
-                    getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, finishBundle);
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "CiOpSearchFinished Exception = " + e.getMessage());
-            }
         }
     };
 
@@ -1742,175 +1602,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Message msg = mInputThreadHandler.obtainMessage(MSG_UPDATE_RECORDING_FROM_DTVKIT, 0, 0, fromWho);
             mInputThreadHandler.sendMessageDelayed(msg, MSG_UPDATE_RECORDING_PROGRAM_DELAY);
         }
-    }
-
-    private void sendHandleRecordingListMsg(JSONObject object) {
-        JSONArray data = null;
-        try {
-            data = object.optJSONArray("result");
-        } catch (Exception e) {
-            Log.w(TAG, e.getMessage());
-        } finally {
-            if (data == null) {
-                data = new JSONArray();
-            }
-        }
-        if (mInputThreadHandler != null) {
-            mInputThreadHandler.removeMessages(MSG_HANDLE_RECORDING_FROM_DTVKIT);
-            Message msg = mInputThreadHandler.obtainMessage(MSG_HANDLE_RECORDING_FROM_DTVKIT, 0, 0, data);
-            mInputThreadHandler.sendMessageDelayed(msg, MSG_HANDLE_RECORDING_PROGRAM_DELAY);
-        }
-    }
-
-    private void updateRecordingPrograms(List<RecordedProgram> update,
-                                         List<RecordedProgram> insert,
-                                         List<RecordedProgram> delete,
-                                         List<RecordedProgram> keep) {
-        Log.i(TAG, "syncRecording updateRecordingPrograms"
-                + ", update size:" + update.size()
-                + ", insert size:" + insert.size()
-                + ", delete size:" + delete.size()
-                + ", keep size:" + keep.size());
-
-        ArrayList<ContentProviderOperation> ops = new ArrayList<>();
-        for (RecordedProgram item : delete) {
-            ops.add(ContentProviderOperation.newDelete(
-                            TvContract.buildRecordedProgramUri(item.getId()))
-                    .build());
-        }
-        for (RecordedProgram item : update) {
-            ops.add(ContentProviderOperation.newUpdate(
-                            TvContract.buildRecordedProgramUri(item.getId()))
-                    .withValues(item.toContentValues())
-                    .build());
-        }
-        for (RecordedProgram item : insert) {
-            ops.add(ContentProviderOperation.newInsert(
-                    TvContract.RecordedPrograms.CONTENT_URI)
-                    .withValues(item.toContentValues())
-                    .build());
-        }
-        applyRecordingBatch(ops);
-        if (delete.size() <= 20 && !delete.isEmpty()) {
-            Log.i(TAG, "syncRecording delete:" + delete);
-        }
-        if (!update.isEmpty()) {
-            Log.i(TAG, "syncRecording update:" + update);
-        }
-        if (insert.size() <= 20 && !insert.isEmpty()) {
-            Log.i(TAG, "syncRecording insert:" + insert);
-        }
-        Log.i(TAG, "syncRecording to tv.db done!");
-    }
-
-    private void applyRecordingBatch(ArrayList<ContentProviderOperation> ops) {
-        int from = 0;
-        int to = 0;
-        int BATCH_MAX_NUMBER = 60;
-        try {
-            while (to < ops.size()) {
-                from = to;
-                to += BATCH_MAX_NUMBER;
-                if (to > ops.size()) {
-                    to = ops.size();
-                }
-                ArrayList<ContentProviderOperation> sub = Lists.newArrayList(ops.subList(from, to));
-                mContentResolver.applyBatch(TvContract.AUTHORITY, sub);
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "syncRecording DB update [" + from + ", " + to + ") failed:" + e.getCause());
-        }
-    }
-
-    private void syncRecordingProgramsWith(JSONArray recordings) {
-        List<RecordedProgram> recordingsInDB = new ArrayList<>();
-        if (recordings == null) {
-            return;
-        }
-        String pvrPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
-        try (Cursor cursor = mContentResolver.query(TvContract.RecordedPrograms.CONTENT_URI,
-                RecordedProgram.PROJECTION, null, null, null)) {
-            while (null != cursor && cursor.moveToNext()) {
-                recordingsInDB.add(RecordedProgram.fromCursor(cursor));
-            }
-        } catch (Exception e) {
-            Log.e(TAG, "query Failed = " + e.getMessage());
-        }
-        Log.d(TAG, "syncRecording new size:" + recordings.length());
-        Log.d(TAG, "syncRecording old size:" + recordingsInDB.size());
-        Iterator<RecordedProgram> iterator = recordingsInDB.iterator();
-        List<RecordedProgram> update = new ArrayList<>();
-        List<RecordedProgram> keep = new ArrayList<>();
-        Map<Integer, String> disk_ids = new HashMap<>();
-        while (iterator.hasNext()) {
-            RecordedProgram rp = iterator.next();
-            for (int i = 0; i < recordings.length(); i++) {
-                JSONObject obj = recordings.optJSONObject(i);
-                if (obj == null) {
-                    continue;
-                }
-                int diskId = obj.optInt(RecordedProgram.RECORD_DISK_ID, -1);
-                if (!disk_ids.containsKey(diskId)) {
-                    disk_ids.put(diskId, recordingGetMountPathById(diskId));
-                }
-                // fallback
-                if (diskId < 0) {
-                    disk_ids.put(diskId, pvrPath);
-                }
-                if (rp.getRecordingDataUri().equals(obj.optString("uri"))) {
-                    if (obj.optLong("length") == 0) {
-                        JSONArray activeRecordings = recordingGetActiveRecordings();
-                        boolean isActiveRecording = false;
-                        if (activeRecordings != null) {
-                            for (int j = 0; j < activeRecordings.length(); j++) {
-                                try {
-                                    if (TextUtils.equals(rp.getRecordingDataUri(), activeRecordings.getJSONObject(j).getString("uri"))) {
-                                        isActiveRecording = true;
-                                        break;
-                                    }
-                                } catch (JSONException e) {
-                                    Log.e(TAG, e.getMessage());
-                                }
-                            }
-                        }
-                        if (!isActiveRecording) {
-                            continue;
-                        }
-                        keep.add(rp);
-                    } else if (rp.getRecordingDurationMillis() != obj.optLong("length") * 1000
-                        || rp.getRecordingDataBytes() != obj.optLong("size")) {
-                        update.add(RecordedProgram.fromJson(obj, diskId,
-                                disk_ids.get(diskId), mInputId, rp.getId()));
-                    } else {
-                        keep.add(rp);
-                    }
-                    iterator.remove();
-                    recordings.remove(i);
-                    break;
-                }
-            }
-        }
-        List<RecordedProgram> insert = new ArrayList<>();
-        for (int i = 0; i < recordings.length(); i++) {
-            JSONObject object = recordings.optJSONObject(i);
-            if (object == null) {
-                continue;
-            }
-            int diskId = object.optInt(RecordedProgram.RECORD_DISK_ID, -1);
-            if (!disk_ids.containsKey(diskId)) {
-                disk_ids.put(diskId, recordingGetMountPathById(diskId));
-            }
-            // fallback
-            if (diskId < 0) {
-                disk_ids.put(diskId, pvrPath);
-            }
-            RecordedProgram p = RecordedProgram.fromJson(object, diskId, disk_ids.get(diskId), mInputId, -1);
-            if (p != null) {
-                insert.add(p);
-            }
-        }
-        Log.i(TAG, "syncRecording disk_ids:" + disk_ids);
-        updateRecordingPrograms(update, insert, recordingsInDB, keep);
     }
 
     @Override
@@ -5226,7 +4917,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         // time gap for dtvkit initialize
                         mMainHandle.postDelayed(this::acquireTvHardware, 2000);
                    }
-               } else if (signal.equals("PlayerStatusChanged")) {
+                } else if (signal.equals("PlayerStatusChanged")) {
                     String state = "off";
                     String type = "dvblive";
                     String dvbUri = "";
@@ -6092,7 +5783,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                 } else if (signal.equals("UTC_TIME_CHANGED")) {
                     if (FeatureUtil.getFeatureSupportTunerFramework()) {
-                        mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_UPDATE_UTC_TIME, 500);
                         Log.i(TAG, "UTC_TIME_CHANGED");
                         //update epg
                         checkAndUpdateLcn();
@@ -6117,6 +5807,33 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         sendBundleToAppByTif("OadSwUpdateFound", parameters);
                     } catch (JSONException e) {
                         e.printStackTrace();
+                    }
+                } else if (signal.equals("CIPLUS_PROFILE_SCAN_REQUIRED")) {
+                    //tell app to search related module
+                    try {
+                        int module = data.getInt("value");
+                        Log.d(TAG, "Ci operator request, need yes/no. module no. " + module);
+                        if (getMainTunerSession() != null) {
+                            Bundle searchBundle = new Bundle();
+                            searchBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_REQUEST);
+                            searchBundle.putInt(ConstantManager.VALUE_CI_PLUS_SEARCH_MODULE, module);
+                            getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, searchBundle);
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "CiOpSearchRequest Exception = " + e.getMessage());
+                    }
+                } else if (signal.equals("CIPLUS_PROFILE_SCAN_PROGRESS")) {
+                    // only a status and skip it for the moment
+                    try {
+                        if (data.getInt("value") == 3 && getMainTunerSession() != null) {
+                            Log.d(TAG, "Ci operator search has finished");
+                            Bundle finishBundle = new Bundle();
+                            finishBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_FINISHED);
+                            finishBundle.putBoolean(ConstantManager.VALUE_CI_PLUS_SEARCH_RESULT_IS_OPERATOR_PROFILE_SUPPORTED, isOperatorProfileSupported());
+                            getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, finishBundle);
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "CiOpSearchFinished Exception = " + e.getMessage());
                     }
                 }
             }
@@ -6146,7 +5863,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_NUMBER_SEARCH = 23;
         protected static final int MSG_TUNE_ATV_SNOW = 24;
         protected static final int MSG_UPDATE_AD_PARAMETER = 25;
-        protected static final int MSG_UPDATE_UTC_TIME = 26;
 
         //timeshift
         protected static final int MSG_TIMESHIFT_PLAY = 30;
@@ -6502,10 +6218,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         test.setAtvFineTune(getApplicationContext(), mTunedChannel, msg.arg1);
                         setATVMtsMode(mMtsOutMode);
                     } break;
-                    case MSG_UPDATE_UTC_TIME:
-                        PropSettingManager.updateStreamTime(mParameterManager.getDTVRealTime(), mParameterManager.getBroadcastTime(),
-                                mParameterManager.getDTVOffsetChangeTime(), mParameterManager.getDTVNextTimeZone());
-                        break;
                     case MSG_GINGA_LAUNCH: {
                         Log.i(TAG,"Ginga launch start");
                         setWindowToken();
@@ -10064,20 +9776,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         return numberOfRecorders;
     }
 
-    private String recordingGetMountPathById(int disk_id) {
-        String result = "";
-        try {
-            JSONArray args = new JSONArray();
-            args.put(disk_id);
-            JSONObject recordings = DtvkitGlueClient.getInstance()
-                    .request("Recording.getDiskInfo", args).getJSONObject("data");
-            result = recordings.getString("mount_path");
-        } catch (Exception e) {
-            Log.e(TAG, e.getMessage());
-        }
-        return result;
-    }
-
     @SuppressWarnings("unused")
     private JSONArray recordingGetListOfRecordings() {
         JSONArray recordings = null;
@@ -10402,39 +10100,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
         return false;
     }
-
-/*
-    private final DtvkitGlueClient.SystemControlHandler mSysControlHandler = new DtvkitGlueClient.SystemControlHandler() {
-        @RequiresApi(api = Build.VERSION_CODES.M)
-        @Override
-        public String onReadSysFs(int ftype, String name) {
-            String value = null;
-            if (mSystemControlManager != null) {
-                if (ftype == SYSFS) {
-                    value = mSystemControlManager.readSysFs(name);
-                } else if (ftype == PROP) {
-                    value = mSystemControlManager.getProperty(name);
-                } else {
-                    //printf error log
-                }
-           }
-           return value;
-        }
-
-        @RequiresApi(api = Build.VERSION_CODES.M)
-        @Override
-        public void onWriteSysFs(int ftype, String name, String cmd) {
-            if (mSystemControlManager != null) {
-                if (ftype == SYSFS) {
-                    mSystemControlManager.writeSysFs(name, cmd);
-                } else if (ftype == PROP) {
-                    mSystemControlManager.setProperty(name, cmd);
-                } else {
-                       //printf error log
-                }
-           }
-        }
-    }; */
 
     private void writeSysFs(String path, String value) {
         if (null != mSysSettingManager)
