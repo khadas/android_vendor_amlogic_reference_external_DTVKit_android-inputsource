@@ -43,6 +43,7 @@ public class ClmDialogFragment extends DialogFragment {
     private EditText mPostCodeInput = null;
     private Button mOKButton = null;
     private Button mCancelButton = null;
+    private Button mNaButton = null;
     private Spinner mRegionSpinner = null;
     private ClmManager mClmManager = null;
     private String mPostCode = "";
@@ -73,22 +74,33 @@ public class ClmDialogFragment extends DialogFragment {
                 //can't click twice
                 mOKButton.setClickable(true);
                 mCancelButton.setClickable(true);
-                if (2 == orderMap.size()) {
-                    Pair<Integer, String> orderContent1 = (Pair<Integer, String>) orderMap.get(0);
-                    mOKButton.setText(orderContent1.second);
-                    mOKButton.setOnClickListener((View v)->{
+                mNaButton.setClickable(true);
+                mNaButton.setVisibility(View.GONE);
+                Pair<Integer, String> orderContent1 = (Pair<Integer, String>) orderMap.get(0);
+                mOKButton.setText(orderContent1.second);
+                mOKButton.setOnClickListener((View v)->{
+                    if (null != mClmManager) {
+                        mClmManager.setUserSelection(orderContent1.first);
+                    }
+                    mOKButton.setClickable(false);
+                });
+                Pair<Integer, String> orderContent2 = (Pair<Integer, String>) orderMap.get(1);
+                mCancelButton.setText(orderContent2.second);
+                mCancelButton.setOnClickListener((View v)->{
+                    if (null != mClmManager) {
+                        mClmManager.setUserSelection(orderContent2.first);
+                    }
+                    mCancelButton.setClickable(false);
+                });
+                if (orderMap.size() == 3) {
+                    Pair<Integer, String> orderContent3 = (Pair<Integer, String>) orderMap.get(2);
+                    mNaButton.setText(orderContent3.second);
+                    mNaButton.setVisibility(View.VISIBLE);
+                    mNaButton.setOnClickListener((View v)->{
                         if (null != mClmManager) {
-                            mClmManager.setUserSelection(orderContent1.first);
+                            mClmManager.setUserSelection(orderContent3.first);
                         }
-                        mOKButton.setClickable(false);
-                    });
-                    Pair<Integer, String> orderContent2 = (Pair<Integer, String>) orderMap.get(1);
-                    mCancelButton.setText(orderContent2.second);
-                    mCancelButton.setOnClickListener((View v)->{
-                        if (null != mClmManager) {
-                            mClmManager.setUserSelection(orderContent2.first);
-                        }
-                        mCancelButton.setClickable(false);
+                        mNaButton.setClickable(false);
                     });
                 }
                 changeDialogTypeView(DIALOG_TYPE_USER_SELECTION);
@@ -211,6 +223,7 @@ public class ClmDialogFragment extends DialogFragment {
         mContent = v.findViewById(R.id.clm_content);
         mOKButton = v.findViewById(R.id.btn_ok);
         mCancelButton = v.findViewById(R.id.btn_cancel);
+        mNaButton = v.findViewById(R.id.btn_na);
         mRegionSpinner = v.findViewById(R.id.spinner_fvp_region);
         mPostCodeInput = v.findViewById(R.id.post_code_input);
 
@@ -251,6 +264,7 @@ public class ClmDialogFragment extends DialogFragment {
             mContent.setVisibility(View.GONE);
             mRegionSpinner.setVisibility(View.GONE);
             mOKButton.setVisibility(View.INVISIBLE);
+            mNaButton.setVisibility(View.GONE);
             mPostCodeInput.setVisibility(View.VISIBLE);
             mPostCodeInput.requestFocus();
             mCancelButton.setVisibility(View.VISIBLE);
@@ -260,6 +274,7 @@ public class ClmDialogFragment extends DialogFragment {
             mPostCodeInput.setVisibility(View.GONE);
             mOKButton.setVisibility(View.GONE);
             mCancelButton.setVisibility(View.GONE);
+            mNaButton.setVisibility(View.GONE);
             mContent.setVisibility(View.VISIBLE);
             mCancelButton.setVisibility(View.VISIBLE);
             mRegionSpinner.setVisibility(View.VISIBLE);

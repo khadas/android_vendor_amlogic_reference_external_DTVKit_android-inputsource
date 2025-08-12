@@ -212,7 +212,7 @@ public class ClmManager {
                 executeOnMainThread(()->{
                     if (dialogQuestion.contains("Select") && dialogQuestion.contains("region")) {
                         mDialogCallback.showRegionSelection(dialogQuestion, orderMap);
-                    } else if (2 == orderCount) {
+                    } else if (orderCount == 2 || orderCount == 3) {
                         mDialogCallback.showUserSelection(dialogQuestion, orderMap);
                     } else {
                         Log.e(TAG, "not handle the selection");

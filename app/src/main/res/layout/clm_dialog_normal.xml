@@ -60,10 +60,9 @@
             android:textColor="@android:color/white"
             android:textSize="@dimen/dp_18"
             android:text="Yes"
-            android:gravity="center"
             android:focusable="true"
             android:clickable="true"
-            android:layout_width="@dimen/px_200.0"
+            android:layout_width="@dimen/px_190.0"
             android:background="@drawable/bottom_btn_sel"
             android:layout_height="@dimen/px_72.0"/>
 
@@ -72,12 +71,24 @@
             android:textColor="@android:color/white"
             android:textSize="@dimen/dp_18"
             android:text="No"
-            android:gravity="center"
             android:focusable="true"
             android:clickable="true"
             android:background="@drawable/bottom_btn_sel"
-            android:layout_marginStart="@dimen/px_69.0"
-            android:layout_width="@dimen/px_200.0"
+            android:layout_marginStart="@dimen/px_59.0"
+            android:layout_width="@dimen/px_190.0"
+            android:layout_height="@dimen/px_72.0"/>
+
+        <Button
+            android:id="@+id/btn_na"
+            android:textColor="@android:color/white"
+            android:textSize="@dimen/dp_18"
+            android:text="NA"
+            android:visibility="gone"
+            android:focusable="true"
+            android:clickable="true"
+            android:background="@drawable/bottom_btn_sel"
+            android:layout_marginStart="@dimen/px_59.0"
+            android:layout_width="@dimen/px_190.0"
             android:layout_height="@dimen/px_72.0"/>
     </LinearLayout>
 
