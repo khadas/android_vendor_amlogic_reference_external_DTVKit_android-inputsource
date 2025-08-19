@@ -67,7 +67,8 @@ import android.widget.Toast;
 
 import androidx.annotation.MainThread;
 
-import com.amlogic.hbbtv.HbbTvManager;
+import com.amlogic.wrapper.JarWrapperFactory;
+import com.amlogic.wrapper.HbbTvManagerWrapper;
 import com.droidlogic.app.DroidAudioManager;
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.app.SystemControlEvent;
@@ -187,6 +188,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private String mInputId;
 
     private TvMTSSetting mTvMTSSetting;
+    private static String JAR_PATH = "/vendor/framework/com.amlogic.hbbtvclient.jar:" +
+                                     "/vendor/framework/org.orbtv.dvbiclient.jar:" +
+                                     "/vendor/framework/com.amlogic.hbbtv.opapp.jar:" +
+                                     "/vendor/framework/org.orbtv.orblibrary.jar";
 
     private enum SessionState {
         NONE, TUNED, RELEASING, RELEASED
@@ -252,7 +257,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private ConnectivityManager mConnectivityManager;
 
-    private HbbTvManager mHbbTvManager = null;
+    private HbbTvManagerWrapper mHbbTvManager = null;
     private DtvKitScheduleManager mDtvKitScheduleManager = null;
     private TunerAdapter mBackgroundTuner = null;
     private TunerAdapter mMainTuner = null;
@@ -621,6 +626,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     public void onCreate() {
         super.onCreate();
         Log.i(TAG, "onCreate");
+        JarWrapperFactory.getInstance().init(JAR_PATH, getApplicationContext());
         mHandlerThread = new HandlerThread("DtvkitInputWorker");
         mHandlerThread.start();
         mRrt5DataBaseManager = new Rrt5DataBaseManager(getApplicationContext());
@@ -1083,7 +1089,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             return;
         }
         if (FeatureUtil.getFeatureSupportHbbTV()) {
-            mHbbTvManager = HbbTvManager.getInstance();
+            mHbbTvManager = JarWrapperFactory.getInstance().getWrapper(HbbTvManagerWrapper.class);
+            if (this.mHbbTvManager == null) {
+                Log.e(TAG, "mHbbTvManager Wrapper init failed");
+            }
         }
     }
 
@@ -3325,7 +3334,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private void setResourceOwnedByBrCallback() {
             if (mHbbTvManager != null ) {
-                HbbTvManager.HbbTvResourceOwnedByBrCallBack hbbTvResourceOwnedByBrCallback = new HbbTvManager.HbbTvResourceOwnedByBrCallBack() {
+                HbbTvManagerWrapper.HbbTvResourceOwnedByBrCallBack hbbTvResourceOwnedByBrCallback = new HbbTvManagerWrapper.HbbTvResourceOwnedByBrCallBack() {
                     public void onResourceOwnedByBr(boolean resourceOwnedByBr) {
                         Log.d(TAG,"onResourceOwnedByBr and flag is " + resourceOwnedByBr);
                         if (resourceOwnedByBr != mResourceOwnedByBr) {
@@ -3347,7 +3356,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private void setHbbTvCallTisFunctionRealiseByCallBack() {
             if (mHbbTvManager != null ) {
-                HbbTvManager.HbbTvCallTisFunctionRealiseByCallBack hbbTvCallTisFunctionRealiseByCallBack = new HbbTvManager.HbbTvCallTisFunctionRealiseByCallBack() {
+                HbbTvManagerWrapper.HbbTvCallTisFunctionRealiseByCallBack hbbTvCallTisFunctionRealiseByCallBack = new HbbTvManagerWrapper.HbbTvCallTisFunctionRealiseByCallBack() {
                     public JSONObject functionRealise(JSONObject request) {
                         Log.d(TAG, "functionRealise request " + request.toString());
                         JSONObject result = new JSONObject();
@@ -3424,7 +3433,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         private void setHbbTvUiSettingManagerByCallback() {
             if (mHbbTvManager != null) {
-                HbbTvManager.HbbTvUiSettingManagerByCallback HbbTvUiSettingManagerByCallback = new HbbTvManager.HbbTvUiSettingManagerByCallback() {
+                HbbTvManagerWrapper.HbbTvUiSettingManagerByCallback HbbTvUiSettingManagerByCallback = new HbbTvManagerWrapper.HbbTvUiSettingManagerByCallback() {
                     public int getAudioMode() {
                         Log.d(TAG, "setHbbTvUiSettingManagerByCallback() Hbbtv getAudioMode");
                         int result = 0;
@@ -3450,7 +3459,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     setHbbTvCallTisFunctionRealiseByCallBack();
                     setHbbTvUiSettingManagerByCallback();
                     mView.addHbbTvView(mHbbTvManager);
-                    HbbTvManager.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManager.HbbTvApplicationStartCallBack() {
+                    HbbTvManagerWrapper.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManagerWrapper.HbbTvApplicationStartCallBack() {
                         public void onHbbtvApplicationStart(boolean applicationStatus) {
                             Log.d(TAG,"onHbbtvApplicationStart");
                             Bundle request = new Bundle();
@@ -3476,8 +3485,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.d(TAG, "deInit HbbtvResource");
                 mHbbtvInited = false;
                 mHbbTvManager.releaseHbbTvResource();
-                HbbTvManager.resetInstance();
-                mHbbTvManager = null;
+                // HbbTvManager.resetInstance();
+                // mHbbTvManager = null;
             }
         }
 
@@ -4367,7 +4376,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (null != mHbbTvManager) {
                         mHbbTvManager.loadUrlApplication(appUrl);
                     } else {
-                        HbbTvManager.getInstance().registerHbbTvViewInitCallback(()->{
+                        mHbbTvManager.registerHbbTvViewInitCallback(()->{
                             if ((null != mHbbTvManager) && (null != appUrl)) {
                                 mHbbTvManager.loadUrlApplication(appUrl);
                             } else {

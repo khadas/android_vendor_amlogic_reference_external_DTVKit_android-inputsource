@@ -11,7 +11,8 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 
-import com.amlogic.hbbtv.HbbTvManager;
+import com.amlogic.wrapper.HbbTvManagerWrapper;
+import com.amlogic.wrapper.JarWrapperFactory;
 import com.droidlogic.broadcastinfo.BroadcastRequestExecutor;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.json.JSONArray;
@@ -28,6 +29,7 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
     private static final int TRACK_AUDIO_TYPE  = 2;
     private static final int TRACK_SUBTITLE_TYPE = 4;
     private static final String signalKey = "onSignal";
+    private HbbTvManagerWrapper mHbbTvManager;
     //private static final String glueKey = "requestDataKey";
 
     public CommandRequestExecutor(BroadcastInfoRequest request) {
@@ -43,6 +45,7 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
         String name = request.getName();
         String args = request.getArguments();
         //String command = namespace+"."+name;
+        mHbbTvManager = JarWrapperFactory.getInstance().getWrapper(HbbTvManagerWrapper.class);
         Log.d(TAG,"onHandleRequest namespace = " + namespace + ",name = " + name + ",args = " + args + ",requestId = " + mRequest.getRequestId());
 
         if (namespace == null || namespace.isEmpty() || !namespace.contains("Amlogic") || null == name) {
@@ -251,7 +254,7 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
         String args = request.getArguments();
         String type = request.getArgumentType();
         Log.d(TAG, "enableHbbtv args : " + args+ " type : " + type);
-        HbbTvManager.getInstance().setHbbTvFeatureEnabled(Boolean.valueOf(args));
+        mHbbTvManager.setHbbTvFeatureEnabled(Boolean.valueOf(args));
         commandRequestResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, args, type);
     }
 
@@ -261,9 +264,9 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
             JSONObject arguments = new JSONObject(args);
             boolean flag = arguments.optBoolean("visibility");
             if (flag) {
-                HbbTvManager.getInstance().showHbbTvApplication();
+                mHbbTvManager.showHbbTvApplication();
             } else {
-                HbbTvManager.getInstance().hideHbbTvApplication();
+                mHbbTvManager.hideHbbTvApplication();
             }
         } catch (Exception e) {
             Log.e(TAG, "returnData = " + e.getMessage());

@@ -13,10 +13,8 @@ import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.util.Log;
 
-import com.amlogic.hbbtv.opapp.OpAppManager;
-import com.amlogic.hbbtv.opapp.OpAppManager.DiscoveryCallback;
-import com.amlogic.hbbtv.opapp.OpAppManager.InstallCallback;
-import com.amlogic.hbbtv.opapp.OpAppManager.UninstallCallback;
+import com.amlogic.wrapper.JarWrapperFactory;
+import com.amlogic.wrapper.OpAppManagerWrapper;
 import com.droidlogic.dtvkit.IOpAppServiceBinder;
 
 import java.util.List;
@@ -39,7 +37,7 @@ public class OpAppService extends Service {
 
 //    private HandlerThread mWorkHandlerThread = null;
 //    private Handler mWorkHandle = null;
-    private OpAppManager mOpAppManager = null;
+    private OpAppManagerWrapper mOpAppManager = null;
 
     @Override
     public void onCreate() {
@@ -57,7 +55,7 @@ public class OpAppService extends Service {
     public IBinder onBind(Intent intent) {
         Log.d(TAG, "onBind");
         if (null == mOpAppManager) {
-           mOpAppManager = OpAppManager.getInstance(this);
+           mOpAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
         }
         return new OpAppServiceBinder();
     }

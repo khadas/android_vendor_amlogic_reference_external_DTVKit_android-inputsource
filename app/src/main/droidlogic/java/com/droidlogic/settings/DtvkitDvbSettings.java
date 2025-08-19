@@ -37,7 +37,8 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import com.amlogic.hbbtv.HbbTvManager;
+import com.amlogic.wrapper.HbbTvManagerWrapper;
+import com.amlogic.wrapper.JarWrapperFactory;
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
@@ -101,6 +102,7 @@ public class DtvkitDvbSettings extends Activity {
     private AlarmManager mAlarmManager;
     private static final int DAILY = 0;
     private static final int WEEKLY = 1;
+    private HbbTvManagerWrapper mHbbTvManager = null;
 
     private Handler mHandler = new Handler() {
         public void handleMessage(Message msg) {
@@ -1153,7 +1155,8 @@ public class DtvkitDvbSettings extends Activity {
         Log.d(TAG, "getFeatureSupportHbbTV: " + mHbbTvFeatherStatus);
         try {
             if (mHbbTvFeatherStatus) {
-                HbbTvManager.getInstance().setHbbTVCountryID(mParameterManager.getCurrentCountryIso3Name());
+                mHbbTvManager = JarWrapperFactory.getInstance().getWrapper(HbbTvManagerWrapper.class);
+                mHbbTvManager.setHbbTVCountryID(mParameterManager.getCurrentCountryIso3Name());
             }
         } catch (Exception e) {
             Log.d(TAG, "updatingHbbTvCountryId Exception " + e.getMessage());

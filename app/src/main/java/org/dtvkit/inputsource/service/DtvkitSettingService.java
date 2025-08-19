@@ -17,7 +17,8 @@ import android.os.RemoteException;
 import android.support.v4.content.LocalBroadcastManager;
 import android.util.Log;
 
-import com.amlogic.hbbtv.HbbTvUISetting;
+import com.amlogic.wrapper.HbbTvUISettingWrapper;
+import com.amlogic.wrapper.JarWrapperFactory;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.dtvkit.IDtvKitCallbackListener;
 import com.droidlogic.dtvkit.IDtvkitSetting;
@@ -52,7 +53,7 @@ public class DtvkitSettingService extends Service {
     private static final String GINGA_IGNORE_AUTO_FLAG = "persist.vendor.tv.ginga_ignore_auto";
     private static final String GINGA_AUTH_FLAG = "persist.sys.ginga.auth";
     protected ParameterManager mParameterManager;
-    protected HbbTvUISetting mHbbTvUISetting;
+    protected HbbTvUISettingWrapper mHbbTvUISetting;
     protected DtvKitScheduleManager mDtvKitScheduleManager;
     protected GingaSettingInteractive mGingaSettingInteractive;
     public static final String SYS_TESTMODE_ENABLE = "persist.vendor.sys.testmode.enable";
@@ -63,7 +64,7 @@ public class DtvkitSettingService extends Service {
         super.onCreate();
         mParameterManager = new ParameterManager(this, DtvkitGlueClient.getInstance());
         if (FeatureUtil.getFeatureSupportHbbTV() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
-            mHbbTvUISetting = new HbbTvUISetting();
+            mHbbTvUISetting = JarWrapperFactory.getInstance().getWrapper(HbbTvUISettingWrapper.class);
         }
         mDtvKitScheduleManager = new DtvKitScheduleManager(this, DtvkitGlueClient.getInstance(), false);
     }

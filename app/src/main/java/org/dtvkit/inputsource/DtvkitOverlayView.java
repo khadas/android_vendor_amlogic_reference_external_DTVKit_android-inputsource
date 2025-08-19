@@ -21,7 +21,7 @@ import android.util.TypedValue;
 
 import androidx.annotation.NonNull;
 
-import com.amlogic.hbbtv.HbbTvManager;
+import com.amlogic.wrapper.HbbTvManagerWrapper;
 //import com.droidlogic.app.CCSubtitleView;
 import org.droidlogic.dtvkit.DtvkitHelper;
 import org.dtvkit.inputsource.caption.CCSubtitleView;
@@ -262,12 +262,12 @@ public class DtvkitOverlayView extends FrameLayout {
     }
 
     //Need check HBBTV View
-    public void addHbbTvView(HbbTvManager hbbTvManager) {
+    public void addHbbTvView(HbbTvManagerWrapper hbbTvManager) {
         if (mHbbTvFrameLayout != null) {
             mHbbTvFrameLayout.addHbbTvView(hbbTvManager);
         }
         if (hbbTvManager != null) {
-            HbbTvManager.HbbTvWindowSizeChangeCallback hbbTvWindowSizeChangeCallback= new HbbTvManager.HbbTvWindowSizeChangeCallback() {
+            HbbTvManagerWrapper.HbbTvWindowSizeChangeCallback hbbTvWindowSizeChangeCallback= new HbbTvManagerWrapper.HbbTvWindowSizeChangeCallback() {
                 public void onHbbTvWindowSizeChange(boolean isFullScreen) {
                     Log.d(TAG,"the isFullScreen = " + isFullScreen);
                     if (mSubServerView != null) {

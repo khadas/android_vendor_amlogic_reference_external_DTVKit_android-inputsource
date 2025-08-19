@@ -25,18 +25,20 @@ LOCAL_STATIC_JAVA_LIBRARIES += \
    androidx.annotation_annotation \
    companionlibrary \
    android-support-v17-leanback \
-   amlogic-hbbtv-client \
-   guava-android-31
+   guava-android-31 \
+   com.amlogic.wrapper
 
-$(warning "LOCAL_STATIC_JAVA_LIBRARIES com.amlogic.hbbtv.opapp")
-LOCAL_STATIC_JAVA_LIBRARIES += \
-    com.amlogic.hbbtv.opapp
+# $(warning "LOCAL_STATIC_JAVA_LIBRARIES com.amlogic.hbbtv.opapp")
+# LOCAL_STATIC_JAVA_LIBRARIES += \
+#     com.amlogic.hbbtv.opapp
 
+# LOCAL_STATIC_JAVA_LIBRARIES += \
+#     org.orbtv.dvbiclient
 
-ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
-    LOCAL_STATIC_JAVA_LIBRARIES += \
-        org.orbtv.orblibrary
-endif
+# ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
+#     LOCAL_STATIC_JAVA_LIBRARIES += \
+#         org.orbtv.orblibrary
+# endif
 
 ifeq ($(PRODUCT_SUPPORT_TUNER_FRAMEWORK), true)
     LOCAL_MULTILIB := 32
