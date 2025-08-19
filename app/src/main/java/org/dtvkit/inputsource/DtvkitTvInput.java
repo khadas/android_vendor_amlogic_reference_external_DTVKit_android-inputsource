@@ -2897,6 +2897,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mCaptioningManager =
                     (CaptioningManager) outService.getSystemService(Context.CAPTIONING_SERVICE);
             mAudioManager = outService.getSystemService(AudioManager.class);
+            mAudioManager.setParameters("hal_param_dtv_tuner_type=" + getCurrentDvbSource());
+            mAudioManager.setParameters("hal_param_dtv_country_name=" + ParameterManager.getCurrentCountryIso3Name());
             initWorkThread();
             if (!mIsPip) {
                 mProviderSync = new ProviderSync();
