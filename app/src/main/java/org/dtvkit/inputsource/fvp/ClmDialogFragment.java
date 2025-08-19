@@ -236,6 +236,10 @@ public class ClmDialogFragment extends DialogFragment {
                 Log.d(TAG, "onTextChanged = " + s.toString() + "start = " + start + "before = " + before + "count = " + count);
                 mPostCode = s.toString();
                 //checkInputPostCode(s, start);
+                if (mPostCode != null) {
+                   mPostCode = mPostCode.replace(" ","%20");
+                }
+                Log.d(TAG,"onTextChanged  mPostCode = " + mPostCode);
             }
             @Override
             public void afterTextChanged(Editable s) {

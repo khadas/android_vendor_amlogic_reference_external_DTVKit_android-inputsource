@@ -38,7 +38,7 @@
         android:background="@drawable/selector_edit"
         android:gravity="center"
         android:visibility="gone"
-        android:maxLength="5"
+        android:maxLength="8"
         android:textColor="@color/white" />
 
     <Spinner
