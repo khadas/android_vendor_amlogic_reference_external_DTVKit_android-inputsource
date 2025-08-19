@@ -5488,9 +5488,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (!isAv) {
                                     boolean isDateService = TvContractUtils.getBooleanFromChannelInternalProviderData(
                                         mTunedChannel, Channel.KEY_IS_DATA_SERVICE, false);
-                                    Log.d(TAG, "isAv=false can not play well!");
+                                    Log.d(TAG, "isAv=false can not play well! isDateService : " + isDateService);
                                     if (isDateService) {
                                         mHandlerThreadHandle.postDelayed(() -> sendBundleToAppByTif("signal_data_service", null), 1000);
+                                        Bundle msg = new Bundle();
+                                        msg.putInt("tune_video_unavailable", 8);
+                                        notifyTvMessage(TvInputManager.TV_MESSAGE_TYPE_OTHER, msg);
                                     } else {
                                         sendBundleToAppByTif("signal_is_not_av", null);
                                     }
