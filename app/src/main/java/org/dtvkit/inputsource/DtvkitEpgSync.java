@@ -464,6 +464,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     displayNumber = String.valueOf(service.getInt("lcn"));
                 }
                 data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);
+                String shortName = service.optString("short_name");
+                data.put("short_name", shortName);
                 channels.add(new Channel.Builder()
                         .setDisplayName(service.getString("name"))
                         .setType(channelType)
