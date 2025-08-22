@@ -578,8 +578,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                                                 TvContract.Channels.SERVICE_TYPE_AUDIO :
                                                 TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO))
                         .setOriginalNetworkId(0)
-                        .setTransportStreamId(Integer.parseInt(uri.substring(7, 10), 16))
-                        .setServiceId(Integer.parseInt(uri.substring(12, 15), 16))
+                        .setTransportStreamId(Integer.parseInt(uri.substring(7, 11), 16))
+                        .setServiceId(Integer.parseInt(uri.substring(12, 16), 16))
                         .setInternalProviderData(data)
                         .setLocked(service.optBoolean("blocked")?1:0)
                         .build());
