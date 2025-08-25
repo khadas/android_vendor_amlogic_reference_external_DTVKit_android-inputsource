@@ -3643,41 +3643,80 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
-        private void setDataInParameterManagerByCallBack() {
+        private void setHbbTvCallTisFunctionRealiseByCallBack() {
             if (mHbbTvManager != null ) {
-                HbbTvManager.HbbTvDataInParameterManagerByCallBack hbbTvDataInParameterManagerByCallBack = new HbbTvManager.HbbTvDataInParameterManagerByCallBack() {
-                    public void saveStringInParameterManager(String key, String value) {
-                        Log.d(TAG, "Hbbtv save string in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key + ", value is " + value);
-                        if (mParameterManager != null) {
-                            mParameterManager.saveStringParameters(key, value);
+                HbbTvManager.HbbTvCallTisFunctionRealiseByCallBack hbbTvCallTisFunctionRealiseByCallBack = new HbbTvManager.HbbTvCallTisFunctionRealiseByCallBack() {
+                    public JSONObject functionRealise(JSONObject request) {
+                        Log.d(TAG, "functionRealise request " + request.toString());
+                        JSONObject result = new JSONObject();
+                        if (request == null || !request.has("method")) {
+                            Log.e(TAG, "request == null || request contain method");
+                            return result;
                         }
-                        return;
-                    }
-                    public void saveIntInParameterManager(String key, int value) {
-                        Log.d(TAG, "Hbbtv save string in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key + ", value is " + value);
-                        if (mParameterManager != null) {
-                            mParameterManager.saveIntParameters(key, value);
+                        try {
+                            String method = request.getString("method");
+                            switch (method) {
+                                case "saveStringInParameterManager": {
+                                        String key = request.getString("key");
+                                        String value = request.getString("value");
+                                        if (mParameterManager != null) {
+                                            mParameterManager.saveStringParameters(key, value);
+                                        }
+                                        break;
+                                    }
+                                case "saveIntInParameterManager": {
+                                        String key = request.getString("key");
+                                        int value = request.getInt("value");
+                                        if (mParameterManager != null) {
+                                            mParameterManager.saveIntParameters(key, value);
+                                        }
+                                        break;
+                                    }
+                                case "getStringInParameterManager": {
+                                        String key = request.getString("key");
+                                        if (mParameterManager != null) {
+                                            String data = mParameterManager.getStringParameters(key);
+                                            result.put("data", data);
+                                        }
+                                        break;
+                                    }
+                                case "getIntInParameterManager": {
+                                        String key = request.getString("key");
+                                        if (mParameterManager != null) {
+                                            int data = mParameterManager.getIntParameters(key);
+                                            result.put("data", data);
+                                        }
+                                        break;
+                                    }
+                                case "getDataInAudioManager": {
+                                        String key = request.getString("key");
+                                        if (mAudioManager != null) {
+                                            String data = mAudioManager.getParameters(key);
+                                            result.put("data", data);
+                                        }
+                                        break;
+                                    }
+                                case "setDataInAudioManager": {
+                                        String key   = request.getString("key");
+                                        String value = request.getString("value");
+                                        if (mAudioManager != null) {
+                                            mAudioManager.setParameters(key+"="+value);
+                                        }
+                                        break;
+                                    }
+                                default: {
+                                        Log.d(TAG, "functionRealise unknown method: " + method);
+                                        break;
+                                    }
+                            }
+                        } catch (Exception e) {
+                            Log.e(TAG, "functionRealise Exception " + e.getMessage());
                         }
-                        return;
-                    }
-                    public String getStringInParameterManager(String key) {
-                        Log.d(TAG, "Hbbtv get string in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key);
-                        String result = "";
-                        if (mParameterManager != null) {
-                            result = mParameterManager.getStringParameters(key);
-                        }
-                        return result;
-                    }
-                    public int getIntInParameterManager(String key) {
-                        Log.d(TAG, "Hbbtv get int in parameter manager mParameterManager "+ ((mParameterManager != null)?"is not":"is") +" null and key is " + key);
-                        int result = 0;
-                        if (mParameterManager != null) {
-                            result = mParameterManager.getIntParameters(key);
-                        }
+                        Log.d(TAG, "functionRealise result " + result.toString());
                         return result;
                     }
                 };
-                mHbbTvManager.registerHbbTvDataInParameterManagerByCallBack(hbbTvDataInParameterManagerByCallBack);
+                mHbbTvManager.registerHbbTvCallTisFunctionRealiseByCallBack(hbbTvCallTisFunctionRealiseByCallBack);
             }
         }
 
@@ -3706,7 +3745,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     mHbbTvManager.initHbbTvResource();
                     mHbbTvManager.initBrowser();
                     setResourceOwnedByBrCallback();
-                    setDataInParameterManagerByCallBack();
+                    setHbbTvCallTisFunctionRealiseByCallBack();
                     setHbbTvUiSettingManagerByCallback();
                     mView.addHbbTvView(mHbbTvManager);
                     HbbTvManager.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManager.HbbTvApplicationStartCallBack() {
