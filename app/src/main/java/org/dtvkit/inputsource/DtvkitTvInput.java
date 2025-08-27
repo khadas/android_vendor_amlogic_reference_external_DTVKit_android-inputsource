@@ -3510,6 +3510,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 mMainHandle.removeMessages(MSG_SET_TELETEXT_MIX_NORMAL);
                 mMainHandle.sendEmptyMessage(MSG_SET_TELETEXT_MIX_NORMAL);
             }
+            if (mHandlerThreadHandle != null) {
+                mHandlerThreadHandle.removeMessages(MSG_DATA_SERVICE_EVENT);
+            }
             Channel targetChannel = TvContractUtils.getChannel(mContentResolver, channelUri);
             if (channelUri == null) {
                 targetChannel = createDummyATvChannel();
@@ -5233,10 +5236,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                         mTunedChannel, Channel.KEY_IS_DATA_SERVICE, false);
                                     Log.d(TAG, "isAv=false can not play well! isDateService : " + isDateService);
                                     if (isDateService) {
-                                        mHandlerThreadHandle.postDelayed(() -> sendBundleToAppByTif("signal_data_service", null), 1000);
                                         Bundle msg = new Bundle();
                                         msg.putInt("tune_video_unavailable", 8);
                                         notifyTvMessage(TvInputManager.TV_MESSAGE_TYPE_OTHER, msg);
+                                        mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_DATA_SERVICE_EVENT, MSG_DATA_SERVICE_EVENT_PERIOD);
                                     } else {
                                         sendBundleToAppByTif("signal_is_not_av", null);
                                     }
@@ -5872,6 +5875,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_NUMBER_SEARCH = 23;
         protected static final int MSG_TUNE_ATV_SNOW = 24;
         protected static final int MSG_UPDATE_AD_PARAMETER = 25;
+        protected static final int MSG_DATA_SERVICE_EVENT = 26;
 
         //timeshift
         protected static final int MSG_TIMESHIFT_PLAY = 30;
@@ -5910,6 +5914,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_GET_SIGNAL_STRENGTH_PERIOD = 1000;//MS
         protected static final int MSG_CHECK_REC_PATH_PERIOD = 1000;//MS
         protected static final int MSG_SHOW_STREAM_CHANGE_DELAY = 500;//MS
+        protected static final int MSG_DATA_SERVICE_EVENT_PERIOD = 3000;//MS
 
         protected static final int MSG_MAIN_HANDLE_DESTROY_OVERLAY = 1;
         protected static final int MSG_SHOW_BLOCKED_TEXT = 2;
@@ -5979,6 +5984,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         } else {
                             playerSetADMixLevel(msg.arg1, mAudioADMixingLevel);
                             playerSetADVolume(msg.arg1, mAudioADVolume);
+                        }
+                        break;
+                    case MSG_DATA_SERVICE_EVENT:
+                        boolean isDateService = TvContractUtils.getBooleanFromChannelInternalProviderData(
+                                mTunedChannel, Channel.KEY_IS_DATA_SERVICE, false);
+                        if (isDateService && playerState == PlayerState.STARTING) {
+                            sendBundleToAppByTif("signal_data_service", null);
                         }
                         break;
                     case MSG_BLOCK_MUTE_OR_UNMUTE:
