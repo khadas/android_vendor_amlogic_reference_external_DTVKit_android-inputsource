@@ -10,7 +10,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.IBinder;
 import android.os.RemoteException;
-import android.support.v4.content.LocalBroadcastManager;
+//import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
 
@@ -150,7 +150,8 @@ public class DtvkitGlueClient {
 
     private final IATFBroadCastReceiver.Stub mIBroadCastReceiver = new IATFBroadCastReceiver.Stub() {
         public void onReceive(Intent intent) {
-            LocalBroadcastManager.getInstance(mContext).sendBroadcast(intent);
+            // LocalBroadcastManager.getInstance(mContext).sendBroadcast(intent);
+            Log.w(TAG, "not impl " + intent);
         }
     };
     /**
