@@ -1,54 +1,16 @@
 DTVKit/CERT hbbtv-client
-commit 849875908fec92c8fc7674528bae8a6f12c5fbb8
-Author: ming.an <ming.an@amlogic.com>
-Date:   Fri Jul 25 08:26:13 2025 +0000
+commit 72a92ce645dcc13d1ea5f1035d46200cef1a179e
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Mon Aug 4 08:35:22 2025 +0000
 
-    HBBTV: Tuning to Virtual Channel null breaks TIF [1/1]
+    hbbtv-orb-client204: ip channel tune flow not run [1/1]
     
-    PD#TV-170127
+    PD#SWPL-219472
+    PD#SWPL-219433
+    PD#SWPL-218276
     
     Problem:
-    add tune specific channel uri and add opapp launch callback
-    
-    Solution:
-    add tune specific channel uri and add opapp launch callback
-    
-    Verify:
-    T6D
-    
-    Change-Id: Ic46aa4de01dc880799d8dcc311bead083c7c9708
-    Signed-off-by: ming.an <ming.an@amlogic.com>
-DTVKit/CERT hbbtv-orb
-commit b04831c2c1672f4f3a384e81647b9872d24bbfc7
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Thu Jul 24 08:53:25 2025 +0000
-
-    hbbtv--orb: tls name [1/1]
-    
-    PD#SWPL-220107
-    
-    Problem:
-    tls rename
-    
-    Solution:
-    tls rename
-    
-    Verify:
-    T6D
-    
-    Change-Id: I03269a565f301ef96dbe364fa6371c195373beff
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
-DTVKit/DVBI
-commit bc8fa15b74071935f9f322cd5c3ce6de3d1ef6f4
-Author: qing.liu1 <qing.liu1@amlogic.com>
-Date:   Thu Apr 3 08:07:41 2025 +0000
-
-    HbbTV: Media synchronization -mpd [1/3]
-    
-    PD#SWPL-192489
-    
-    Problem:
-    add the function of get and set dvbi broadband channel current time
+    ip channel tune flow not running normally
     
     Solution:
     fix it
@@ -56,25 +18,71 @@ Date:   Thu Apr 3 08:07:41 2025 +0000
     Verify:
     T6D
     
-    Change-Id: Icad348c9848ad14b7b9d153ed125f1910dc32e25
-    Signed-off-by: qing.liu1 <qing.liu1@amlogic.com>
-DTVKit/OpApp
-commit edf36d71a18e6bef1c1170440a92689eaa389d02
-Author: ming.an <ming.an@amlogic.com>
-Date:   Fri Jul 25 08:24:32 2025 +0000
+    Change-Id: I7845092a063f220b2e0eec9cde55f87bc4c5ec8d
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
+    Signed-off-by: ming.an <ming.an@amlogic.com>
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
+DTVKit/CERT hbbtv-orb
+commit 232c1d63a398294bab3e40870b247b699eba17bf
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Mon Aug 4 08:37:02 2025 +0000
 
-    HBBTV: Tuning to Virtual Channel null breaks TIF [1/1]
+    hbbtv-orb-204: ip channel tune flow not running [1/1]
     
-    PD#TV-170127
+    PD#SWPL-219472
+    PD#SWPL-219433
+    PD#SWPL-218276
     
     Problem:
-    add tune specific channel uri and add opapp launch callback
+    ip channel tune flow not running normally
     
     Solution:
-    add tune specific channel uri and add opapp launch callback
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I7fcc0b3d1517fc5e2c5ccc1de6fee27acf4febda
+    Change-Id: Id6a9ef1601331e9af0beeed8b9f44efe151cb50f
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
     Signed-off-by: ming.an <ming.an@amlogic.com>
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
+DTVKit/DVBI
+commit 1c324b400f7c974786b678e8d488933b748b022a
+Author: suxiang.hao <suxiang.hao@amlogic.com>
+Date:   Mon Aug 25 12:23:07 2025 +0000
+
+    HBBTV: DE get and set function [3/3]
+    
+    PD#TV-174847
+    
+    Problem:
+    lack get and set DE setting function
+    
+    Solution:
+    fix
+    
+    Verify:
+    T6D
+    
+    Change-Id: Iaefafdcc940f7406dc857d0315b854e3d1663a32
+    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
+DTVKit/OpApp
+commit 51dbcf6ee7ac17a6130d34f498447a4dbb0f4ccb
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Mon Sep 1 12:45:29 2025 +0000
+
+    opapp: handle build error [1/1]
+    
+    PD#SWPL-219472
+    
+    Problem:
+    handle build error
+    
+    Solution:
+    fix it
+    
+    Verify:
+    T5M
+    
+    Change-Id: Ia6acfb4dca2d6292654674c20dc95fb84d8716be
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
