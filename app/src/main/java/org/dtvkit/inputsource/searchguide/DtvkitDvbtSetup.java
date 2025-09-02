@@ -407,8 +407,8 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     private JSONArray initDvbcAutoScanParamsEx() {
         String scanType = UI.spinner_4_dvbc_auto_scan_type.getSelectedItem()
             .toString().toLowerCase(Locale.ENGLISH);
-        String operator = "";
-        if (UI.spinner_2_dvbc_operator.getCount() > 0) {
+        String operator = "none";
+        if (mOperatorList != null && mOperatorList.length() > 0) {
             operator = UI.spinner_2_dvbc_operator.getSelectedItem().toString();
         }
         JSONArray array = new JSONArray();
@@ -477,43 +477,22 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
     }
 
-    /* update isZiggo flag */
-    private int refreshOperator() {
-        int selectedOperatorCode = 0;
-        if (mIsDvbt) {
-            return 0;
-        }
-
-        try {
-            JSONObject object = DtvkitGlueClient.getInstance().request(
-                    "Dvb.getBroadcastOperator", new JSONArray().put(ParameterManager.SIGNAL_QAM));
-            selectedOperatorCode = object.optInt("data");
-        } catch (Exception ignored) {
-        }
-
-        if (mOperatorList == null) {
-            mOperatorList = mParameterManager.getOperatorsTypeList(ParameterManager.SIGNAL_QAM);
-        }
-
-        mIsZiggo = false;
+    // for country changed before dvb-c auto search
+    private void setOperatorsType() {
         if (mOperatorList == null || mOperatorList.length() == 0) {
-            return 0;
+            return;
         }
-
-        try {
-            for (int j = 0; j < mOperatorList.length(); j++) {
-                JSONObject object = (JSONObject) mOperatorList.get(j);
-                if (object.optInt("operators_value") == selectedOperatorCode) {
-                    mIsZiggo = selectedOperatorCode == ZIGGO_OPERATOR_CODE;
-                    return j;
+        int searchMode = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE);
+        if (!mIsDvbt && DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == searchMode) {
+            try {
+                if (UI.spinner_2_dvbc_operator.getVisibility() == View.VISIBLE) {
+                    int index = UI.spinner_2_dvbc_operator.getSelectedItemPosition();
+                    int operators_value = ((JSONObject) mOperatorList.get(index)).optInt("operators_value");
+                    mParameterManager.setOperatorType(ParameterManager.SIGNAL_QAM, operators_value);
                 }
+            } catch (Exception ignored) {
             }
-            // if not found, we set to default(first)
-            mParameterManager.setOperatorType(ParameterManager.SIGNAL_QAM,
-                ((JSONObject) mOperatorList.get(0)).optInt("operators_value"));
-        } catch (Exception ignored) {
         }
-        return 0;
     }
 
     private int getManualFrequency() {
@@ -676,6 +655,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     mSearchDvbcDvbtType = DtvkitDvbScanSelect.SEARCH_TYPE_DVBT;
                 } else {
                     mSearchDvbcDvbtType = DtvkitDvbScanSelect.SEARCH_TYPE_DVBC;
+                    setOperatorsType();
                 }
                 UI.saveNetworkIdAndFrequency();
                 Log.d(TAG, "command = " + command + ", args = " + args.toString());
@@ -1378,8 +1358,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             isFrequencyMode = mDataManager.getIntParameters(DataManager.KEY_IS_FREQUENCY);
             dvbSearchChannelNumber = mDataManager.getIntParameters(
                     mIsDvbt ? DataManager.KEY_SEARCH_DVBT_CHANNEL_NAME : DataManager.KEY_SEARCH_DVBC_CHANNEL_NAME);
-
-            refreshOperator();
             btn_option_set.setOnClickListener(v -> {
                 Intent intentSet = new Intent();
                 if (inputId != null) {
@@ -1684,7 +1662,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
 
         void updateUi() {
             updateCheckBoxLcnOrNit();
-            createEditTextWrapper();
             if (mIsDvbt) {
                 dvbMode = mDataManager.getIntParameters(DataManager.KEY_DVBT_MODE);
                 dvbtType = mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE);
@@ -1695,15 +1672,15 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     update_T_Manual();
                 }
             } else {
-                int operator_index = refreshOperator();
                 dvbMode = mDataManager.getIntParameters(DataManager.KEY_DVBC_MODE);
                 if (searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
-                    update_C_Auto(operator_index);
+                    update_C_Auto();
                 } else {
                     update_C_Manual();
                 }
-                updateDvbcOperator(spinner_2_dvbc_operator.getSelectedItemPosition());
             }
+            // after Operator update
+            createEditTextWrapper();
             trylockForScanParaChange();
             if (searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO) {
                 if (!isPipOrFccEnable()) {
@@ -1850,7 +1827,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             fillChannelTableSpinner();
         }
 
-        private void update_C_Auto(int operator_index) {
+        private void update_C_Auto() {
             layout_1_search_method.setVisibility(View.GONE);
             textView_2_dvbc_operator.setText(R.string.strOperator);
             textView_4_dvbc_auto_scan_type.setText(R.string.strDvbcAutoScanType);
@@ -1865,11 +1842,12 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             textView_symbol_rate_Nid.setText(R.string.strDvbcNetworkId);
 
             btn_terrestrial_search.setText(R.string.strAutoSearch);
-            updateDvbCOperatorSpinner(operator_index);
+            int operatorIndex = updateDvbCOperatorSpinner();
             // setEnabled after flag changed
             spinner_search_mode.setEnabled(!mIsZiggo);
             updateDvbcAutoScanTypeSpinner();
             updateDvbcNetworkIdAndFrequencyInput();
+            updateDvbcOperator(operatorIndex);
         }
 
         private void update_C_Manual() {
@@ -2045,38 +2023,35 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
 
         /* after country change, KEY_DVBC_AUTO_OPERATOR_INDEX may be Inconsistent with DTVKit given */
-        private void updateDvbCOperatorSpinner(int operator_index) {
+        /* update ziggo flag */
+        private int updateDvbCOperatorSpinner() {
+            mIsZiggo = false;
             if (mOperatorList == null || mOperatorList.length() == 0) {
-                return;
+                return 0;
             }
             int saved_idx = getDvbCOperatorIndex();
             List<String> operatorStrList = new ArrayList<>();
             int operator_code = -1;
+            int newIndex = 0;
             try {
                 for (int i = 0; i < mOperatorList.length(); i++) {
                     JSONObject operator = (JSONObject) mOperatorList.get(i);
                     String name = operator.optString("operators_name");
-                    if (!TextUtils.isEmpty(name)) {
-                        operatorStrList.add(name);
-                        if (i == saved_idx) {
-                            operator_code = operator.optInt("operators_value");
-                        }
-                    }
+                    operatorStrList.add(name);
                 }
-            } catch (Exception e) {
+                newIndex = saved_idx < mOperatorList.length() ? saved_idx : 0;
+                JSONObject operator = (JSONObject) mOperatorList.get(newIndex);
+                operator_code = operator.optInt("operators_value");
+            } catch (Exception ignored) {
             }
+            mIsZiggo = operator_code == ZIGGO_OPERATOR_CODE;
+            Log.d(TAG, "update isZiggo:" + mIsZiggo);
             ArrayAdapter<String> adapter = new ArrayAdapter<>(DtvkitDvbtSetup.this,
                     android.R.layout.simple_spinner_item, operatorStrList);
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinner_2_dvbc_operator.setAdapter(adapter);
-            if (operatorStrList.size() > saved_idx) {
-                spinner_2_dvbc_operator.setSelection(saved_idx);
-                if (saved_idx != operator_index && operator_code >= 0) {
-                    Log.d(TAG, "set operator_code:" + operator_code + ", save_index=" + saved_idx);
-                    mIsZiggo = operator_code == ZIGGO_OPERATOR_CODE;
-                    mParameterManager.setOperatorType(ParameterManager.SIGNAL_QAM, operator_code);
-                }
-            }
+            spinner_2_dvbc_operator.setSelection(newIndex);
+            return newIndex;
         }
 
         private void updateDvbcAutoScanTypeSpinner() {
