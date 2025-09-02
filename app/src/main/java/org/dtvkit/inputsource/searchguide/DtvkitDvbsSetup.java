@@ -95,8 +95,13 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        Log.i(TAG, "onKeyDown " + keyCode);
         if (fragment != null) {
-            if (fragment.handleKeyDown(keyCode, event)) {
+            if (DataPresenter.FRAGMENT_OPERATOR_SUB_LIST.equals(fragment.getTitle())
+                    && keyCode == KeyEvent.KEYCODE_BACK) {
+                showFragment(DataPresenter.FRAGMENT_OPERATOR_LIST);
+                return true;
+            } else if (fragment.handleKeyDown(keyCode, event)) {
                 return true;
             }
         }
