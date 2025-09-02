@@ -463,7 +463,19 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 } else {
                     displayNumber = String.valueOf(service.getInt("lcn"));
                 }
-                data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);
+
+                String majorChannelLcn = String.valueOf(service.optInt("major_channel_lcn", -1));
+
+                if (majorChannelLcn == null || majorChannelLcn.equals("-1") || majorChannelLcn.isEmpty()) {
+                    majorChannelLcn = displayNumber;
+                    Log.i(TAG, "Using display number as major channel LCN: " + displayNumber);
+                } else {
+                    Log.i(TAG, "Using major channel LCN from DTVKit: " + majorChannelLcn);
+                    Log.i(TAG, "Using displayNumber as RAW_DISPLAYNUMBER channel LCN: " + displayNumber);
+                }
+
+
+                data.put(Channel.KEY_RAW_DISPLAYNUMBER, majorChannelLcn);
                 String shortName = service.optString("short_name");
                 data.put("short_name", shortName);
                 channels.add(new Channel.Builder()
