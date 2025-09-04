@@ -2665,10 +2665,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mTunedChannel = newChannel; // before play
             boolean playResult = false;
             if (null == dvbUri && channelUri != null) {
-                Log.d(TAG, "Do Ip Channel Tune : " + newChannel.getAppLinkIntentUri());
+                String AppLinkIntentUri = "";
+                try {
+                    InternalProviderData provider = newChannel.getInternalProviderData();
+                    if (provider != null && provider.get("ipBroadcastID") != null) {
+                         AppLinkIntentUri = (String)provider.get("ipBroadcastID");
+                         Log.d(TAG, "Do Ip Channel Tune : " + AppLinkIntentUri);
+                    }
+                } catch (InternalProviderData.ParseException e) {
+                    Log.e(TAG, "Unable to get info for channel " + newChannel.toString() + ", " + e.getMessage());
+                }
                 //Ip channel load url
                 if (null != mHbbTvManager) {
-                    mHbbTvManager.playIpChannel(channelUri, newChannel.getAppLinkIntentUri());
+                    mHbbTvManager.playIpChannel(channelUri, AppLinkIntentUri);
                     playResult = true;
                 } else {
                     Log.d(TAG, "Do Ip Channel Tune error, hbbtv not init");
