@@ -1,40 +1,40 @@
 DTVKit/CERT hbbtv-client
-commit 293c698939c95fefa3204efac285a800d0887f0d
-Author: suxiang.hao <suxiang.hao@amlogic.com>
-Date:   Tue Sep 2 04:43:33 2025 +0000
+commit 7f249cdcb8f9a69c9ed63b0e9928ba91d203248d
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Fri Aug 22 09:25:08 2025 +0000
 
-    HBBTV: 203 HBBTV callback of TIS [1/2]
+    HBBTV: AndroidJarDexLoader203 [2/3]
     
-    PD#TV-174847
+    PD#SWPL-228185
     
     Problem:
-    update callback of HBBTV
+    Separation of client dexloader jar
     
     Solution:
-    fix
-    
-    Verify:
-    T6D
-    
-    Change-Id: I350890883e819516ffbda4ad6fb6bad3f88aa842
-    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
-DTVKit/CERT hbbtv-orb
-commit ea90718754baf1e431d8f68e4d36d0f8f10ec350
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Wed Jul 30 07:05:23 2025 +0000
-
-    hbbtv--orb: keyup event [1/1]
-    
-    PD#TV-172919
-    
-    Problem:
-    keyup keypress
-    
-    Solution:
-    dispatch javascript keyup
+    edit Android.mk
     
     Verify:
     T5W
     
-    Change-Id: Ibcf71e0ed3780542dc3d97355816e1ac015551ec
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I1e3583cdb9188d2ff9c585f08db6840d82e0ff66
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+DTVKit/CERT hbbtv-orb
+commit 80cacc31ebf0078a96ebaff0101045d8693963c0
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Fri Aug 22 09:28:07 2025 +0000
+
+    HBBTV: AndroidJarDexLoader203 [1/3]
+    
+    PD#SWPL-228185
+    
+    Problem:
+    Separation of orb dexloader jar and reading js
+    
+    Solution:
+    modify Android.mk and appendAsset
+    
+    Verify:
+    T5W
+    
+    Change-Id: I977a16b504836510c205879a8fed4f6e315ec0fb
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
