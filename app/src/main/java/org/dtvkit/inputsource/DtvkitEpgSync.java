@@ -721,7 +721,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     contentRatings = (parental_rating == 0 ? null : parseParentalRatings(parental_rating, event.getString("name"), channel.getType().startsWith("TYPE_ISDB")));
                 }
                 if (contentRatings != null) {
-                    Log.d(TAG, "contentRatings is :" + contentRatings);
+                    Log.d(TAG, "contentRatings is :" + Arrays.toString(contentRatings));
                 }
 
                 pro = new Program.Builder()

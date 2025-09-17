@@ -174,7 +174,7 @@ public class StreamRequestExecutor extends BroadcastRequestExecutor {
         for (int i = 0; i < l; i++) {
             data[i] = (byte) ((Character.digit(hex.charAt(i*2), 16) << 4) +
                     Character.digit(hex.charAt(i*2 + 1), 16));
-            String.format(" %02x", data[i]);
+//            String.format(" %02x", data[i]);
         }
         return data;
     }

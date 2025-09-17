@@ -561,7 +561,7 @@ public class TvMTSSetting {
                 Log.d(TAG, "setAudioOutmode mode:" + mode);
                 return 0;
             } catch (Exception e) {
-                Log.d(TAG, "setAudioOutmode Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+                Log.d(TAG, "setAudioOutmode Exception " + e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -583,7 +583,7 @@ public class TvMTSSetting {
                     Log.d(TAG, "getAudioOutmode then get null");
                 }
             } catch (Exception e) {
-                Log.d(TAG, "getAudioOutmode Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+                Log.d(TAG, "getAudioOutmode Exception " + e.getMessage());
                 e.printStackTrace();
             }
         }
@@ -605,7 +605,7 @@ public class TvMTSSetting {
                     Log.d(TAG, "getAudioStreamOutmode then get null");
                 }
             } catch (Exception e) {
-                Log.d(TAG, "getAudioStreamOutmode Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+                Log.d(TAG, "getAudioStreamOutmode Exception " + e.getMessage());
                 e.printStackTrace();
             }
         }

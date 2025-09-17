@@ -175,7 +175,7 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
         for (int i = 0; i < l; i++) {
             data[i] = (byte) ((Character.digit(hex.charAt(i*2), 16) << 4) + Character.digit(hex.charAt(i*2 + 1), 16));
             //data[i] = (byte) Integer.parseInt(hex.charAt(i*2) + hex.charAt(i*2 + 1));
-            String.format(" %02x", data[i]);
+            //String.format(" %02x", data[i]);
         }
         return data;
     }

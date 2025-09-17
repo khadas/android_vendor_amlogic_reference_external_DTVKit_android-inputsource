@@ -6293,7 +6293,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         String userAgent = data.getString("user_agent_suffix", "");
                         byte[] certificateBytes = data.getByteArray("certificate");
                         Log.d(TAG, "MSG_HBBTV_LAUNCH_BI url : " + url + " appId : " + appId + " deviceModel : " + deviceModel +
-                            " userAgent : " + userAgent + " certificateBytes : " + certificateBytes);
+                            " userAgent : " + userAgent + " certificateBytes : " + Arrays.toString(certificateBytes));
                         if (null != mHbbTvManager) {
                             mHbbTvManager.loadUrlApplication(url, appId, deviceModel, certificateBytes, userAgent);
                         }
@@ -9417,7 +9417,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return result;
             }
         } catch (Exception e) {
-            Log.d(TAG, "getSignalStatus Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getSignalStatus Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;

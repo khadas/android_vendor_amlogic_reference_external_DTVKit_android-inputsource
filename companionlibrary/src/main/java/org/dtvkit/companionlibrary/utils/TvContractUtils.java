@@ -74,28 +74,28 @@ public class TvContractUtils {
     private static final int ATV_VIDEO_STD_PAL  = 1;
     private static final int ATV_VIDEO_STD_NTSC = 2;
     private static final int ATV_VIDEO_STD_SECAM = 3;
-    private static final Map<String, String> CHANNEL_SETTINGS_DEFAULT = new HashMap<String, String>() {
-        {
-            put(Channel.KEY_SET_FAVOURITE, "0");
-            put(Channel.KEY_SET_HIDDEN, "0");
-            put(Channel.KEY_SET_DELETE, "0");
-            put(Channel.KEY_SET_LOCKED, "0");
-            put(Channel.KEY_IS_FAVOURITE, "0");
-            put(Channel.KEY_FAVOURITE_INFO, "");
-            put(Channel.KEY_HIDDEN, "false");
-            put(Channel.KEY_SET_DISPLAYNAME, "");
-            put(Channel.KEY_SET_DISPLAY_POS, "");
-            put(Channels.COLUMN_APP_LINK_ICON_URI, "");
-            put(Channels.COLUMN_APP_LINK_INTENT_URI, "");
-        }
-    };
-    private static final Map<String, String> ATV_EXTRA_SETTINGS_DEFAULT = new HashMap<String, String>() {
-        {
-            put(Channel.KEY_FREQUENCY, "0");
-            put(Channel.KEY_FINE_TUNE, "0");
-            put(Channel.KEY_AUDIO_OUT_MODE, "-1");
-        }
-    };
+    private static final Map<String, String> CHANNEL_SETTINGS_DEFAULT;
+    private static final Map<String, String> ATV_EXTRA_SETTINGS_DEFAULT;
+
+    static {
+        CHANNEL_SETTINGS_DEFAULT = new HashMap<>();
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_FAVOURITE, "0");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_HIDDEN, "0");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DELETE, "0");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_LOCKED, "0");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_IS_FAVOURITE, "0");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_FAVOURITE_INFO, "");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_HIDDEN, "false");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DISPLAYNAME, "");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DISPLAY_POS, "");
+        CHANNEL_SETTINGS_DEFAULT.put(Channels.COLUMN_APP_LINK_ICON_URI, "");
+        CHANNEL_SETTINGS_DEFAULT.put(Channels.COLUMN_APP_LINK_INTENT_URI, "");
+
+        ATV_EXTRA_SETTINGS_DEFAULT = new HashMap<>();
+        ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_FREQUENCY, "0");
+        ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_FINE_TUNE, "0");
+        ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_AUDIO_OUT_MODE, "-1");
+    }
 
     /**
      * Updates the list of available channels.

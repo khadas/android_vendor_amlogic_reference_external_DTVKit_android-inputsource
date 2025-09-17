@@ -1,11 +1,12 @@
 package com.droidlogic.fragment;
 
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.io.File;
-import java.util.Map;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -462,7 +463,7 @@ public class ParameterManager {
                 return result;
             }
         } catch (Exception e) {
-            Log.d(TAG, "getStrengthStatus Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getStrengthStatus Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -490,7 +491,7 @@ public class ParameterManager {
                 return result;
             }
         } catch (Exception e) {
-            Log.d(TAG, "getQualityStatus Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getQualityStatus Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -523,7 +524,7 @@ public class ParameterManager {
                 Log.d(TAG, "dishMove then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "dishMove Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "dishMove Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "dishMove " + moveDirection + "->" + step);
@@ -539,7 +540,7 @@ public class ParameterManager {
                 Log.d(TAG, "stopDishMove then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "stopDishMove Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "stopDishMove Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "stopDishMove");
@@ -580,7 +581,7 @@ public class ParameterManager {
                 Log.d(TAG, "storeDishPosition then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "storeDishPosition Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "storeDishPosition Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "storeDishPosition->" + position);
@@ -597,7 +598,7 @@ public class ParameterManager {
                 Log.d(TAG, "storeDishPositionForSatellite then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "storeDishPositionForSatellite Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "storeDishPositionForSatellite Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "storeDishPositionForSatellite:" + sateName);
@@ -614,7 +615,7 @@ public class ParameterManager {
                 Log.d(TAG, "moveDishToPosition then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "moveDishToPositions Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "moveDishToPositions Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "moveDishToPosition->" + position);
@@ -631,7 +632,7 @@ public class ParameterManager {
                 Log.d(TAG, "moveDishToPositionForSatellite then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "moveDishToPositionForSatellite Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "moveDishToPositionForSatellite Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "moveDishToPositionForSatellite:" + sateName);
@@ -648,7 +649,7 @@ public class ParameterManager {
                 Log.d(TAG, "enableDishLimits then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "enableDishLimits Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "enableDishLimits Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "enableDishLimits->" + status);
@@ -663,7 +664,7 @@ public class ParameterManager {
                 Log.d(TAG, "setDishELimits then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setDishELimits Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setDishELimits Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "setDishELimits east");
@@ -678,7 +679,7 @@ public class ParameterManager {
                 Log.d(TAG, "setDishWLimits then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setDishWLimits Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setDishWLimits Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.d(TAG, "setDishWLimits  west");
@@ -740,7 +741,7 @@ public class ParameterManager {
                 Log.d(TAG, "importDatabase result null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "importDatabase Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "importDatabase Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -761,7 +762,7 @@ public class ParameterManager {
                 Log.d(TAG, "importDatabase result null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "importDatabase Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "importDatabase Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -805,7 +806,7 @@ public class ParameterManager {
                 Log.d(TAG, "getCountryDisplayList then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getCountryDisplayList Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getCountryDisplayList Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
 
@@ -831,7 +832,7 @@ public class ParameterManager {
                 Log.d(TAG, "getCountryCodeList then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getCountryCodeList Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getCountryCodeList Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
 
@@ -903,7 +904,7 @@ public class ParameterManager {
                 Log.d(TAG, "getLangNameList then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getLangNameList Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getLangNameList Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -928,7 +929,7 @@ public class ParameterManager {
                 Log.d(TAG, "getSecondLangNameList then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getSecondLangNameList Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getSecondLangNameList Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -948,7 +949,7 @@ public class ParameterManager {
                 Log.d(TAG, "getCountryLangs then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getCountryLangs Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getCountryLangs Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -976,7 +977,7 @@ public class ParameterManager {
                 Log.d(TAG, "setCountryCodeByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setCountryCodeByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setCountryCodeByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1005,7 +1006,7 @@ public class ParameterManager {
                 Log.d(TAG, "getCurrentCountryIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getCurrentCountryIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getCurrentCountryIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -1062,7 +1063,7 @@ public class ParameterManager {
                 Log.d(TAG, "getCountryCodeByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getCountryCodeByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getCountryCodeByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return countrycode;
@@ -1088,7 +1089,7 @@ public class ParameterManager {
                 Log.d(TAG, "getCountryIso3NameByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getCountryIso3NameByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getCountryIso3NameByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return countryIso3Name;
@@ -1106,7 +1107,7 @@ public class ParameterManager {
                 Log.d(TAG, "setCountry then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setCountry Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setCountry Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1132,7 +1133,7 @@ public class ParameterManager {
                 Log.d(TAG, "getLangPositionByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getLangPositionByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getLangPositionByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -1162,7 +1163,7 @@ public class ParameterManager {
                 Log.d(TAG, "getSecondLangPositionByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getSecondLangPositionByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getSecondLangPositionByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -1185,7 +1186,7 @@ public class ParameterManager {
                 Log.d(TAG, "getLangNameByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getLangNameByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getLangNameByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -1270,7 +1271,7 @@ public class ParameterManager {
                 Log.d(TAG, "getCurrentLangParameter then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getCurrentLangParameter Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getCurrentLangParameter Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return result;
@@ -1296,7 +1297,7 @@ public class ParameterManager {
                 Log.d(TAG, "getLangIndexCodeByPosition then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getLangIndexCodeByPosition Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getLangIndexCodeByPosition Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return langIndex;
@@ -1326,7 +1327,7 @@ public class ParameterManager {
                 Log.d(TAG, "getSecondLangIndexCodeByPosition then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getSecondLangIndexCodeByPosition Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getSecondLangIndexCodeByPosition Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return langIndex;
@@ -1343,7 +1344,7 @@ public class ParameterManager {
                 Log.d(TAG, "setPrimaryAudioLangByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setPrimaryAudioLangByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setPrimaryAudioLangByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1361,7 +1362,7 @@ public class ParameterManager {
                 Log.d(TAG, "setPrimaryAudioLangId then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setPrimaryAudioLangId Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setPrimaryAudioLangId Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1378,7 +1379,7 @@ public class ParameterManager {
                 Log.d(TAG, "setSecondaryAudioLangByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setSecondaryAudioLangByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setSecondaryAudioLangByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1396,7 +1397,7 @@ public class ParameterManager {
                 Log.d(TAG, "setSecondaryAudioLangId then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setSecondaryAudioLangId Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setSecondaryAudioLangId Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1413,7 +1414,7 @@ public class ParameterManager {
                 Log.d(TAG, "clearUserAudioSelect then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "clearUserAudioSelect Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "clearUserAudioSelect Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1430,7 +1431,7 @@ public class ParameterManager {
                 Log.d(TAG, "setPrimaryTextLangByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setPrimaryTextLangByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setPrimaryTextLangByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1448,7 +1449,7 @@ public class ParameterManager {
                 Log.d(TAG, "setPrimaryTextLangId then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setPrimaryTextLangId Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setPrimaryTextLangId Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1465,7 +1466,7 @@ public class ParameterManager {
                 Log.d(TAG, "setSecondaryTextLangByIndex then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setSecondaryTextLangByIndex Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setSecondaryTextLangByIndex Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1483,7 +1484,7 @@ public class ParameterManager {
                 Log.d(TAG, "setSecondaryTextLangId then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setSecondaryTextLangId Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setSecondaryTextLangId Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1589,7 +1590,7 @@ public class ParameterManager {
                 Log.d(TAG, "" + action + " then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "startTuneAction Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "startTuneAction Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1607,7 +1608,7 @@ public class ParameterManager {
                 Log.d(TAG, "stopTuneAction then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "stopTuneAction Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "stopTuneAction Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1646,7 +1647,7 @@ public class ParameterManager {
             JSONArray args = new JSONArray();
             result = DtvkitGlueClient.getInstance().request("Player.getSubtitleHardHearingOn", args).getBoolean("data");
         } catch (Exception e) {
-            Log.d(TAG, "getHearingImpairedSwitchStatus Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getHearingImpairedSwitchStatus Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         Log.i(TAG, "getHearingImpairedSwitchStatus on = " + result);
@@ -1733,7 +1734,7 @@ public class ParameterManager {
                 Log.d(TAG, "setNetworkPreferredOfRegion then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setNetworkPreferredOfRegion Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setNetworkPreferredOfRegion Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1910,7 +1911,7 @@ public class ParameterManager {
                 Log.d(TAG, "setOperatorType then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setOperatorType Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setOperatorType Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -1950,7 +1951,7 @@ public class ParameterManager {
                 Log.d(TAG, "getAutomaticOrderingEnabled obj is null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "getAutomaticOrderingEnabled Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "getAutomaticOrderingEnabled Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
         }
         return result;
     }
@@ -1961,7 +1962,7 @@ public class ParameterManager {
             args.put(bOrdering);
             DtvkitGlueClient.getInstance().request("Dvb.SetAutomaticOrderingEnabled", args);
         } catch (Exception e) {
-            Log.d(TAG, "setAutomaticOrderingEnabled Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setAutomaticOrderingEnabled Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
         }
     }
     /*
@@ -2046,7 +2047,7 @@ public class ParameterManager {
                 Log.d(TAG, "selectServiceKeepConflictLcn then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "selectServiceKeepConflictLcn Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "selectServiceKeepConflictLcn Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -2071,7 +2072,7 @@ public class ParameterManager {
                 Log.d(TAG, "selectDefaultLcnConflictProcess then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "selectDefaultLcnConflictProcess Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "selectDefaultLcnConflictProcess Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -2431,7 +2432,7 @@ public class ParameterManager {
                 Log.d(TAG, "setTargetRegionSelection then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setTargetRegionSelection Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setTargetRegionSelection Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;
@@ -2966,7 +2967,7 @@ public class ParameterManager {
                 Log.d(TAG, "setCIHostLanguageId then get null");
             }
         } catch (Exception e) {
-            Log.d(TAG, "setCIHostLanguageId Exception " + e.getMessage() + ", trace=" + e.getStackTrace());
+            Log.d(TAG, "setCIHostLanguageId Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
         }
         return resultObj;

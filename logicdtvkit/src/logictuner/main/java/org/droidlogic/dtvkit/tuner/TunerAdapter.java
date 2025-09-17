@@ -17,15 +17,17 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.util.Log;
 import android.view.Surface;
+import java.lang.Long;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.Field;
+import java.util.Arrays;
 import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.List;
 import java.util.concurrent.Executor;
-import java.lang.Long;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -244,7 +246,7 @@ public class TunerAdapter {
 
     private FrontendStatus getFrontendStatus(int[] statusTypes) {
         FrontendStatus frontendStatus = mTuner.getFrontendStatus(statusTypes);
-        if (DEBUG) Log.d(TAG, "getFrontendStatus statusTypes : " + statusTypes + " frontendStatus : " + frontendStatus + " mTunerClientId : " + mTunerClientId);
+        if (DEBUG) Log.d(TAG, "getFrontendStatus statusTypes : " + Arrays.toString(statusTypes) + " frontendStatus : " + frontendStatus + " mTunerClientId : " + mTunerClientId);
         return frontendStatus;
     }
 

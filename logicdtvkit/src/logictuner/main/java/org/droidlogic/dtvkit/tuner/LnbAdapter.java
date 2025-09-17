@@ -6,6 +6,7 @@ import android.media.tv.tuner.LnbCallback;
 import android.util.Log;
 
 import java.lang.Long;
+import java.util.Arrays;
 import java.util.concurrent.Executor;
 
 public class LnbAdapter {
@@ -73,7 +74,7 @@ public class LnbAdapter {
     }
 
     private int sendDiseqcMessage(byte[] message) {
-        if (DEBUG) Log.d(TAG, "sendDiseqcMessage message:" + message);
+        if (DEBUG) Log.d(TAG, "sendDiseqcMessage message:" + Arrays.toString(message));
         int result = mLnb.sendDiseqcMessage(message);
         if (DEBUG) Log.d(TAG, "sendDiseqcMessage result:" + result);
         return result;
@@ -134,7 +135,7 @@ public class LnbAdapter {
 
         @Override
         public void onDiseqcMessage(byte[] diseqcMessage) {
-            Log.d(TAG, "onDiseqcMessage diseqcMessage: " + diseqcMessage + "mLnbAdapter : " + mLnbAdapter);
+            Log.d(TAG, "onDiseqcMessage diseqcMessage: " + Arrays.toString(diseqcMessage) + "mLnbAdapter : " + mLnbAdapter);
             if (mLnbAdapter.isClose()) {
                 Log.d(TAG, "Lnb has close");
                 return;
