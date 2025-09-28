@@ -16,12 +16,13 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import android.util.Log;
 
 public class CaptionTool {
+    private static final String TAG = "CaptionTool";
     private static CaptionTool mInstance;
     private int mAtvCcIndex = -1;
     private int mDtvCcIndex = -1;
-
     private final static int SIG_FMT_NULL = 0;
     private final static int SIG_FMT_N_M = 0x601;
     private final static int SIG_FMT_N_443 = 0x602;
@@ -30,6 +31,8 @@ public class CaptionTool {
     private final static int SIG_STATUS_STABLE = 4;
     private static final String ATV_CC_TRACK_INDEX = "atv_cc_index";
     private static final String DTV_CC_TRACK_INDEX = "dtv_cc_index";
+    private int mSubtitleEnable;
+    private SubtitleStatusCallback mSubtitleStatusCb;
 
     public static CaptionTool getInstance() {
         if (mInstance == null)
@@ -37,8 +40,20 @@ public class CaptionTool {
         return mInstance;
     }
 
-    public void startInit(@NonNull Context context) {
+    public void startInit(@NonNull Context context, SubtitleStatusCallback cb) {
+        try {
+            JSONObject o =
+                    DtvkitGlueClient.getInstance().request("Dtv.getSubtitleDefaultStatus",
+                            new JSONArray());
+            if (o != null) {
+                mSubtitleEnable = o.optInt("data", 1);
+                Log.d(TAG, "subtitled default status:" + mSubtitleEnable);
+            } else {
+                Log.d(TAG, "captionTool init data:" + o);
+            }
+        } catch (Exception ignore) {}
         getSavedCcIndexAsync(context);
+        mSubtitleStatusCb = cb;
     }
 
     public synchronized int getSavedAtvCcChannel() {
@@ -179,4 +194,27 @@ public class CaptionTool {
         } catch (Exception ignore) {}
         return -1;
     }
+
+    public void setSubtitleDefaultStatus(int enable) {
+        Log.d(TAG, "set subtitle default status enable :" + enable);
+        if (mSubtitleEnable != enable) {
+            mSubtitleEnable = enable;
+            try {
+                JSONArray args = new JSONArray();
+                args.put(enable);
+                DtvkitGlueClient.getInstance().request("Dtv.setSubtitleDefaultStatus", args);
+            } catch (Exception ignore) {}
+            if (mSubtitleStatusCb != null)
+                mSubtitleStatusCb.subtitleStatusChanged(enable);
+        }
+    }
+
+    public int getSubtitleDefaultStatus() {
+        return mSubtitleEnable;
+    }
+
+    public interface SubtitleStatusCallback {
+        void subtitleStatusChanged(int enable);
+    }
+
 }

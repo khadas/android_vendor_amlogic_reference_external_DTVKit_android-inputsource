@@ -904,8 +904,25 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } catch (Exception ignore){}
             }
         }
+        CaptionTool.SubtitleStatusCallback subStatusCallback = new CaptionTool.SubtitleStatusCallback() {
+            @Override
+            public void subtitleStatusChanged(int enable) {
+                Log.d(TAG, "subtitle default status changed enable =" + enable);
+                DtvkitTvInputSession mainSession = getMainTunerSession();
+                if (mainSession == null) {
+                    Log.d(TAG, "playback session is null");
+                    return;
+                }
+                if (mainSession.playerState == PlayerState.PLAYING) {
+                    playerSetSubtitlesOn(1 == enable);
+                } else {
+                    Log.d(TAG, "player state =" + mainSession.playerState);
+                }
+            }
+        };
+
+        CaptionTool.getInstance().startInit(getApplicationContext(), subStatusCallback);
         if (DtvkitHelper.supportAtv()) {
-            CaptionTool.getInstance().startInit(getApplicationContext());
             if (!hasInitFont) {
                 CustomerFont.initFontInTread(getApplicationContext());
             }
@@ -4990,6 +5007,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             //every live playing
                             //first playing state of timeshift and playback
                             boolean retuneSubtitle = true;
+                            boolean subtitleSwitch = (1 == CaptionTool.getInstance().getSubtitleDefaultStatus());
+                            Log.d(TAG, "subtitleSwitch :" + subtitleSwitch);
 
                             PlayerState oldplayerState = playerState;
                             playerState = PlayerState.PLAYING;
@@ -5080,8 +5099,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 notifyVideoAvailable();
                                 notifyContentAllowed();
                             }
-                            if (mSubtitleEnabled && mTuneInfo.isDTv && retuneSubtitle) {
+                            if (mSubtitleEnabled && mTuneInfo.isDTv && retuneSubtitle && subtitleSwitch) {
                                 playerSetSubtitlesOn(true);
+                            } else {
+                                playerSetSubtitlesOn(false);
                             }
                             sendUpdateTrackMsg();
                             if (mMainHandle != null) {
@@ -7918,6 +7939,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 int caption = CaptionTool.getInstance().getSavedDtvCcChannel();
                 if (caption != -1) {
                     subtitleIndex = caption;
+                } else {
+                    subtitleIndex = 0;
                 }
             }
             args.put(subtitleIndex);

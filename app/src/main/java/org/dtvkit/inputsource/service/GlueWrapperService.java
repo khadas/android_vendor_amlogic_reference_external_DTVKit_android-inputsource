@@ -19,6 +19,7 @@ import android.util.Log;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
+import org.dtvkit.inputsource.caption.CaptionTool;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.droidlogic.dtvkit.IATFBroadCastReceiver;
@@ -314,6 +315,16 @@ public class GlueWrapperService extends Service {
             ComponentName component = new ComponentName(GlueWrapperService.this, DtvkitEpgSync.class);
             it.setComponent(component);
             startService(it);
+        }
+
+        @Override
+        public void setSubtitleDefaultStatus(int enable) {
+             CaptionTool.getInstance().setSubtitleDefaultStatus(enable);
+        }
+
+        @Override
+        public int getSubtitleDefaultStatus() {
+            return  CaptionTool.getInstance().getSubtitleDefaultStatus();
         }
     }
 }

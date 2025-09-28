@@ -412,6 +412,29 @@ public class DtvkitGlueClient {
         }
     }
 
+    public void setSubtitleDefaultStatus( int enable) {
+        if (!checkAndWaitService()) {
+            return;
+        }
+        try {
+            mService.setSubtitleDefaultStatus(enable);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+    }
+
+    public int getSubtitleDefaultStatus() {
+        if (!checkAndWaitService()) {
+            return -1;
+        }
+        try {
+             return mService.getSubtitleDefaultStatus();
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+        return -1;
+    }
+
     /**
      * Request json object.
      *

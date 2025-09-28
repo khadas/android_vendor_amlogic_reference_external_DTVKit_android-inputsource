@@ -23,4 +23,6 @@ interface IATFGlueWrapper {
     void removeSubtitleListener(IATFGlueSubtitleListener listener);
     void attachSubtitleCtl(int flag);
     void destroySubtitleCtl();
+    void setSubtitleDefaultStatus(int enable);
+    int  getSubtitleDefaultStatus();
 }
