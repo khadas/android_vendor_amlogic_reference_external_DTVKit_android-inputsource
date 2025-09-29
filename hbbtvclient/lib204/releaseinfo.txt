@@ -1,49 +1,51 @@
 DTVKit/CERT hbbtv-client
-commit 859862ffa491ff23000d7dc0ed9318e8c99d7ece
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Tue Aug 19 10:06:40 2025 +0000
+commit f79e9f7dd0a78b310d7c38b7b5ce2e54b40dc215
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Sun Sep 28 08:40:19 2025 +0000
 
-    HBBTV: AndroidJarDexLoader204 [7/7]
+    hbbtv-orbclient-204: add teletext application enable flow [1/1]
     
-    PD#SWPL-228185
+    PD#TV-178901
     
     Problem:
-    Separation of client dexloader jar
+    add teletext application enable flow
     
     Solution:
-    edit Android.mk
+    fix it
     
     Verify:
-    T5W
+    T6D
     
-    Change-Id: Ia52d13871b71d58e759943a8786f518aa1fec889
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: I9f2062af993e46e314fad091b1f0cde3e05c97c7
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
 DTVKit/CERT hbbtv-orb
-commit 4fe2dd2931a6618d31d7dfa72891654321e1e68b
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Tue Aug 19 10:10:56 2025 +0000
+commit 4658e70bbf26c99b9bc23f646883594dfe5d2f32
+Author: bo.han <bo.han@amlogic.com>
+Date:   Sun Sep 28 09:42:49 2025 +0000
 
-    HBBTV: AndroidJarDexLoader204 [6/7]
+    Freely: user-agent [1/1]
     
-    PD#SWPL-228185
+    PD#TV-179191
+    PD#TV-178625
+    PD#TV-178902
     
     Problem:
-    Separation of orb dexloader jar and reading js
+    temp uA set
     
     Solution:
-    edit Android.mk and modify appendAsset
+    dynamic change UA
     
     Verify:
-    T5W
+    T6D
     
-    Change-Id: I4102673fd3371b112f30ec0fd64cee449dfef6bc
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: I326ef46e1ee7f10e0067419a5dc490c3e692c8bd
+    Signed-off-by: bo.han <bo.han@amlogic.com>
 DTVKit/DVBI
-commit d9fff5ec61d567597f52f1938b2cf8d6f177cbae
+commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 Date:   Thu Aug 21 03:30:48 2025 +0000
 
-    HBBTV: AndroidJarDexLoader204 [5/7]
+    HBBTV: AndroidJarDexLoader204 [5/6]
     
     PD#SWPL-228185
     
@@ -59,22 +61,24 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 497915275501eeb2ecab68d6d61d7b5ab6175160
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Tue Aug 19 10:02:19 2025 +0000
+commit a9d09badbeca7b308c398d922b107c467007de65
+Author: liyang.huang <liyang.huang@amlogic.com>
+Date:   Wed Sep 17 14:58:32 2025 +0800
 
-    HBBTV: AndroidJarDexLoader204 [4/7]
+    opapp: Msg box cannot display opapp request [1/1]
     
-    PD#SWPL-228185
+    PD#TV-172890
     
     Problem:
-    opapp dynamic dexloader jar
+    There is an extra dot in the URI
+    like:metadata.fvcmds.net.:443/opapp.aitx
     
     Solution:
-    edit Android.mk
+    change srvRecord.getTarget() to
+    srvRecord.getTarget().toString()
     
     Verify:
-    T5W
+    T5D
     
-    Change-Id: I8fb77c087acbf731cc13db44a360711e983e7e65
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: Ibd9bae92583bede0ef4312a728e510920c971050
+    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
