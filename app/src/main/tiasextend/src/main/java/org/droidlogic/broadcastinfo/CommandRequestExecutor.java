@@ -79,6 +79,9 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
             case "Hbbtv.Set_Application_Visibility":
                 setHbbtvVisibility(args, name);
                 break;
+            case "Hbbtv.Set_Teletext_App_Enabled":
+                setTeletextAppEnabled(args,name);
+                break;
             default:
                 Log.d(TAG, "this commandRequest not need handle");
                 break;
@@ -262,6 +265,18 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
             } else {
                 HbbTvManager.getInstance().hideHbbTvApplication();
             }
+        } catch (Exception e) {
+            Log.e(TAG, "returnData = " + e.getMessage());
+        }
+        commandRequestResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, args, name);
+    }
+
+    private void setTeletextAppEnabled(String args, String name) {
+        try {
+            JSONObject arguments = new JSONObject(args);
+            boolean enable = arguments.optBoolean("enable");
+            Log.d(TAG," setTeletextAppEnabled enable = " + enable);
+            mHbbTvManager.setTeleTextAppEnabled(enable);
         } catch (Exception e) {
             Log.e(TAG, "returnData = " + e.getMessage());
         }
