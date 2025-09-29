@@ -5504,61 +5504,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "on signal MhegAppStarted null mTunedChannel");
                     }
                 } else if (signal.equals("AppVideoPosition")) {
-                   Log.i(TAG, "AppVideoPosition");
                    if (mHandlerThreadHandle != null) {
                        mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_CHECK_RESOLUTION, MSG_CHECK_RESOLUTION_PERIOD);
                    }
-                   /*
-                   if (getIsFixedTunnel()) {
-                       SystemControlManager SysContManager = SystemControlManager.getInstance();
-                       int UiSettingMode = SysContManager.GetDisplayMode(SystemControlManager.SourceInput.DTV.toInt());
-                       int left,top,right,bottom;
-                       left = 0;
-                       top = 0;
-                       right = 1920;
-                       bottom = 1080;
-                       int voff0, hoff0, voff1, hoff1;
-                       voff0 = 0;
-                       hoff0 = 0;
-                       voff1 = 0;
-                       hoff1 = 0;
-                       try {
-                          left = data.getInt("left");
-                          top = data.getInt("top");
-                          right = data.getInt("right");
-                          bottom = data.getInt("bottom");
-                          voff0 = data.getInt("crop-voff0");
-                          hoff0 = data.getInt("crop-hoff0");
-                          voff1 = data.getInt("crop-voff1");
-                          hoff1 = data.getInt("crop-hoff1");
-                       } catch (JSONException e) {
-                          Log.e(TAG, e.getMessage());
-                       }
-                       //add for pip setting
-                       if (!mIsPip) {
-                           tvin_cutwin_t pq_overscan = SysContManager.GetOverscanParams(SystemControlManager.Display_Mode.DISPLAY_MODE_169);
-                           String crop = new StringBuilder()
-                               .append(voff0 + pq_overscan.vs).append(" ")
-                               .append(hoff0 + pq_overscan.hs).append(" ")
-                               .append(voff1 + pq_overscan.ve).append(" ")
-                               .append(hoff1 + pq_overscan.he).toString();
-
-                               if (UiSettingMode != 6) {//not afd
-                                   Log.i(TAG, "Not AFD mode!");
-                               } else {
-                                   if (getIsFixedTunnel()) {
-                                       Log.i(TAG, "playerSetVideoCrop when FixedTunnel ");
-                                       playerSetVideoCrop(INDEX_FOR_MAIN, voff0 + pq_overscan.vs, hoff0 + pq_overscan.hs, voff1 + pq_overscan.ve, hoff1 + pq_overscan.he);
-                                   } else {
-                                       Log.i(TAG, "AppVideoPosition crop:("+crop+")");
-                                       SysContManager.writeSysFs("/sys/class/video/crop", crop);
-                                   }
-                               }
-                               Log.d(TAG, "AppVideoPosition layoutSurface("+left+","+top+","+right+","+bottom+")(LTRB)");
-                               layoutSurface(left,top,right,bottom);
-                       }
-                   }
-                   */
+                } else if (signal.equals("PlayerVideoChanged")) {
+                    if (mHandlerThreadHandle != null) {
+                        mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_CHECK_VIDEO_CODEC, MSG_CHECK_VIDEO_CODEC_PERIOD);
+                    }
                 } else if (signal.equals("ServiceRetuned")) {
                    String dvbUri = "";
                    Channel channel;
@@ -5878,6 +5830,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_TUNE_ATV_SNOW = 24;
         protected static final int MSG_UPDATE_AD_PARAMETER = 25;
         protected static final int MSG_DATA_SERVICE_EVENT = 26;
+        protected static final int MSG_CHECK_VIDEO_CODEC = 27;
 
         //timeshift
         protected static final int MSG_TIMESHIFT_PLAY = 30;
@@ -5910,6 +5863,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_HBBTV_SET_VISIBILITY = 84;
 
         protected static final int MSG_CHECK_RESOLUTION_PERIOD = 1000;//MS
+        protected static final int MSG_CHECK_VIDEO_CODEC_PERIOD = 500;//MS
         protected static final int MSG_UPDATE_TRACK_INFO_DELAY = 2000;//MS
         protected static final int MSG_CHECK_PARENTAL_CONTROL_PERIOD = 2000;//MS
         protected static final int MSG_BLOCK_MUTE_OR_UNMUTE_PERIOD = 100;//MS
@@ -5968,8 +5922,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                         MSG_CHECK_RESOLUTION, MSG_CHECK_RESOLUTION_PERIOD);
                         }
                         break;
-                    case MSG_CHECK_PARENTAL_CONTROL:
-                        /* dtvkit handle this*/
+                    case MSG_CHECK_VIDEO_CODEC:
+                        sendBundleToAppByTif(ConstantManager.KEY_TVINPUTINFO_VIDEO_CODEC, getRealVideoCodec());
                         break;
                     case MSG_UPDATE_AD_PARAMETER:
                         mAudioADMixingLevel = mDataManager.getIntParameters(DataManager.TV_KEY_AD_MIX);
@@ -6657,7 +6611,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             + ", height = " + videoSize[1]);
                     if (TextUtils.isEmpty(mTunedChannel.getVideoFormat())) {
                         String videoFormat = "VIDEO_FORMAT_" + realtimeVideoFormat;
-                        mTunedChannel.setVideoCodec(videoFormat);
+                        mTunedChannel.setVideoFormat(videoFormat);
                         Uri uri = ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, mTunedChannel.getId());
                         ContentValues cv = new ContentValues();
                         cv.put(TvContract.Channels.COLUMN_VIDEO_FORMAT, videoFormat);
