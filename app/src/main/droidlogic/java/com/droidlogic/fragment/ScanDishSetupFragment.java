@@ -297,16 +297,16 @@ public class ScanDishSetupFragment extends com.droidlogic.dtvkit.inputsource.sea
             mIsStarted = false;
             stopTune();
         }
-        if (!mIsReleasing) {
-            mIsReleasing = true;
-            releaseMessage();
-        }
         Log.d(TAG, "onStop");
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
+        if (!mIsReleasing) {
+            mIsReleasing = true;
+            releaseMessage();
+        }
         //releaseHandler();
         //mParameterManager.stopTuneAction();
         Log.d(TAG, "onDestroy");
