@@ -6240,6 +6240,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             String launchLocation = data.getString("launch_location");
                             String tuneUri = data.getString("tune_uri");
                             String launchParams = data.getString("op_app_launch_params");
+
+                            if (launchParams == null || launchParams.isEmpty()) {
+                                launchParams = getOpApplunchParameter();
+                            }
                             Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN appId : " + appId + " orgId : " + orgId + " startupLocation : " + startupLocation
                             + " launchLocation : " + launchLocation + " tuneUri : " + tuneUri + " launchParams : " + launchParams);
                             if (null != mHbbTvManager) {
@@ -7602,6 +7606,22 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 msg.setData(data);
                 mHandlerThreadHandle.sendMessageDelayed(msg, delayTime);
             }
+        }
+
+        private String getOpApplunchParameter() {
+            String launchParams = null;
+            try {
+                JSONObject obj = DtvkitGlueClient.getInstance().request("Fvp.FvpGetClmIpServicesCommonInfo", new JSONArray()).getJSONObject("data");
+                if (null != obj) {
+                    launchParams = obj.getString("op_app_launch_params");
+                } else {
+                    Log.e(TAG, "getIpChannel error no ip channel data ");
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "get ip channel Exception = " + e.getMessage());
+            }
+            Log.d(TAG, "getOpApplunchParameter launchParams : " + launchParams);
+            return launchParams;
         }
 
         private boolean hbbtvNotTuneChannelLoad(Bundle data, int messageType) {
