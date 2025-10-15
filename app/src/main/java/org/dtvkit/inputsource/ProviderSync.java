@@ -15,7 +15,7 @@ public class ProviderSync {
 
     public void run(Runnable task) {
         if (null != EXECUTOR) {
-            EXECUTOR.submit(task);
+            EXECUTOR.execute(task);
             Log.d(TAG, "ProviderSync start task submit ");
         } else {
             Log.e(TAG, "ProviderSync error EXECUTOR is null  ");

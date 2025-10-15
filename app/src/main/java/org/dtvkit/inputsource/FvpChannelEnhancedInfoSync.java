@@ -117,6 +117,7 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         try {
             for (int i = 0; i < channelEnhancedArray.length(); i++) {
                 JSONObject service = channelEnhancedArray.getJSONObject(i);
+                Log.d(TAG, "Index : " + i + " enhance Channel info : " + service);
                 int networkId = service.getInt("Onid");
                 int streamId = service.getInt("Tsid");
                 int serviceId = service.getInt("Sid");
@@ -191,27 +192,6 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 if (DEBUG) Log.d(TAG, "IP Channel nid =" + networkId + "|Tsid = " + streamId + "|Sid = " + serviceId
                     + "|serviceUrl = " + serviceUrl);
             }
-/*
-            //Test
-            channels.add(new Channel.Builder()
-                .setOriginalNetworkId(8468)
-                .setTransportStreamId(61697)
-                .setServiceId(1030)
-                .setAppLinkIntentUri("//hbbtv ip channel tune url")
-                .build());
-            channels.add(new Channel.Builder()
-                .setOriginalNetworkId(8468)
-                .setTransportStreamId(61697)
-                .setServiceId(1571)
-                .setAppLinkIntentUri("//hbbtv ip channel tune url")
-                .build());
-            channels.add(new Channel.Builder()
-                .setOriginalNetworkId(8468)
-                .setTransportStreamId(61697)
-                .setServiceId(1742)
-                .setAppLinkIntentUri("//hbbtv ip channel tune url")
-                .build());
-*/
         } catch (Exception e) {
             Log.e(TAG, "parseToChannelList Exception = " + e.getMessage());
         }
@@ -316,6 +296,7 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
             if (cursor != null) {
                 cursor.close();
             }
+            if (DEBUG) Log.d(TAG, "cacheProviderChannel size =" + channelsMap.size());
         }
     }
 
@@ -339,9 +320,11 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 values.put(TvContract.Channels.COLUMN_APP_LINK_ICON_URI, channel.getAppLinkIconUri());
                 values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_FLAG1, channel.getOnDemand());
                 InternalProviderData internalProviderData = channel.getInternalProviderData();
-                byte[] dataByte = internalProviderData.toString().getBytes();
-                if (dataByte != null && dataByte.length > 0) {
-                    values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_DATA, dataByte);
+                if (null != internalProviderData) {
+                    byte[] dataByte = internalProviderData.toString().getBytes();
+                    if (dataByte != null && dataByte.length > 0) {
+                        values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_DATA, dataByte);
+                    }
                 }
                 ops.add(ContentProviderOperation.newUpdate(
                                     TvContract.buildChannelUri(channelId))
@@ -358,17 +341,16 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         if (insertChannelList.size() > 0) {
             for (Channel channel : insertChannelList) {
                 if (DEBUG) {
-                    Log.d(TAG, "insert channel = " +  channel.getDisplayName());
+                    Log.d(TAG, "insert channel = " +  channel.getOriginalNetworkId() + "-" + channel.getServiceId());
                 }
-                values.put(Channels.COLUMN_INPUT_ID, mInputId);
+                if (null == channel.getInputId()) {
+                    continue;
+                }
                 values.putAll(channel.toContentValues());
                 ops.add(ContentProviderOperation.newInsert(
                                     TvContract.Channels.CONTENT_URI)
                                     .withValues(values)
                                     .build());
-                if (DEBUG) {
-                    Log.d(TAG, "Adding channel " + channel.getDisplayName());
-                }
             }
         }
         ContentResolver resolver = mContext.getContentResolver();
