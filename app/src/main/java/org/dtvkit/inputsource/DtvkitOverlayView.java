@@ -36,6 +36,8 @@ import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.json.JSONObject;
 
 import com.droidlogic.dtvkit.inputsource.utils.Constant;
+import com.droidlogic.fragment.ParameterManager;
+
 
 public class DtvkitOverlayView extends FrameLayout {
     private static final String TAG = "DtvkitOverlayView";
@@ -51,7 +53,7 @@ public class DtvkitOverlayView extends FrameLayout {
     private TextView mCasOsm;
     private int w;
     private int h;
-    private HbbTvOverlayView mHbbTvFrameLayout = null;
+    //private HbbTvOverlayView mHbbTvFrameLayout = null;
     private EWBSAlarmOverlayView mEwbsAlarmOverlayView = null;
     private EasOverlayView mEasOverlayView = null;
 
@@ -89,8 +91,8 @@ public class DtvkitOverlayView extends FrameLayout {
             mEasOverlayView = new EasOverlayView(getContext());
             addView(mEasOverlayView);
         } else {
-            mHbbTvFrameLayout = new HbbTvOverlayView(getContext());
-            addView(mHbbTvFrameLayout);
+            //mHbbTvFrameLayout = new HbbTvOverlayView(getContext());
+            addView(HbbTvOverlayView.getInstance(getContext()));
         }
 
         if (dtvSystem == DtvkitHelper.DTV_SYS_DVB) {
@@ -142,9 +144,13 @@ public class DtvkitOverlayView extends FrameLayout {
             mEasOverlayView = null;
         }
 
-        if (mHbbTvFrameLayout != null) {
+        /*if (mHbbTvFrameLayout != null) {
             removeView(mHbbTvFrameLayout);
-            mHbbTvFrameLayout = null;
+            //mHbbTvFrameLayout = null;
+        }*/
+        removeView(HbbTvOverlayView.getInstance(getContext()));
+        if (!ParameterManager.getCurrentCountryIso3Name().equals("GBR")) {
+            HbbTvOverlayView.resetInstance();
         }
     }
 
@@ -263,9 +269,11 @@ public class DtvkitOverlayView extends FrameLayout {
 
     //Need check HBBTV View
     public void addHbbTvView(HbbTvManagerWrapper hbbTvManager) {
-        if (mHbbTvFrameLayout != null) {
+       /* if (mHbbTvFrameLayout != null) {
             mHbbTvFrameLayout.addHbbTvView(hbbTvManager);
-        }
+        }*/
+
+        HbbTvOverlayView.getInstance(getContext()).addHbbTvView(hbbTvManager);
         if (hbbTvManager != null) {
             HbbTvManagerWrapper.HbbTvWindowSizeChangeCallback hbbTvWindowSizeChangeCallback= new HbbTvManagerWrapper.HbbTvWindowSizeChangeCallback() {
                 public void onHbbTvWindowSizeChange(boolean isFullScreen) {
@@ -471,7 +479,7 @@ public class DtvkitOverlayView extends FrameLayout {
         } else if (mCasOsm != null && mCasOsm.getVisibility() == View.VISIBLE && ((mCasOsmDisplayMode & 0x1) == 0)) {
             clearCasView();
             result = true;
-        } else if (mHbbTvFrameLayout != null && mHbbTvFrameLayout.handleKeyDown(keyCode, event)) {
+        } else if (HbbTvOverlayView.getInstance(getContext()).handleKeyDown(keyCode, event)) {
             result = true;
             mhegTookKey = false;
             Log.d(TAG, "hbbtv manager the handle key down result = " + result);
@@ -487,7 +495,7 @@ public class DtvkitOverlayView extends FrameLayout {
         boolean result;
         if (ciOverlayView != null && ciOverlayView.handleKeyUp(keyCode, event) || mhegTookKey) {
             result = true;
-        } else if (mHbbTvFrameLayout != null && mHbbTvFrameLayout.handleKeyUp(keyCode, event)) {
+        } else if (HbbTvOverlayView.getInstance(getContext()).handleKeyUp(keyCode, event)) {
             result = true;
             Log.d(TAG, "hbbtv manager the handle key up result = " + result);
         } else {
@@ -569,9 +577,10 @@ public class DtvkitOverlayView extends FrameLayout {
         if (mEasOverlayView != null) {
             result.append(mEasOverlayView).append('\n');
         }
-        if (mHbbTvFrameLayout != null) {
+        /*if (mHbbTvFrameLayout != null) {
             result.append(mHbbTvFrameLayout).append('\n');
-        }
+        }*/
+        result.append(HbbTvOverlayView.getInstance(getContext())).append('\n');
         return result.toString();
     }
 

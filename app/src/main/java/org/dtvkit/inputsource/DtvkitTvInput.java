@@ -266,7 +266,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private volatile boolean mHbbtvInited = false;
     private boolean mSubtitleEnabled = false;
     private GingaManager mGingaManager = null;
-
     public DtvkitTvInput() {
         Log.i(TAG, "newInstance");
     }
@@ -1094,6 +1093,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void createHbbTvManager() {
         if (mHbbTvManager != null) {
+            Log.d(TAG,"hbbtv manager has been created");
             return;
         }
         int dvbSource = getCurrentDvbSource();
@@ -3105,6 +3105,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mView.setOverlayTarget();
             mView.setOverlaySubtitleListener();
+            if (mHbbtvInited && ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
+                initHbbtvResource();
+            }
             /*if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
                 initHbbtvResource();
             } else {
@@ -3469,7 +3472,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mHbbTvManager != null && mView != null) {
                 Log.d(TAG, "init HbbtvResource");
                 try {
-                    mHbbTvManager.setHbbTvManagerParams(this, mInputId, outService.getApplicationContext());
+                    if (!mHbbtvInited && ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
+                        mHbbTvManager.initBrowserResource(this, mInputId,outService.getApplicationContext());
+                    } else {
+                        Log.d(TAG,"no lifecycle solution or hbbtv has been init");
+                    }
+
+                    mHbbTvManager.setHbbTvManagerParams(this, mInputId,outService.getApplicationContext());
                     mHbbTvManager.initHbbTvResource();
                     mHbbTvManager.initBrowser();
                     setResourceOwnedByBrCallback();
@@ -3500,7 +3509,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             if (mHbbTvManager != null) {
                 Log.d(TAG, "deInit HbbtvResource");
-                mHbbtvInited = false;
+                if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
+                   mHbbtvInited = false;
+                }
                 mHbbTvManager.releaseHbbTvResource();
                 // HbbTvManager.resetInstance();
                 // mHbbTvManager = null;
@@ -7684,6 +7695,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return true;
             } else {
                 Log.d(TAG, "hbbtv not need init");
+                if (mHbbTvManager != null) {
+                    mHbbTvManager.setTuneChannelUri(null);
+                }
+                if (MSG_HBBTV_LAUNCH_BI == messageType) {
+                    sendBroadcastIndependentAppLoadMessage(data, 0);
+                }
             }
             return false;
         }

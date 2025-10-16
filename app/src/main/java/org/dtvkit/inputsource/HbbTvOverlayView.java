@@ -13,12 +13,28 @@ import com.amlogic.wrapper.HbbTvManagerWrapper;
 public class HbbTvOverlayView extends FrameLayout {
     private static final String TAG = HbbTvOverlayView.class.getSimpleName();
 
+    private static HbbTvOverlayView mInstance;
     HbbTvManagerWrapper mHbbTvManager = null;
     //View mHbbTvView = null;
 
-    public HbbTvOverlayView(Context context) {
+    private HbbTvOverlayView(Context context) {
         super(context);
     }
+
+    public static HbbTvOverlayView getInstance(Context context) {
+        if (mInstance == null) {
+            synchronized (HbbTvOverlayView.class) {
+                if (mInstance == null) {
+                    mInstance = new HbbTvOverlayView(context);
+                }
+            }
+        }
+        return mInstance;
+    }
+
+     public static void resetInstance() {
+         mInstance = null;
+     }
 
     public void addHbbTvView (HbbTvManagerWrapper hbbTvManager) {
         Log.d(TAG,"addHbbTvView3 start");
