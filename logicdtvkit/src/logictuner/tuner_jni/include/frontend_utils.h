@@ -139,6 +139,7 @@ typedef struct
     bool is_rf_locked;
     char * pis_layer_errors;
     Atsc3_Plp_Tuning_Info *patsc3_info;
+    std::vector<int> modulations;
     std::vector<int> code_rate;
     std::vector<int> dvbt_cell_ids;
 }Frontend_Status;

@@ -179,6 +179,12 @@ bool frontend_utils_parseFrontendStatus(JNIEnv *env, jobject jFrontendStatus, Fr
     TypeChangeUtils::getValue(env, localFrontendStatus, isRfLockedField, &(pFrontendStatus->is_rf_locked));
 
     if (ANDROID_SDK_R < Am_tuner_getAndroidVersion()) {
+        jfieldID modulationsField  = env->GetFieldID(clazz, "mModulationsExt", "[I");
+        jintArray modulationsArray = (jintArray)env->GetObjectField(localFrontendStatus, modulationsField);
+        if (NULL != modulationsArray) {
+            TypeChangeUtils::getIntVector(env, modulationsArray, &pFrontendStatus->modulations);
+        }
+
         jfieldID codeRatesField = env->GetFieldID(clazz, "mCodeRates", "[I");
         jintArray codeRatesArray = (jintArray)env->GetObjectField(localFrontendStatus, codeRatesField);
         if (NULL != codeRatesArray) {
