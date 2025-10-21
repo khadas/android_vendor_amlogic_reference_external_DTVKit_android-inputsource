@@ -31,6 +31,7 @@ import android.os.AsyncTask;
 import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
 import android.os.PersistableBundle;
+import android.os.SystemProperties;
 import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
@@ -60,7 +61,7 @@ import java.util.stream.Collectors;
  */
 public class TvContractUtils {
     private static final String TAG = "TvContractUtils";
-    private static final boolean DEBUG = false;
+    private static final boolean DEBUG = SystemProperties.getBoolean("vendor.tv.dtv.tis.channel.debug", false);
     private static final int BATCH_OPERATION_COUNT = 60;
 
     private static final int SIGNAL_QPSK  = 1; // digital satellite
@@ -92,8 +93,6 @@ public class TvContractUtils {
         CHANNEL_SETTINGS_DEFAULT.put(Channels.COLUMN_APP_LINK_INTENT_URI, "");
 
         ATV_EXTRA_SETTINGS_DEFAULT = new HashMap<>();
-        ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_FREQUENCY, "0");
-        ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_FINE_TUNE, "0");
         ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_AUDIO_OUT_MODE, "-1");
     }
 
@@ -139,7 +138,7 @@ public class TvContractUtils {
             sources.add("ATSC-T");
             sources.add("ATSC-C");
             sources.add("DTMB");
-            // sources.add("ATV");
+            sources.add("ATV");
         }
 
         for (String source : sources) {
@@ -621,6 +620,16 @@ public class TvContractUtils {
                     }
                 } catch (InternalProviderData.ParseException ignored) {
                 }
+            }
+            try {
+                int offset = internalProviderData.getInt(Channel.KEY_UNIKEY)
+                        - internalProviderData.getInt(Channel.KEY_FREQUENCY);
+                internalProviderData.put(Channel.KEY_FINE_TUNE, offset);
+                if (DEBUG) {
+                    Log.d(TAG, "restoreRawUseSettingValuesToInternalProviderData "
+                            + Channel.KEY_FINE_TUNE + "->" + offset);
+                }
+            } catch (InternalProviderData.ParseException ignored) {
             }
         }
     }
