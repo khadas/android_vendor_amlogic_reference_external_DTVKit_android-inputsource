@@ -1704,19 +1704,20 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 InvalidEditInputListener listener = () -> Toast.makeText(DtvkitDvbtSetup.this, "Invalid input numbers!", Toast.LENGTH_SHORT).show();
                 if (!mIsDvbt) {
                     boolean autoMode = searchMode == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
+                    int freq = getChannelFrequency(474);
                     if (autoMode) {
                         mDvbcSymAutoEdit = null;
                         mDvbcNitAutoEdit = new AutoNumberEditText(editText_symbol_rate_Nid,
                                 getDvbcNetworkId(0),
                                 mIsZiggo ? 0 : 1, mIsZiggo ? 65535 : 99999, "", listener);
+                        mDvbFreqAutoEdit = new AutoNumberEditText(editText_channel_frequency, mIsZiggo ? freq : 0, 44, 870, "MHz", listener);
                     } else {
                         int symbol = mDataManager.getIntParameters(DataManager.KEY_DVBC_SYMBOL_RATE);
                         mDvbcNitAutoEdit = null;
                         mDvbcSymAutoEdit = new AutoNumberEditText(editText_symbol_rate_Nid,
                                 symbol, 1, 10000, "", listener);
+                        mDvbFreqAutoEdit = new AutoNumberEditText(editText_channel_frequency, freq, 44, 870, "MHz", listener);
                     }
-                    int freq = getChannelFrequency(474);
-                    mDvbFreqAutoEdit = new AutoNumberEditText(editText_channel_frequency, freq, 44, 870, "MHz", listener);
                 } else {
                     int freq = getChannelFrequency(474);
                     mDvbFreqAutoEdit = new AutoNumberEditText(editText_channel_frequency, freq, 44, 870, "MHz", listener);
