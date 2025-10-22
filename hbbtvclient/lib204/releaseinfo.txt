@@ -1,14 +1,14 @@
 DTVKit/CERT hbbtv-client
-commit f79e9f7dd0a78b310d7c38b7b5ce2e54b40dc215
-Author: ning xu <ning.xu@amlogic.com>
-Date:   Sun Sep 28 08:40:19 2025 +0000
+commit 567638eb764fe542510421f41ecf4d61bd012bcc
+Author: suxiang.hao <suxiang.hao@amlogic.com>
+Date:   Fri Oct 17 09:10:16 2025 +0000
 
-    hbbtv-orbclient-204: add teletext application enable flow [1/1]
+    HBBTV: set subtitle for Amazon [1/1]
     
-    PD#TV-178901
+    PD#TV-180137
     
     Problem:
-    add teletext application enable flow
+    HBBTV set subtitle fail in Amazon
     
     Solution:
     fix it
@@ -16,30 +16,28 @@ Date:   Sun Sep 28 08:40:19 2025 +0000
     Verify:
     T6D
     
-    Change-Id: I9f2062af993e46e314fad091b1f0cde3e05c97c7
-    Signed-off-by: ning xu <ning.xu@amlogic.com>
+    Change-Id: I0a6eb8bce4c8c9f5c17cda66b434d495921e5d3e
+    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
 DTVKit/CERT hbbtv-orb
-commit 4658e70bbf26c99b9bc23f646883594dfe5d2f32
-Author: bo.han <bo.han@amlogic.com>
-Date:   Sun Sep 28 09:42:49 2025 +0000
+commit 065fa274d78c506c45f1f524b23f5e51f86ca8a8
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Sun Oct 19 05:45:35 2025 +0000
 
-    Freely: user-agent [1/1]
+    HBBTV: add command to browserview useragent [1/1]
     
-    PD#TV-179191
-    PD#TV-178625
-    PD#TV-178902
+    PD#TV-168021
     
     Problem:
-    temp uA set
+    add command to browserview useragent
     
     Solution:
-    dynamic change UA
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I326ef46e1ee7f10e0067419a5dc490c3e692c8bd
-    Signed-off-by: bo.han <bo.han@amlogic.com>
+    Change-Id: Ie271be78d95ec58aab3435cb7eaabc09a4841c6f
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -61,24 +59,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit a9d09badbeca7b308c398d922b107c467007de65
-Author: liyang.huang <liyang.huang@amlogic.com>
-Date:   Wed Sep 17 14:58:32 2025 +0800
+commit a519aa194562dfb56d25ea4c5a85df65270b1c55
+Author: hujian.zheng <hujian.zheng@amlogic.com>
+Date:   Wed Oct 22 10:04:37 2025 +0800
 
-    opapp: Msg box cannot display opapp request [1/1]
+    opapp: opapp view focus status not correct [1/1]
     
-    PD#TV-172890
+    PD#SWPL-234878
     
     Problem:
-    There is an extra dot in the URI
-    like:metadata.fvcmds.net.:443/opapp.aitx
+    NA
     
     Solution:
-    change srvRecord.getTarget() to
-    srvRecord.getTarget().toString()
+    NA
     
     Verify:
-    T5D
+    PB verify pass
     
-    Change-Id: Ibd9bae92583bede0ef4312a728e510920c971050
-    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
+    Change-Id: Ie5cfe0356dbcd16dbb72420dc0c4116a644684c4
+    Signed-off-by: hujian.zheng <hujian.zheng@amlogic.com>
