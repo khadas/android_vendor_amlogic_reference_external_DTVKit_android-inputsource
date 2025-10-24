@@ -181,7 +181,8 @@ public class TvContractUtils {
                 Channels.COLUMN_TRANSPORT_STREAM_ID, Channels.COLUMN_SERVICE_ID,
                 Channels.COLUMN_DISPLAY_NAME, Channels.COLUMN_DISPLAY_NUMBER,
                 Channels.COLUMN_APP_LINK_ICON_URI, Channels.COLUMN_APP_LINK_INTENT_URI,
-                Channels.COLUMN_INTERNAL_PROVIDER_DATA};
+                Channels.COLUMN_INTERNAL_PROVIDER_DATA,
+                Channels.COLUMN_SCRAMBLED};
         String searchMode = extras.getString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE, null);
         ContentResolver resolver = context.getContentResolver();
 
@@ -247,8 +248,9 @@ public class TvContractUtils {
                         internalProviderData.put(Channels.COLUMN_APP_LINK_INTENT_URI, linkIntentUri);
                     }
                 }
+                int scrambled = cursor.getInt(10);
                 String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                        originalNetworkId, transportStreamId, serviceId,
+                        originalNetworkId, transportStreamId, serviceId, scrambled,
                         frequency, ciNumber);
                 channelMap.add(new Pair<>(uniqueStr, rowId));
                 if (!isSearched) {
@@ -324,6 +326,7 @@ public class TvContractUtils {
             int originalNetworkId = channel.getOriginalNetworkId();
             int transportStreamId = channel.getTransportStreamId();
             int serviceId = channel.getServiceId();
+            int scrambled = channel.getScrambled();
             InternalProviderData internalProviderData;
             internalProviderData = channel.getInternalProviderData();
             int frequency = 0;
@@ -344,7 +347,7 @@ public class TvContractUtils {
                 continue;
             }
             String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                    originalNetworkId, transportStreamId, serviceId,
+                    originalNetworkId, transportStreamId, serviceId, scrambled,
                     frequency, ciNumber);
             Long rowId = null;
             if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO.equals(searchMode)) {
@@ -636,7 +639,7 @@ public class TvContractUtils {
 
     public static String getUniqueStrForChannel(InternalProviderData internalProviderData,
         String channelType, int originalNetworkId, int transportStreamId,
-        int serviceId, int frequency, String ciNumber) {
+        int serviceId, int scrambled, int frequency, String ciNumber) {
         boolean isATv = Channels.TYPE_PAL.equals(channelType)
                 || Channels.TYPE_NTSC.equals(channelType)
                 || Channels.TYPE_SECAM.equals(channelType);
@@ -644,6 +647,7 @@ public class TvContractUtils {
                 + "-" + originalNetworkId
                 + "-" + transportStreamId
                 + "-" + serviceId
+                + "_" + scrambled
                 + "-" + ciNumber);
         int tuneFreq = frequency;
         try {

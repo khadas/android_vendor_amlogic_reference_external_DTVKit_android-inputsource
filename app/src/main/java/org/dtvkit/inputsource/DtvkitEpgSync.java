@@ -481,6 +481,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                         .setServiceId(Integer.parseInt(uri.substring(16, 20), 16))
                         .setInternalProviderData(data)
                         .setLocked(service.optBoolean("blocked")?1:0)
+                        .setScrambled(service.optBoolean("scrambled")?1:0)
                         .build());
             }
             if (!channels.isEmpty()) {
@@ -584,6 +585,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                         .setServiceId(Integer.parseInt(uri.substring(12, 16), 16))
                         .setInternalProviderData(data)
                         .setLocked(service.optBoolean("blocked")?1:0)
+                        .setScrambled(service.optBoolean("scrambled")?1:0)
                         .build());
             }
             if (!channels.isEmpty()) {

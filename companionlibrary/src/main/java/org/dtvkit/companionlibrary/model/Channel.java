@@ -71,6 +71,7 @@ public final class Channel {
     private int mFrequency;
     private int mOnDemand;
     private int mAntennaType;
+    private int mScrambled;
 
     //sync with ChannelInfo in droidlogic-tv.jar
     public static final String KEY_IS_FAVOURITE = "is_favourite";
@@ -93,6 +94,7 @@ public final class Channel {
     public static final String KEY_DTVKIT_URI = "dvbUri";
     public static final String KEY_SIGNAL_TYPE = "signal_type";
     public static final String KEY_NETWORK_ID = "network_id";
+
     //add for ci card
     public static final String KEY_CHANNEL_CI_NUMBER = "ci_number";
     public static final String KEY_CHANNEL_PROFILE = "profile_name";
@@ -358,6 +360,10 @@ public final class Channel {
                 || TvContract.Channels.TYPE_SECAM.equals(channel.mType);
     }
 
+    public int getScrambled() {
+        return mScrambled;
+    }
+
     @NonNull
     @Override
     public String toString() {
@@ -377,6 +383,7 @@ public final class Channel {
                 + ", mIsLocked="   + mIsLocked
                 + ", appLinkText=" + mAppLinkText
                 + ", flag3=" + mAntennaType
+                + ", mScrambled" + mScrambled
                 + "}";
     }
 
@@ -465,6 +472,7 @@ public final class Channel {
         if (isATV(this)) {
             values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_FLAG3, mAntennaType);
         }
+        values.put(TvContract.Channels.COLUMN_SCRAMBLED, mScrambled);
         return values;
     }
 
@@ -501,6 +509,7 @@ public final class Channel {
         mIsLocked = other.mIsLocked;
         mOnDemand = other.mOnDemand;
         mAntennaType = other.mAntennaType;
+        mScrambled   = other.mScrambled;
     }
 
     /**
@@ -592,6 +601,9 @@ public final class Channel {
             } catch (Exception e) {
             }
         }
+        if (!cursor.isNull(++index)) {
+            builder.setScrambled(cursor.getInt(index));
+        }
         return builder.build();
     }
 
@@ -619,7 +631,8 @@ public final class Channel {
                 TvContract.Channels.COLUMN_APP_LINK_INTENT_URI,
                 TvContract.Channels.COLUMN_APP_LINK_POSTER_ART_URI,
                 TvContract.Channels.COLUMN_APP_LINK_TEXT,
-                TvContract.Channels.COLUMN_INTERNAL_PROVIDER_FLAG3
+                TvContract.Channels.COLUMN_INTERNAL_PROVIDER_FLAG3,
+                TvContract.Channels.COLUMN_SCRAMBLED
         };
     }
 
@@ -980,6 +993,11 @@ public final class Channel {
 
         public Builder setChannelAntennaType(int antennaType) {
             mChannel.mAntennaType = antennaType;
+            return this;
+        }
+
+        public Builder setScrambled(int scrambled) {
+            mChannel.mScrambled = scrambled;
             return this;
         }
         /**
