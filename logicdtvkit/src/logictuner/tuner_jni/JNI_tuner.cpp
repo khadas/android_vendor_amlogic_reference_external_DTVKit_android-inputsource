@@ -52,7 +52,8 @@ struct tuner_fields {
     jmethodID connectFrontendToCiCam;
     jmethodID disconnectFrontendToCiCam;
     jmethodID openDescrambler;
-    jmethodID getTuenr;
+    jmethodID getTuner;
+    jmethodID getCurrentFrontendHardwareInfo;
     jfieldID nativeTunerContext;
     jfieldID tunerType;
     jfieldID surface;
@@ -309,7 +310,7 @@ jobject Am_tuner_getOriginalTuner(int tunerClientId) {
         ALOGE("%s: input parameter error", __FUNCTION__);
         return NULL;
     }
-    jobject originalTuner = env->CallObjectMethod(tuner, gTunerFields.getTuenr);
+    jobject originalTuner = env->CallObjectMethod(tuner, gTunerFields.getTuner);
     jobject globalOriginalTuner = nativeSaveGlobalOriginalTuner(env, tunerClientId, originalTuner);
     env->DeleteLocalRef(originalTuner);
 
@@ -380,7 +381,7 @@ jobject Am_tuner_getDvrTunerByType(int tunerType) {
         ALOGE("%s: input parameter error", __FUNCTION__);
         return NULL;
     }
-    jobject dvrTuner = env->CallObjectMethod(tuner, gTunerFields.getTuenr);
+    jobject dvrTuner = env->CallObjectMethod(tuner, gTunerFields.getTuner);
     jobject globalOriginalTuner = nativeSaveGlobalOriginalTuner(env, tunerClientId, dvrTuner);
     env->DeleteLocalRef(dvrTuner);
 
@@ -927,6 +928,34 @@ jobject Am_tuner_openDescrambler(int tunerClientId) {
 
     ALOGE("End:%s:globalDescrambler:%p", __FUNCTION__, globalDescrambler);
     return globalDescrambler;
+}
+
+jstring Am_tuner_getCurrentFrontendHardwareInfo(int tunerClientId) {
+    ALOGD("Start:%s:tuner id:%d", __FUNCTION__, tunerClientId);
+    jobject globalDescrambler = NULL;
+    bool attached = false;
+
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    jobject tuner = getTuner(tunerClientId);
+    if ((NULL == env) || (NULL == tuner)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return NULL;
+    }
+    jobject jInfoObject = env->CallObjectMethod(tuner, gTunerFields.getCurrentFrontendHardwareInfo);
+    jstring jInforStr = NULL;
+    if (jInfoObject != NULL) {
+        jclass stringClass = env->FindClass("java/lang/String");
+        if (env->IsInstanceOf(jInfoObject, stringClass)) {
+             jInforStr = (jstring)jInfoObject;
+        }
+        env->DeleteLocalRef(stringClass);
+    }
+
+    ReleaseEnv(attached);
+
+    ALOGE("End:%s:jInforStr:%p", __FUNCTION__, jInforStr);
+    return jInforStr;
 }
 
 jobject Am_tuner_getSurfaceByTunerClient(int tunerClientId) {
@@ -1554,8 +1583,9 @@ static void dtvkit_tuner_native_init (JNIEnv *env) {
         GET_METHOD_ID(gTunerFields.connectFrontendToCiCam, tunerClazz, "connectFrontendToCiCam", "(I)I");
         GET_METHOD_ID(gTunerFields.disconnectFrontendToCiCam, tunerClazz, "disconnectFrontendToCiCam", "(I)I");
         GET_METHOD_ID(gTunerFields.openDescrambler, tunerClazz, "openDescrambler", "()Ldroidlogic/dtvkit/tuner/DescramblerAdapter;");
+        GET_METHOD_ID(gTunerFields.getCurrentFrontendHardwareInfo, tunerClazz, "getCurrentFrontendHardwareInfo", "()Ljava/lang/String;");
         //GET_FIELD_ID(gTunerFields.nativeTunerContext, tunerClazz, "mNativeTunerContext", "J");
-        GET_METHOD_ID(gTunerFields.getTuenr, tunerClazz, "getTuenr", "()Landroid/media/tv/tuner/Tuner;");
+        GET_METHOD_ID(gTunerFields.getTuner, tunerClazz, "getTuenr", "()Landroid/media/tv/tuner/Tuner;");
         GET_FIELD_ID(gTunerFields.tunerType, tunerClazz, "mTunerType", "I");
         GET_FIELD_ID(gTunerFields.surface, tunerClazz, "mSurface", "Landroid/view/Surface;");
         GET_FIELD_ID(gTunerFields.pipSurface, tunerClazz, "mPipSurface", "Landroid/view/Surface;");

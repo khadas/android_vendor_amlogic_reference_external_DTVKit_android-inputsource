@@ -393,6 +393,13 @@ public class TunerAdapter {
         return result;
     }
 
+    private String getCurrentFrontendHardwareInfo() {
+        String result = mTuner.getCurrentFrontendHardwareInfo();
+        if (DEBUG)
+            Log.d(TAG, "getCurrentFrontendHardwareInfo :" + result);
+        return result;
+    }
+
     private DescramblerAdapter openDescrambler() {
         Descrambler descrambler = mTuner.openDescrambler();
         DescramblerAdapter descramblerAdapter = new DescramblerAdapter(descrambler);

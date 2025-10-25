@@ -417,6 +417,14 @@ int Am_tuner_connectFrontendToCiCam(int tunerClientId, int ciCamId);
 int Am_tuner_disconnectFrontendToCiCam(int tunerClientId, int ciCamId);
 
 /**
+ * get current frontend hardware info.
+ *
+ * @param tunerClientId the current open tuner clientId.
+ * @return hardware info.
+ */
+jstring Am_tuner_getCurrentFrontendHardwareInfo(int tunerClientId);
+
+/**
  * Get TvInputSession.setSurface surfece instance by tuner client id.
  *
  * @param tunerClientId the current open tuner clientId.
