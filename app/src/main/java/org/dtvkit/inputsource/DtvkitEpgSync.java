@@ -1238,6 +1238,12 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("channelType", ipChannelInfo.getInt("channelType"));
                 data.put("idType", ipChannelInfo.getInt("idType"));
                 data.put("ipBroadcastID", ipChannelInfo.getString("ipBroadcastID"));
+                String serviceType = TvContract.Channels.SERVICE_TYPE_OTHER;
+                if (ipChannelInfo.getInt("channelType") == 0) {
+                    serviceType = TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO;
+                } else if (ipChannelInfo.getInt("channelType") == 1) {
+                    serviceType = TvContract.Channels.SERVICE_TYPE_AUDIO;
+                }
                 if (TextUtils.equals("Hidden and not selectable", ipChannelInfo.getString("service_attributes"))) {
                     Log.d(TAG, "This ip channel not save");
                     continue;
@@ -1256,7 +1262,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                         .setServiceId(ipChannelInfo.getInt("Sid"))
                         .setSearchable(TextUtils.equals(ipChannelInfo.getString("service_attributes"), "Visible and selectable"))
                         .setInternalProviderData(data)
-                        .setServiceType(TvContract.Channels.SERVICE_TYPE_OTHER)
+                        .setServiceType(serviceType)
                         .setType(TvContract.Channels.TYPE_DVB_T)
                         .build());
             }

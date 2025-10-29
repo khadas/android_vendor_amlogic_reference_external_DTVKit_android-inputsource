@@ -250,6 +250,13 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 data.put("service_type", ipChannelInfo.getString("service_type"));
                 data.put("service_attributes", ipChannelInfo.getString("service_attributes"));
                 data.put("channelType", ipChannelInfo.getInt("channelType"));
+                String serviceType = TvContract.Channels.SERVICE_TYPE_OTHER;
+                if (ipChannelInfo.getInt("channelType") == 0) {
+                    serviceType = TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO;
+                } else if (ipChannelInfo.getInt("channelType") == 1) {
+                    serviceType = TvContract.Channels.SERVICE_TYPE_AUDIO;
+                }
+
                 data.put("idType", ipChannelInfo.getInt("idType"));
                 String serviceUrl = ipChannelInfo.getString("ipBroadcastID");
                 data.put("ipBroadcastID", serviceUrl);
@@ -274,7 +281,7 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                         .setSearchable(TextUtils.equals(ipChannelInfo.getString("service_attributes"), "Visible and selectable"))
                         .setInternalProviderData(data)
                         .setAppLinkIntentUri(serviceUrl)
-                        .setServiceType(TvContract.Channels.SERVICE_TYPE_OTHER)
+                        .setServiceType(serviceType)
                         .setType(TvContract.Channels.TYPE_DVB_T)
                         .build());
             }
