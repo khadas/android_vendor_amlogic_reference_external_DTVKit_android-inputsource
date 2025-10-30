@@ -250,7 +250,7 @@ public class TvContractUtils {
                 }
                 int scrambled = cursor.getInt(10);
                 String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                        originalNetworkId, transportStreamId, serviceId, scrambled,
+                        originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled,
                         frequency, ciNumber);
                 channelMap.add(new Pair<>(uniqueStr, rowId));
                 if (!isSearched) {
@@ -326,6 +326,7 @@ public class TvContractUtils {
             int originalNetworkId = channel.getOriginalNetworkId();
             int transportStreamId = channel.getTransportStreamId();
             int serviceId = channel.getServiceId();
+            String displayNumber = channel.getDisplayNumber();
             int scrambled = channel.getScrambled();
             InternalProviderData internalProviderData;
             internalProviderData = channel.getInternalProviderData();
@@ -347,7 +348,7 @@ public class TvContractUtils {
                 continue;
             }
             String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                    originalNetworkId, transportStreamId, serviceId, scrambled,
+                    originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled,
                     frequency, ciNumber);
             Long rowId = null;
             if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO.equals(searchMode)) {
@@ -639,7 +640,7 @@ public class TvContractUtils {
 
     public static String getUniqueStrForChannel(InternalProviderData internalProviderData,
         String channelType, int originalNetworkId, int transportStreamId,
-        int serviceId, int scrambled, int frequency, String ciNumber) {
+        int serviceId, String displayNumber, int scrambled, int frequency, String ciNumber) {
         boolean isATv = Channels.TYPE_PAL.equals(channelType)
                 || Channels.TYPE_NTSC.equals(channelType)
                 || Channels.TYPE_SECAM.equals(channelType);
@@ -647,6 +648,7 @@ public class TvContractUtils {
                 + "-" + originalNetworkId
                 + "-" + transportStreamId
                 + "-" + serviceId
+                + "_" + displayNumber
                 + "_" + scrambled
                 + "-" + ciNumber);
         int tuneFreq = frequency;
