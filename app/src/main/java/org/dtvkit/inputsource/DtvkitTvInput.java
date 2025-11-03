@@ -2724,8 +2724,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 String AppLinkIntentUri = "";
                 try {
                     InternalProviderData provider = newChannel.getInternalProviderData();
-                    if (provider != null && provider.get("ipBroadcastID") != null) {
-                         AppLinkIntentUri = (String)provider.get("ipBroadcastID");
+                    if (provider != null && provider.get("linkedAppUrl") != null) {
+                         AppLinkIntentUri = (String)provider.get("linkedAppUrl");
                          Log.d(TAG, "Do Ip Channel Tune : " + AppLinkIntentUri);
                     }
                 } catch (InternalProviderData.ParseException e) {

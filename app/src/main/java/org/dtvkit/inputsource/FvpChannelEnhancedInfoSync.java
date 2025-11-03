@@ -238,8 +238,9 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 }
 
                 data.put("idType", ipChannelInfo.getInt("idType"));
-                String serviceUrl = ipChannelInfo.getString("ipBroadcastID");
-                data.put("ipBroadcastID", serviceUrl);
+                data.put("ipBroadcastID", ipChannelInfo.getString("ipBroadcastID"));
+                String linkedAppUrl = ipChannelInfo.getString("linkedAppUrl");
+                data.put("linkedAppUrl", linkedAppUrl);
                 if (TextUtils.equals("Hidden and not selectable", ipChannelInfo.getString("service_attributes"))) {
                     Log.d(TAG, "This ip channel not save");
                     continue;
@@ -260,7 +261,7 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                         .setServiceId(ipChannelInfo.getInt("Sid"))
                         .setSearchable(TextUtils.equals(ipChannelInfo.getString("service_attributes"), "Visible and selectable"))
                         .setInternalProviderData(data)
-                        .setAppLinkIntentUri(serviceUrl)
+                        .setAppLinkIntentUri(linkedAppUrl)
                         .setServiceType(serviceType)
                         .setType(TvContract.Channels.TYPE_DVB_T)
                         .build());
