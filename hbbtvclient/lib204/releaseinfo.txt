@@ -1,43 +1,44 @@
 DTVKit/CERT hbbtv-client
-commit 567638eb764fe542510421f41ecf4d61bd012bcc
+commit ba0620b5af2a717786de1aaf58ad456be5955dd7
 Author: suxiang.hao <suxiang.hao@amlogic.com>
-Date:   Fri Oct 17 09:10:16 2025 +0000
+Date:   Mon Nov 3 07:55:33 2025 +0000
 
-    HBBTV: set subtitle for Amazon [1/1]
+    hbbtv-orb-client204: broadband set components wrong [1/1]
     
-    PD#TV-180137
+    PD#SWPL-226529
     
     Problem:
-    HBBTV set subtitle fail in Amazon
+    do not clear components before set for the same session Id
     
     Solution:
-    fix it
+    clear it
     
     Verify:
     T6D
     
-    Change-Id: I0a6eb8bce4c8c9f5c17cda66b434d495921e5d3e
+    Change-Id: I1a574ea543d86735953373d74c9aa7723377be6d
     Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
 DTVKit/CERT hbbtv-orb
-commit 065fa274d78c506c45f1f524b23f5e51f86ca8a8
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Sun Oct 19 05:45:35 2025 +0000
+commit d30523951219d5df6a3a4c6aed41c222180bff24
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Fri Oct 24 10:07:14 2025 +0000
 
-    HBBTV: add command to browserview useragent [1/1]
+    hbbtv-orb: lifecycle issue [1/1]
     
-    PD#TV-168021
+    PD#SWPL-221352
+    PD#SWPL-231846
     
     Problem:
-    add command to browserview useragent
+    lifecycle issue
     
     Solution:
-    fix it
+    hbbtv lifecycle same with tv input service
     
     Verify:
     T6D
     
-    Change-Id: Ie271be78d95ec58aab3435cb7eaabc09a4841c6f
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I90909aeada14b154ef4f4e2841fd2487101da723
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -59,22 +60,23 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit a519aa194562dfb56d25ea4c5a85df65270b1c55
-Author: hujian.zheng <hujian.zheng@amlogic.com>
-Date:   Wed Oct 22 10:04:37 2025 +0800
+commit d5835bfacb6741e465cc8fb405c55c697b5fffc3
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Thu Oct 16 06:49:11 2025 +0000
 
-    opapp: opapp view focus status not correct [1/1]
+    opapp: life cycle issue [1/1]
     
-    PD#SWPL-234878
+    PD#SWPL-221352
+    PD#SWPL-231846
     
     Problem:
-    NA
+    life cycle issue
     
     Solution:
-    NA
+    hbbtv life cycle same with tv input service
     
     Verify:
-    PB verify pass
+    T6D
     
-    Change-Id: Ie5cfe0356dbcd16dbb72420dc0c4116a644684c4
-    Signed-off-by: hujian.zheng <hujian.zheng@amlogic.com>
+    Change-Id: I853d720eb21060559a5091f783d5e24dd778d31f
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
