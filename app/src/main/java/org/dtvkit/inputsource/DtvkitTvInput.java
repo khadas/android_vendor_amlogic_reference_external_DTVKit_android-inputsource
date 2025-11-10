@@ -1622,6 +1622,33 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             //update CiOpSearchRequest search result
             Log.i(TAG, "CiplusUpdateService");
             sendEmptyMessageToInputThreadHandler(MSG_START_MONITOR_SYNCING);
+        } else if (signal.equals("CIPLUS_PROFILE_SCAN_REQUIRED")) {
+            //tell app to search related module
+            try {
+                int module = data.getInt("value");
+                Log.d(TAG, "Ci operator request, need yes/no. module no. " + module);
+                if (getMainTunerSession() != null) {
+                    Bundle searchBundle = new Bundle();
+                    searchBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_REQUEST);
+                    searchBundle.putInt(ConstantManager.VALUE_CI_PLUS_SEARCH_MODULE, module);
+                    getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, searchBundle);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "CiOpSearchRequest Exception = " + e.getMessage());
+            }
+        } else if (signal.equals("CIPLUS_PROFILE_SCAN_PROGRESS")) {
+            // only a status and skip it for the moment
+            try {
+                if (data.getInt("value") == 3 && getMainTunerSession() != null) {
+                    Log.d(TAG, "Ci operator search has finished");
+                    Bundle finishBundle = new Bundle();
+                    finishBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_FINISHED);
+                    finishBundle.putBoolean(ConstantManager.VALUE_CI_PLUS_SEARCH_RESULT_IS_OPERATOR_PROFILE_SUPPORTED, isOperatorProfileSupported());
+                    getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, finishBundle);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "CiOpSearchFinished Exception = " + e.getMessage());
+            }
         }
     };
 
@@ -3629,7 +3656,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
             //comment it as need add pip
             //writeSysFs("/sys/class/video/video_global_output", "0");
-            mAudioADAutoStart = mDataManager.getIntParameters(DataManager.TV_KEY_AD_SWITCH) == 1;
+            mAudioADAutoStart = playerGetAudioDescriptionOn(iAudioOutputId);
             if (!FeatureUtil.getFeatureSupportTunerFramework()) {
                 mDroidAudioManager.setAudioCmdParam(
                         DroidAudioManager.DROID_AUDIO_CMD_AD_SWITCH_ENABLE, mAudioADAutoStart ? 1 : 0, 0, 0);
@@ -5839,33 +5866,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     } catch (JSONException e) {
                         e.printStackTrace();
                     }
-                } else if (signal.equals("CIPLUS_PROFILE_SCAN_REQUIRED")) {
-                    //tell app to search related module
-                    try {
-                        int module = data.getInt("value");
-                        Log.d(TAG, "Ci operator request, need yes/no. module no. " + module);
-                        if (getMainTunerSession() != null) {
-                            Bundle searchBundle = new Bundle();
-                            searchBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_REQUEST);
-                            searchBundle.putInt(ConstantManager.VALUE_CI_PLUS_SEARCH_MODULE, module);
-                            getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, searchBundle);
-                        }
-                    } catch (Exception e) {
-                        Log.e(TAG, "CiOpSearchRequest Exception = " + e.getMessage());
-                    }
-                } else if (signal.equals("CIPLUS_PROFILE_SCAN_PROGRESS")) {
-                    // only a status and skip it for the moment
-                    try {
-                        if (data.getInt("value") == 3 && getMainTunerSession() != null) {
-                            Log.d(TAG, "Ci operator search has finished");
-                            Bundle finishBundle = new Bundle();
-                            finishBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_SEARCH_FINISHED);
-                            finishBundle.putBoolean(ConstantManager.VALUE_CI_PLUS_SEARCH_RESULT_IS_OPERATOR_PROFILE_SUPPORTED, isOperatorProfileSupported());
-                            getMainTunerSession().sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, finishBundle);
-                        }
-                    } catch (Exception e) {
-                        Log.e(TAG, "CiOpSearchFinished Exception = " + e.getMessage());
-                    }
                 }
             }
         };
@@ -6721,7 +6721,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 recordProgramUri = uri;
                 onFinish(false, true);
                 DtvkitGlueClient.getInstance().registerSignalHandler(mHandler);
-                mAudioADAutoStart = mDataManager.getIntParameters(DataManager.TV_KEY_AD_SWITCH) == 1;
+                mAudioADAutoStart = playerGetAudioDescriptionOn(iAudioOutputId);
                 mIsTimeshiftingPlayed = true;
                 if (dvrPlay(INDEX_FOR_MAIN, recordedProgram.getRecordingDataUri(),
                         mAudioADAutoStart, true)) {
@@ -8889,6 +8889,22 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             return false;
         }
         return true;
+    }
+
+    private boolean playerGetAudioDescriptionOn(int index) {
+        boolean isAudioDescriptionOn = false;
+        try {
+            JSONArray args = new JSONArray();
+            args.put(index);
+            JSONObject jsonObject = DtvkitGlueClient.getInstance().request("Player.getAudioDescriptionOn", args);
+            if (jsonObject != null) {
+                isAudioDescriptionOn = jsonObject.getBoolean("data");
+            }
+        } catch (Exception e) {
+            Log.i(TAG, "playerGetAudioDescriptionOn error");
+            isAudioDescriptionOn = mDataManager.getIntParameters(DataManager.TV_KEY_AD_SWITCH) == 1;
+        }
+        return isAudioDescriptionOn;
     }
 
     public int playerGetAudioStreamType() {
