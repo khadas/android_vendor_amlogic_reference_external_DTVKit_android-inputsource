@@ -1245,6 +1245,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     serviceType = TvContract.Channels.SERVICE_TYPE_AUDIO;
                 }
                 data.put("linkedAppUrl", ipChannelInfo.getString("linkedAppUrl"));
+                data.put("howRelatedLinkedAppUrl", ipChannelInfo.getInt("howRelatedLinkedAppUrl"));
+                data.put("howRelatedScheme", ipChannelInfo.getString("howRelatedScheme"));
                 if (TextUtils.equals("Hidden and not selectable", ipChannelInfo.getString("service_attributes"))) {
                     Log.d(TAG, "This ip channel not save");
                     continue;

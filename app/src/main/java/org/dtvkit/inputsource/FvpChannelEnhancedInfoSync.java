@@ -241,6 +241,8 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 data.put("ipBroadcastID", ipChannelInfo.getString("ipBroadcastID"));
                 String linkedAppUrl = ipChannelInfo.getString("linkedAppUrl");
                 data.put("linkedAppUrl", linkedAppUrl);
+                data.put("howRelatedLinkedAppUrl", ipChannelInfo.getInt("howRelatedLinkedAppUrl"));
+                data.put("howRelatedScheme", ipChannelInfo.getString("howRelatedScheme"));
                 if (TextUtils.equals("Hidden and not selectable", ipChannelInfo.getString("service_attributes"))) {
                     Log.d(TAG, "This ip channel not save");
                     continue;
