@@ -52,6 +52,7 @@ import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
 import android.os.UserManager;
+import android.provider.Settings;
 import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
@@ -663,6 +664,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
 
         CasHelper.getInstance().init(this);
+        Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
     }
 
     //input work handler define
@@ -1075,6 +1077,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mDtvKitScheduleManager = null;
         }
         CasHelper.getInstance().destroy(this);
+        Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
     }
 
     private boolean setTVAspectMode(int mode) {
@@ -2932,11 +2935,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             if ((DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) && !mIsPip) {
                 mEasHandler = new AtscEasHandler(mHandlerThreadHandle);
+                Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
                 AtscEasHandler.AtscEasCallback easCallback = new AtscEasHandler.AtscEasCallback() {
                     @Override
                     public void onEasState(boolean state, Uri uri) {
                         super.onEasState(state, uri);
                         Bundle bundle = new Bundle();
+                        Settings.Global.putInt(getContentResolver(), "tv_eas_state", state ? 1:0);
                         bundle.putInt(AtscEasHandler.SIG_INFO_EAS_STATUS, state ? 1: 0);
                         notifySessionEvent(AtscEasHandler.SIG_INFO_EAS_EVENT, bundle);
                         if (mHandlerThreadHandle != null) {
