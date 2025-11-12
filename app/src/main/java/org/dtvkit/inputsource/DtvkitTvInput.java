@@ -5254,6 +5254,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 return;
                             }
                             boolean isTeleOn = playerIsTeletextOn();
+                            playerSetSubtitlesOn(false);
                             if (isTeleOn) {
                                 playerSetTeletextOn(false, -1);
                                 notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, null);
@@ -5812,7 +5813,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         });
                     }
                 } else if (signal.equals("UTC_TIME_CHANGED")) {
-                    if (FeatureUtil.getFeatureSupportTunerFramework()) {
+                    //if (FeatureUtil.getFeatureSupportTunerFramework()) {
                         Log.i(TAG, "UTC_TIME_CHANGED");
                         //update epg
                         checkAndUpdateLcn();
@@ -5825,7 +5826,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY,  mTunedChannel != null ? mTunedChannel.getFrequency() : -1);
                         intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
                         startService(intent);
-                    }
+                    //}
                     mHandlerThreadHandle.postDelayed(() -> sendBundleToAppByTif(signal, new Bundle()), 1000);
                 } else if (signal.equals("OadSwUpdateFound")) {
                     try {
