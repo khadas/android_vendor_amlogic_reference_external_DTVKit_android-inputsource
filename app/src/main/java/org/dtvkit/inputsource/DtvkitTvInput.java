@@ -8228,7 +8228,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             //DtvkitGlueClient.getInstance().subtitleSeekReset();
             runOnMainThread(() -> {
                 DtvkitTvInputSession mainSession = getMainTunerSession();
-                if (mainSession.mView != null) {
+                if (mainSession != null && mainSession.mView != null) {
                     mainSession.mView.clearSubtitle();
                 }
             });
