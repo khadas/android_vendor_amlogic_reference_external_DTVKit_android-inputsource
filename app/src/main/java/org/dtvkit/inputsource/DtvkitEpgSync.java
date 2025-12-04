@@ -1248,11 +1248,19 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("howRelatedLinkedAppUrl", ipChannelInfo.getInt("howRelatedLinkedAppUrl"));
                 data.put("howRelatedScheme", ipChannelInfo.getString("howRelatedScheme"));
                 if (TextUtils.equals("Hidden and not selectable", ipChannelInfo.getString("service_attributes"))) {
-                    Log.d(TAG, "This ip channel not save");
-                    continue;
+                    // Log.d(TAG, "This ip channel not save");
+                    // continue;
+                    data.put("hidden", "true");
+                    data.put("profile_selectable", "false");
                 } else if (TextUtils.equals("Hidden but selectable", ipChannelInfo.getString("service_attributes"))) {
                     data.put("hidden", "true");
+                    data.put("profile_selectable", "true");
                 }
+                else {
+                    data.put("hidden", "false");
+                    data.put("profile_selectable", "true");
+                }
+
                 if (messageDigest != null) {
                     putMd5ToInternalProviderData(messageDigest, data, ipChannelInfo.toString());
                 }
