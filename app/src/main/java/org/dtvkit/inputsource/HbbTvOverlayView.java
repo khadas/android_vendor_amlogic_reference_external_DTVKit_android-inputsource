@@ -13,9 +13,17 @@ import com.amlogic.wrapper.HbbTvManagerWrapper;
 public class HbbTvOverlayView extends FrameLayout {
     private static final String TAG = HbbTvOverlayView.class.getSimpleName();
 
+    public static final int VIEW_TYPE_VIDEO = 1;
+    public static final int VIEW_TYPE_HBBTV = 2;
+    public static final int VIEW_TYPE_OPAPP = 3;
+    public static final int VIEW_TYPE_ALL = 0;
+
     private static HbbTvOverlayView mInstance;
     HbbTvManagerWrapper mHbbTvManager = null;
     //View mHbbTvView = null;
+    private View mOpAppVideoView = null;
+    private View mHbbTvView = null;
+    private View mOpAppMainView = null;
 
     private HbbTvOverlayView(Context context) {
         super(context);
@@ -32,28 +40,85 @@ public class HbbTvOverlayView extends FrameLayout {
         return mInstance;
     }
 
-     public static void resetInstance() {
-         mInstance = null;
-     }
+    public static void resetInstance() {
+        mInstance = null;
+    }
 
     public void addHbbTvView (HbbTvManagerWrapper hbbTvManager) {
         Log.d(TAG,"addHbbTvView3 start");
         //According to spec, video view is on the bottom layer, hbbtv view is in the middle
         //and opapp view is on the top layer.
+        mOpAppVideoView = hbbTvManager.getOpAppVideoView();
+        mHbbTvView = hbbTvManager.getHbbTvView();
+        mOpAppMainView = hbbTvManager.getOpAppMainView();
 
-        if (null != hbbTvManager.getOpAppVideoView()) {
-            addView(hbbTvManager.getOpAppVideoView());
+        if (mOpAppVideoView != null) {
+            addView(mOpAppVideoView);
+            Log.d(TAG, "Added video view");
         } else {
-            Log.d(TAG,"not need add video view");
+            Log.d(TAG, "No video view to add");
         }
-        addView(hbbTvManager.getHbbTvView());
-        if (null != hbbTvManager.getOpAppMainView()) {
-            addView(hbbTvManager.getOpAppMainView());
+
+        if (mHbbTvView != null) {
+            addView(mHbbTvView);
+            Log.d(TAG, "Added HbbTV view");
         } else {
-            Log.d(TAG,"not need add main view");
+            Log.d(TAG, "No HbbTV view to add");
         }
+
+        if (mOpAppMainView != null) {
+            addView(mOpAppMainView);
+            Log.d(TAG, "Added op app main view");
+        } else {
+            Log.d(TAG, "No op app main view to add");
+        }
+
         mHbbTvManager = hbbTvManager;
         Log.d(TAG,"addHbbTvView3 end");
+    }
+
+    public void setViewVisibility(int viewType, boolean visible) {
+        int visibility = visible ? View.VISIBLE : View.GONE;
+
+        switch (viewType) {
+            case VIEW_TYPE_VIDEO:
+                if (mOpAppVideoView != null) {
+                    mOpAppVideoView.setVisibility(visibility);
+                    Log.d(TAG, "Set video view visibility to: " + visibility);
+                }
+                break;
+
+            case VIEW_TYPE_HBBTV:
+                if (mHbbTvView != null) {
+                    mHbbTvView.setVisibility(visibility);
+                    Log.d(TAG, "Set HbbTV view visibility to: " + visibility);
+                }
+                break;
+
+            case VIEW_TYPE_OPAPP:
+                if (mOpAppMainView != null) {
+                    mOpAppMainView.setVisibility(visibility);
+                    Log.d(TAG, "Set op app view visibility to: " + visibility);
+                }
+                break;
+
+            case VIEW_TYPE_ALL:
+
+                if (mOpAppVideoView != null) {
+                    mOpAppVideoView.setVisibility(visibility);
+                }
+                if (mHbbTvView != null) {
+                    mHbbTvView.setVisibility(visibility);
+                }
+                if (mOpAppMainView != null) {
+                    mOpAppMainView.setVisibility(visibility);
+                }
+                Log.d(TAG, "Set all views visibility to: " + visibility);
+                break;
+
+            default:
+                Log.w(TAG, "Unknown view type: " + viewType);
+        }
     }
 
     public boolean handleKeyDown(int keyCode, KeyEvent event) {

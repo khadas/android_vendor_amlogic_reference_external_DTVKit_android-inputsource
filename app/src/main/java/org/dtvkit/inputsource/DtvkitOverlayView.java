@@ -62,6 +62,16 @@ public class DtvkitOverlayView extends FrameLayout {
     final private static int MHEG_KEY_INTERVAL = 65;
     private int mCasOsmDisplayMode = 0;
 
+    public static final int COMPONENT_SUBTITLE = 1;
+    public static final int COMPONENT_MHEG = 2;
+    public static final int COMPONENT_CI_MENU = 3;
+    public static final int COMPONENT_CC_SUBTITLE = 4;
+    public static final int COMPONENT_CAS_OSD = 5;
+    public static final int COMPONENT_EWBS_ALARM = 6;
+    public static final int COMPONENT_EAS = 7;
+    public static final int COMPONENT_RELATIVE_LAYOUT = 8;
+    public static final int COMPONENT_ALL = 0;
+
     public DtvkitOverlayView(Context context, Handler mainHandler, boolean enableCC) {
         super(context);
         Log.i(TAG, "Created" + this);
@@ -155,13 +165,125 @@ public class DtvkitOverlayView extends FrameLayout {
     }
 
     public void hideOverLay() {
-        setVisibility(View.GONE);
+        //setVisibility(View.GONE);
+        if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
+            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, false);
+        }
+        else {
+            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_VIDEO, false);
+            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, false);
+        }
+
+        setComponentVisibility(COMPONENT_SUBTITLE, false);
+        setComponentVisibility(COMPONENT_MHEG, false);
+        setComponentVisibility(COMPONENT_CI_MENU, false);
+        setComponentVisibility(COMPONENT_CC_SUBTITLE, false);
+        setComponentVisibility(COMPONENT_CAS_OSD, false);
+        setComponentVisibility(COMPONENT_EWBS_ALARM, false);
+        setComponentVisibility(COMPONENT_EAS, false);
+        setComponentVisibility(COMPONENT_RELATIVE_LAYOUT, false);
+
         Log.d(TAG, "hideOverLay");
     }
 
     public void showOverLay() {
-        setVisibility(View.VISIBLE);
+        //setVisibility(View.VISIBLE);
+        if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
+            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, true);
+        }
+        else {
+            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_VIDEO, true);
+            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, true);
+            //HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_OPAPP, true);
+        }
+
+        setComponentVisibility(COMPONENT_SUBTITLE, true);
+        setComponentVisibility(COMPONENT_MHEG, true);
+        setComponentVisibility(COMPONENT_CI_MENU, true);
+        setComponentVisibility(COMPONENT_CC_SUBTITLE, true);
+        setComponentVisibility(COMPONENT_CAS_OSD, true);
+        setComponentVisibility(COMPONENT_EWBS_ALARM, true);
+        setComponentVisibility(COMPONENT_EAS, true);
+        setComponentVisibility(COMPONENT_RELATIVE_LAYOUT, true);
+
         Log.d(TAG, "showOverLay");
+    }
+
+    public void setComponentVisibility(int componentType, boolean visible) {
+        int visibility = visible ? View.VISIBLE : View.GONE;
+
+        switch (componentType) {
+            case COMPONENT_SUBTITLE:
+                if (mSubServerView != null) {
+                    mSubServerView.setVisibility(visibility);
+                    Log.d(TAG, "Set subtitle visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_MHEG:
+                if (nativeOverlayView != null) {
+                    nativeOverlayView.setVisibility(visibility);
+                    Log.d(TAG, "Set MHEG visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_CI_MENU:
+                if (ciOverlayView != null) {
+                    ciOverlayView.setVisibility(visibility);
+                    Log.d(TAG, "Set CI menu visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_CC_SUBTITLE:
+                if (mCCSubView != null) {
+                    mCCSubView.setVisibility(visibility);
+                    Log.d(TAG, "Set CC subtitle visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_CAS_OSD:
+                if (mCasOsm != null) {
+                    mCasOsm.setVisibility(visibility);
+                    Log.d(TAG, "Set CAS OSD visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_EWBS_ALARM:
+                if (mEwbsAlarmOverlayView != null) {
+                    mEwbsAlarmOverlayView.setVisibility(visibility);
+                    Log.d(TAG, "Set EWBS alarm visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_EAS:
+                if (mEasOverlayView != null) {
+                    mEasOverlayView.setVisibility(visibility);
+                    Log.d(TAG, "Set EAS visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_RELATIVE_LAYOUT:
+                if (mRelativeLayout != null) {
+                    mRelativeLayout.setVisibility(visibility);
+                    Log.d(TAG, "Set relative layout visibility to: " + visibility);
+                }
+                break;
+
+            case COMPONENT_ALL:
+                setComponentVisibility(COMPONENT_SUBTITLE, visible);
+                setComponentVisibility(COMPONENT_MHEG, visible);
+                setComponentVisibility(COMPONENT_CI_MENU, visible);
+                setComponentVisibility(COMPONENT_CC_SUBTITLE, visible);
+                setComponentVisibility(COMPONENT_CAS_OSD, visible);
+                setComponentVisibility(COMPONENT_EWBS_ALARM, visible);
+                setComponentVisibility(COMPONENT_EAS, visible);
+                setComponentVisibility(COMPONENT_RELATIVE_LAYOUT, visible);
+                Log.d(TAG, "Set all components visibility to: " + visibility);
+                break;
+
+            default:
+                Log.w(TAG, "Unknown component type: " + componentType);
+        }
     }
 
     private void initRelativeLayout() {
