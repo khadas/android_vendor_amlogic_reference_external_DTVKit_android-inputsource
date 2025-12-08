@@ -22,6 +22,7 @@ import android.media.tv.TvContentRating;
 import android.text.TextUtils;
 
 import com.droidlogic.dtvkit.inputsource.R;
+import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -455,6 +456,11 @@ public class ContentRatingSystem {
                         throw new IllegalArgumentException(
                                 "Unknown subrating name " + subRatingId + " in rating " + mName);
                     }
+                }
+                if (FeatureUtil.isReferencePlusTv() && "SG_TV_PG".equals(mName)) {
+                    //CLTV defines both G and PG as 0, which results in an underlying age mismatch,
+                    // so special handling is required for PG
+                    mContentAgeHint = 7;
                 }
                 return new Rating(mName, mTitle, mDescription, mIcon, mContentAgeHint, subRatings);
             }

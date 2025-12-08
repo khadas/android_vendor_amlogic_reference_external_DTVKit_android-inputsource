@@ -32,7 +32,7 @@ public class ISdbCcImplement {
     private final ArrayList<DisplayItem> mList = new ArrayList<>();
     private int video_width;
     private int video_height;
-    private final Rect mDisplayRect;
+    private Rect mDisplayRect;
     private int firstCharX, firstCharY;
     private float xScale = 1.0f;
     private float yScale = 1.0f;
@@ -46,7 +46,8 @@ public class ISdbCcImplement {
         DEBUG = debug;
     }
 
-    public SpannableStringBuilder getSpannable(JSONObject object) {
+    public SpannableStringBuilder getSpannable(Rect displayRect, JSONObject object) {
+        mDisplayRect = displayRect;
         mJSONObject = object;
         draw();
         return spannable;

@@ -105,7 +105,7 @@ public class ContentRatingsParser {
         // Live TV app provides public content rating systems. Therefore, the domain of
         // the content rating systems defined in TV app should be com.android.tv instead of
         // this app's package name.
-        if (domain.contains("android.tv")) {
+        if (domain.contains("android.tv") || domain.contains("com.cltv.hybrid")) {
             domain = DOMAIN_SYSTEM_RATINGS;
         } else {
             return null;

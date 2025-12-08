@@ -2,8 +2,9 @@ package org.droidlogic.dtvkit;
 
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Message;
+import android.os.Process;
 import android.os.RemoteException;
-import android.os.SystemProperties;
 import android.util.Log;
 import android.util.Pair;
 import android.view.Surface;
@@ -12,21 +13,23 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.lang.reflect.Method;
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.lang.reflect.Method;
-
 
 public class DtvkitGlueClient {
     private static final String TAG = "DtvkitGlueClient";
+    private final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
 
     public static final int INDEX_FOR_MAIN = 0;
     public static final int INDEX_FOR_PIP = 1;
     public static final int DIRECT_BUFFER_SIZE = 188;
     private static final int REQUEST_MESSAGE_TIMEOUT_SHORT_MILLIS = 1000;
     private static final int REQUEST_MESSAGE_TIMEOUT_LONG_MILLIS = 3000;
-    private static final int REQUEST_MESSAGE_BOMB_MILLIS = 15000;
+    private static final int REQUEST_MESSAGE_BOMB_MILLIS = 30000;
     private Handler mGlueHandler = null;
     private static DtvkitGlueClient mSingleton = null;
     private final CopyOnWriteArrayList<Pair<Integer, SignalHandler>> mSignalHandlers = new CopyOnWriteArrayList<>();
@@ -295,7 +298,14 @@ public class DtvkitGlueClient {
         //callback thread
         HandlerThread thread = new HandlerThread("GlueSignalThr");
         thread.start();
-        mGlueHandler = new Handler(thread.getLooper());
+        mGlueHandler = new Handler(thread.getLooper()) {
+            @Override
+            public void handleMessage(Message msg) {
+                Log.e(TAG,  "[Critical]Tid=" + msg.arg1 + "cmd:" + msg.obj
+                        + " blocked is for " + REQUEST_MESSAGE_BOMB_MILLIS + "ms");
+                printAllTracesAndExit();
+            }
+        };
     }
 
     public synchronized static DtvkitGlueClient getInstance() {
@@ -356,9 +366,35 @@ public class DtvkitGlueClient {
         mPidListener = Listener;
     }
 
+    private int generateIntId() {
+        UUID uuid = UUID.randomUUID();
+        return uuid.hashCode();
+    }
+
+    private void printAllTracesAndExit() {
+        if (getFeatureSupportTunerFramework()) {
+            Map<Thread, StackTraceElement[]> allStackTraces = Thread.getAllStackTraces();
+            for (Map.Entry<Thread, StackTraceElement[]> entry : allStackTraces.entrySet()) {
+                Thread thread = entry.getKey();
+                StackTraceElement[] stackTrace = entry.getValue();
+                Log.e("ThreadDump", "Thread: " + thread.getName() + ", tid=" + thread.getId());
+                for (StackTraceElement element : stackTrace) {
+                    Log.e("ThreadDump", "\t" + element.toString());
+                }
+            }
+            // give a chance to log output
+            mGlueHandler.postDelayed(() -> {android.os.Process.killProcess(Process.myPid());}, 3000);
+        }
+    }
+
     public JSONObject request(String resource, JSONArray arguments) throws Exception {
         final String reason = resource + " : " + arguments;
         long startTime = System.nanoTime();
+        int uniqueId = generateIntId();
+        if (DEBUG) {
+            mGlueHandler.sendMessageDelayed(mGlueHandler.obtainMessage(uniqueId,
+                    (int)Thread.currentThread().getId(), 0, reason), REQUEST_MESSAGE_BOMB_MILLIS);
+        }
         try {
             JSONObject object = new JSONObject(nativeRequest(resource, arguments.toString()));
             if (object.getBoolean("accepted")) {
@@ -369,6 +405,9 @@ public class DtvkitGlueClient {
         } catch (JSONException | RemoteException e) {
             throw new Exception(e.getMessage());
         } finally {
+            if (DEBUG) {
+                mGlueHandler.removeMessages(uniqueId);
+            }
             long durationMs = (System.nanoTime() - startTime) / (1000 * 1000);
             if (durationMs > REQUEST_MESSAGE_TIMEOUT_LONG_MILLIS) {
                 Log.e(TAG, "[critical]request (" + reason + ") took too long time (duration="

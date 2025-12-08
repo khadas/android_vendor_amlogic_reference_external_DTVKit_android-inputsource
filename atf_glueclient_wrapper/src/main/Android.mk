@@ -28,7 +28,7 @@ LOCAL_SRC_FILES := $(call all-subdir-java-files) \
     ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/MhegOverlayView.java \
     ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/SubtitleServerView.java
 
-LOCAL_REQUIRED_MODULES := droidlogic.dtvkit.atf.wrapper.xml
+LOCAL_REQUIRED_MODULES := droidlogic.dtvkit.atf.wrapper.xml droidlogic.dtvkit.atf.wrapper.compat.xml
 LOCAL_VENDOR_MODULE := true
 include $(BUILD_JAVA_LIBRARY)
 
@@ -41,6 +41,18 @@ LOCAL_MODULE_TAGS := optional
 LOCAL_MODULE_CLASS := ETC
 
 LOCAL_SRC_FILES := droidlogic.dtvkit.atf.wrapper.xml
+LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR)/etc/permissions
+LOCAL_VENDOR_MODULE := true
+include $(BUILD_PREBUILT)
+
+include $(CLEAR_VARS)
+LOCAL_MODULE := droidlogic.dtvkit.atf.wrapper.compat.xml
+LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
+LOCAL_LICENSE_CONDITIONS := notice
+LOCAL_MODULE_TAGS := optional
+LOCAL_MODULE_CLASS := ETC
+
+LOCAL_SRC_FILES := droidlogic.dtvkit.atf.wrapper.compat.xml
 LOCAL_MODULE_PATH := $(TARGET_OUT_VENDOR)/etc/permissions
 LOCAL_VENDOR_MODULE := true
 include $(BUILD_PREBUILT)

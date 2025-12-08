@@ -1,12 +1,17 @@
 package com.droidlogic.dtvkit.inputsource;
 
+import android.content.SharedPreferences;
 import android.media.tv.TvContract;
 import android.media.tv.TvContentRating;
 import android.net.Uri;
+import android.preference.PreferenceManager;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.text.TextUtils;
 
+import androidx.annotation.NonNull;
+
+import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.model.Channel;
 import com.droidlogic.dtvkit.companionlibrary.model.EventPeriod;
@@ -32,6 +37,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
@@ -46,6 +52,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     public static final int SIGNAL_COFDM = 2; // digital terrestrial
     public static final int SIGNAL_QAM = 4; // digital cable
     public static final int SIGNAL_ISDBT = 5;
+    public static final int SIGNAL_DTMB  = 6;
     public static final int SIGNAL_ANALOG = 8;
     public static final int SIGNAL_ATSC_T = 16;
     public static final int SIGNAL_ATSC_C = 64;
@@ -223,7 +230,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             if (services.length() == 0) {
                 services = getAtvServicesList();
             }
-            int dvbSource = TvContractUtils.dvbSourceToInt(getChannelTypeFilter());
+            HashSet<String> lockedSet = getLockedChannels(true);
             MessageDigest messageDigest = getMd5Sum();
             for (int i = 0; i < services.length(); i++) {
                 JSONObject service = services.getJSONObject(i);
@@ -247,6 +254,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 feMap.put("vfmt", service.getInt("VFmt"));
                 feMap.put("freq", service.getInt("Freq"));
                 data.put("unikey", service.getInt("Unikey"));
+                data.put("skipped", service.optBoolean("skipped"));
+                data.put("fav_groups", service.optInt("groups"));
                 feMap.put("mode", 0);
                 feMap.put("soundsys", -1);
                 data.put("fe", feMap.toString());
@@ -278,27 +287,37 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     ATVName = "Analog" + ATVName;
                 }
                 data.put(Channel.KEY_RAW_DISPLAYNAME, ATVName);
+                String displayNumber = ATVDisplayNumber + "";
                 int intType = service.getInt("SigType");
                 if (source == SIGNAL_ISDBT) {
+                    displayNumber = ATVDisplayNumber + "-" + 0;
                     data.put("signal_type", intType == 0 ? TvContract.Channels.TYPE_ATSC_T :TvContract.Channels.TYPE_ATSC_C);
                     intType += 6;
                 } else if (source == SIGNAL_ATSC_T || source == SIGNAL_ATSC_C) {
+                    displayNumber = ATVDisplayNumber + "-" + 0;
                     data.put("signal_type", intType == 0 ? TvContract.Channels.TYPE_ATSC_T :TvContract.Channels.TYPE_ATSC_C);
                 } else {
                     data.put("signal_type", TvContract.Channels.TYPE_PAL);
                     intType = 10;
                 }
-                String displayNumber;
-                if (SIGNAL_ISDBT == dvbSource) {
-                    displayNumber = ATVDisplayNumber + "." + 0;
-                } else {
-                    displayNumber = ATVDisplayNumber + "-" + 0;
-                }
                 data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);
                 if (messageDigest != null) {
                     putMd5ToInternalProviderData(messageDigest, data, service.toString());
                 }
-                channels.add(new Channel.Builder()
+                int blocked = service.optBoolean("Block") ? 1: 0;
+                if (!service.optBoolean("blocked") && lockedSet.contains(String.valueOf(service.getInt("Freq") / 1000))) {
+                    blocked = 1;
+                    JSONArray args = new JSONArray();
+                    try
+                    {
+                        args.put(service.getInt("Unikey"));
+                        args.put(true);
+                        DtvkitGlueClient.getInstance().request("AtvPlayer.setChannelControlOn", args);
+                    } catch (Exception e) {
+                    }
+                }
+
+                Channel.Builder channel = new Channel.Builder()
                         .setDisplayName(ATVName)
                         .setType(TvContractUtils.videoStdToType(vstd))
                         .setDisplayNumber(displayNumber)
@@ -309,9 +328,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                         .setTransportStreamId(0)
                         .setServiceId(0)
                         .setInternalProviderData(data)
-                        .setLocked(service.getBoolean("Block") ? 1: 0)
-                        .setChannelAntennaType(intType)
-                        .build());
+                        .setLocked(blocked)
+                        .setChannelAntennaType(intType);
+                channels.add(channel.build());
             }
         } catch (Exception e) {
             Log.e(TAG, "allowed getAtvChannels Exception = " + e.getMessage());
@@ -319,7 +338,21 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         return channels;
     }
 
+    private HashSet<String> getLockedChannels(boolean isATv) {
+        SharedPreferences sp = PreferenceManager.getDefaultSharedPreferences(this);
+        String sp_name;
+        if (isATv) {
+            sp_name = "cltv_atv_locked_channel";
+        } else {
+            sp_name = "cltv_dtv_locked_channel";
+        }
+        String lockedChannels = sp.getString(sp_name, "");
+        String[] lockedChannelsList = lockedChannels.split(",");
+        return new HashSet<>(Arrays.asList(lockedChannelsList));
+    }
+
     public List<Channel> getDvbChannels(boolean syncCurrent) {
+        HashSet<String> lockedSet = getLockedChannels(false);
         List<Channel> channels = new ArrayList<>();
         Log.i(TAG, "Get channels for epg sync, current: " + syncCurrent);
 
@@ -388,6 +421,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("is_hdtv", service.optBoolean("is_hdtv")?1:0);
                 data.put("modulation", parseModulationInt(service.optString("mod")));
                 data.put("fec", service.optString("fec"));
+                data.put("skipped", service.optBoolean("skipped"));
+                data.put("fav_groups", service.optInt("groups"));
                 data.put("guard_interval", service.optString("guard_interval"));
                 data.put("code_rate", service.optString("code_rate"));
                 if (ciTest && (i % 4 != 0)) {
@@ -464,11 +499,27 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     Log.i(TAG, "Using displayNumber as RAW_DISPLAYNUMBER channel LCN: " + displayNumber);
                 }
 
-
                 data.put(Channel.KEY_RAW_DISPLAYNUMBER, majorChannelLcn);
                 String shortName = service.optString("short_name");
                 data.put("short_name", shortName);
-                channels.add(new Channel.Builder()
+                data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);
+                int networkId = Integer.parseInt(uri.substring(6, 10), 16);
+                int tsId = Integer.parseInt(uri.substring(11, 15), 16);
+                int serviceId = Integer.parseInt(uri.substring(16, 20), 16);
+                int blocked = service.optBoolean("blocked")?1:0;
+                if (!service.optBoolean("blocked")
+                        && lockedSet.contains(networkId + "_" + tsId + "_" + serviceId)) {
+                    blocked = 1;
+                    JSONArray args = new JSONArray();
+                    try
+                    {
+                        args.put(uri);
+                        args.put(true);
+                        DtvkitGlueClient.getInstance().request("Dvb.setServiceBlocked", args);
+                    } catch (Exception e) {
+                    }
+                }
+                Channel channel = new Channel.Builder()
                         .setDisplayName(service.getString("name"))
                         .setType(channelType)
                         .setBrowsable(!service.getBoolean("hidden"))
@@ -476,13 +527,13 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                         .setDisplayNumber(displayNumber)
                         .setServiceType(service.getBoolean("is_data") ? TvContract.Channels.SERVICE_TYPE_OTHER : (service.getBoolean("radio") ? TvContract.Channels.SERVICE_TYPE_AUDIO :
                                 TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO))
-                        .setOriginalNetworkId(Integer.parseInt(uri.substring(6, 10), 16))
-                        .setTransportStreamId(Integer.parseInt(uri.substring(11, 15), 16))
-                        .setServiceId(Integer.parseInt(uri.substring(16, 20), 16))
+                        .setOriginalNetworkId(networkId)
+                        .setTransportStreamId(tsId)
+                        .setServiceId(serviceId)
                         .setInternalProviderData(data)
-                        .setLocked(service.optBoolean("blocked")?1:0)
-                        .setScrambled(service.optBoolean("scrambled")?1:0)
-                        .build());
+                        .setLocked(blocked)
+                        .build();
+                channels.add(channel);
             }
             if (!channels.isEmpty()) {
                 int numberToLog = Math.min(channels.size(), 30);
@@ -548,6 +599,8 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put(Channel.KEY_CHANNEL_SIGNAL_TYPE, signal);
                 data.put("scrambled", service.getBoolean("scrambled")?1:0);//to match with droidlogic_tv.jar
 
+                data.put("skipped", service.optBoolean("skipped"));
+                data.put("fav_groups", service.optInt("groups"));
                 //data.put("video_pid", service.getInt("video_pid"));
                 data.put(Channel.KEY_VIDEO_CODEC, service.getString("video_codec"));
                 data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);
@@ -580,9 +633,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                                         (service.getBoolean("radio") ?
                                                 TvContract.Channels.SERVICE_TYPE_AUDIO :
                                                 TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO))
-                        .setOriginalNetworkId(0)
-                        .setTransportStreamId(Integer.parseInt(uri.substring(7, 11), 16))
-                        .setServiceId(Integer.parseInt(uri.substring(12, 16), 16))
+                        .setOriginalNetworkId(Integer.parseInt(uri.substring(7, 11), 16))
+                        .setTransportStreamId(Integer.parseInt(uri.substring(12, 16), 16))
+                        .setServiceId(Integer.parseInt(uri.substring(17, 21), 16))
                         .setInternalProviderData(data)
                         .setLocked(service.optBoolean("blocked")?1:0)
                         .setScrambled(service.optBoolean("scrambled")?1:0)
@@ -609,9 +662,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         int service = (displayNumber & 24) >> 3;
         int number = displayNumber & 7;
         if (service == 0) {
-            return rcID + "." + (number + 1);
+            return rcID + "-" + (number + 1);
         }
-        return rcID + "." + (service * 10 + number + 1);
+        return rcID + "-" + (service * 10 + number + 1);
     }
 
     private void putMd5ToInternalProviderData(MessageDigest messageDigest, InternalProviderData data, String content) {
@@ -697,17 +750,25 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 content_level_1 = event.getString("content_level_1");
                 content_level_2 = event.getString("content_level_2");
                 String[] genres = getGenres(event.getString("genre"), content_value);
-                if (channel.getType().startsWith("TYPE_ISDB")) {
-                    if (!TextUtils.isEmpty(content_level_1) && !TextUtils.isEmpty(content_level_2)) {
-                        data.put("genre", content_level_1 + " - " + content_level_2);
-                    } else if (!TextUtils.isEmpty(content_level_1) || !TextUtils.isEmpty(content_level_2)) {
-                        data.put("genre", !TextUtils.isEmpty(content_level_1) ? content_level_1 : content_level_2);
+                if (!FeatureUtil.isReferencePlusTv()) {
+                    if (channel.getType().startsWith("TYPE_ISDB")) {
+                        if (!TextUtils.isEmpty(content_level_1) && !TextUtils.isEmpty(content_level_2)) {
+                            data.put("genre", content_level_1 + " - " + content_level_2);
+                        } else if (!TextUtils.isEmpty(content_level_1) || !TextUtils.isEmpty(content_level_2)) {
+                            data.put("genre", !TextUtils.isEmpty(content_level_1) ? content_level_1 : content_level_2);
+                        }
+                    } else if (genres.length == 0) {
+                        boolean isUKOrAU = "aus".equalsIgnoreCase(mCurrentCountryName) || "gbr".equalsIgnoreCase(mCurrentCountryName);
+                        String genreStr  = !TextUtils.isEmpty(content_level_2) && (content_value <= 0xff || !isUKOrAU) ? content_level_2 : content_level_1;
+                        if (!TextUtils.isEmpty(genreStr)) {
+                            data.put("genre", genreStr);
+                        }
                     }
-                } else if (genres.length == 0) {
-                    boolean isUKOrAU = "aus".equalsIgnoreCase(mCurrentCountryName) || "gbr".equalsIgnoreCase(mCurrentCountryName);
-                    String genreStr  = !TextUtils.isEmpty(content_level_2) && (content_value <= 0xff || !isUKOrAU) ? content_level_2 : content_level_1;
-                    if (!TextUtils.isEmpty(genreStr)) {
-                        data.put("genre", genreStr);
+                } else {
+                    if (!TextUtils.isEmpty(content_level_1) && !TextUtils.isEmpty(content_level_2)) {
+                        data.put("genre", content_level_1 + ":" + content_level_2);
+                    } else if (!TextUtils.isEmpty(content_level_1)) {
+                        data.put("genre", content_level_1);
                     }
                 }
 
@@ -728,6 +789,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
 
                 pro = new Program.Builder()
                         .setChannelId(channel.getId())
+                        .setPackageName(channel.getPackageName())
                         .setSignalType(TvContractUtils.dvbSourceToInt(channel.getType()))
                         .setTitle(event.optString("name"))
                         .setStartTimeUtcMillis(startTime)
@@ -835,6 +897,44 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     + "], ## programs[" + programs.size() + "] ##, Uri:" + dvbUri);
         }
         return programs;
+    }
+
+    @Override
+    public @NonNull String getTvInputId() {
+        return getTvInputIdFromTunerSource(getCurrentDvbSource());
+    }
+
+    @Override
+    public @NonNull String getTvInputId(int tunerSource) {
+        return getTvInputIdFromTunerSource(tunerSource);
+    }
+
+    public static @NonNull String getCurrentTvInputId() {
+        return getTvInputIdFromTunerSource(getCurrentDvbSource());
+    }
+
+    public static @NonNull String getTvInputIdFromTunerSource(int tunerSource) {
+        int sourceList = SystemControlManager.getInstance()
+                .getPropertyInt("persist.vendor.tv.dtv.source_info", 0);
+        if (sourceList == 0) {
+            return EpgSyncJobService.DTVKIT_INPUTID;
+        } else {
+            switch (tunerSource) {
+                case SIGNAL_QPSK:
+                    return EpgSyncJobService.SATELLITE_INPUT_ID;
+                case SIGNAL_COFDM:
+                case SIGNAL_ISDBT:
+                case SIGNAL_DTMB:
+                case SIGNAL_ATSC_T:
+                    return EpgSyncJobService.AIR_INPUT_ID;
+                case SIGNAL_QAM:
+                case SIGNAL_ATSC_C:
+                    return CABLE_INPUT_ID;
+                case SIGNAL_ANALOG:
+                    return EpgSyncJobService.ATV_INPUT_ID;
+            }
+        }
+        return EpgSyncJobService.DTVKIT_INPUTID;
     }
 
     public List<Program> getNowNextProgramsForChannel(Uri channelUri, Channel channel) {
@@ -1052,20 +1152,19 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         TvContentRating[] ratings_array = new TvContentRating[1];
         String ratingDomain = ContentRatingsParser.DOMAIN_SYSTEM_RATINGS;
         if (isISDBType) {
-            String ratingSystemDefinition = "ISDB";
             int parentalRatingContentIndex = parentalRating / 16;
             int parentalRatingAge = parentalRating % 16;
-            String[] ISDB_RatingContent = {"Drugs", "Violence", "Violence & Drugs", "Sex", "Sex & Drugs", "Violence & Sex", "Violence & Sex & Drugs"};
             String[] ISDB_RatingAge = {"ISDB_L", "ISDB_10", "ISDB_12", "ISDB_14", "ISDB_16", "ISDB_18"};
+            String[] BR_RatingAge = {"BR_TV_L", "BR_TV_10", "BR_TV_12", "BR_TV_14", "BR_TV_16", "BR_TV_18"};
+            boolean isBR = "bra".equals(ParameterManager.getIso3NameByCountryCode(ParameterManager.getCurrentCountryCode()));
+            String ratingSystemDefinition = isBR ? "BR_TV" : "ISDB";
+            String ratingName = null;
+            if (parentalRatingAge > 0 && parentalRatingAge <= 6) {
+                ratingName = isBR ? BR_RatingAge[parentalRatingAge - 1] : ISDB_RatingAge[parentalRatingAge - 1];
+            }
             TvContentRating rating;
-            if (parentalRatingContentIndex > 0) {
-                if (parentalRatingAge > 0 && parentalRatingAge <= 6) {
-                    rating = TvContentRating.createRating(ratingDomain, ratingSystemDefinition, ISDB_RatingContent[parentalRatingContentIndex - 1] + "/" + ISDB_RatingAge[parentalRatingAge - 1] , (String) null);
-                } else {
-                    rating = TvContentRating.createRating(ratingDomain, ratingSystemDefinition, ISDB_RatingContent[parentalRatingContentIndex - 1], (String) null);
-                }
-            } else if (parentalRatingAge > 0 && parentalRatingAge <= 6) {
-                rating = TvContentRating.createRating(ratingDomain, ratingSystemDefinition, ISDB_RatingAge[parentalRatingAge - 1], (String) null);
+            if (!TextUtils.isEmpty(ratingName)) {
+                rating = TvContentRating.createRating(ratingDomain, ratingSystemDefinition, ratingName, TvContractUtils.getBRSubRatings(parentalRatingContentIndex));
             } else {
                 rating = null;
             }
@@ -1075,6 +1174,29 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             } else {
                 ratings_array = null;
             }
+        } else if ("sgp".equals(ParameterManager.getIso3NameByCountryCode(
+                ParameterManager.getCurrentCountryCode()))) {
+            final String[] DVB_ContentRating = {"SG_TV_G", "SG_TV_PG", "SG_TV_PG13", "SG_TV_NC16", "SG_TV_M18", "SG_TV_R21"};
+            final int[] ratingKeys = {4, 7, 13, 16, 18, 21};
+
+            Log.d(TAG, "parentalRating:" + parentalRating);
+            int adjustedRating = parentalRating + 3;
+            int ratingIndex = -1;
+            for (int i = 0; i < ratingKeys.length; i++) {
+                if (ratingKeys[i] == adjustedRating) {
+                    ratingIndex = i;
+                    break;
+                }
+            }
+            if (ratingIndex >= 0) {
+                TvContentRating r = TvContentRating.createRating(
+                        ratingDomain, "SG_TV", DVB_ContentRating[ratingIndex], (String) null);
+                ratings_array[0] = r;
+            } else {
+                Log.e(TAG, "Invalid parentalRating value: " + parentalRating);
+                ratings_array = null;
+            }
+
         } else {
             String ratingSystemDefinition = "DVB";
             parentalRating += 3;
@@ -1145,7 +1267,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         return result;
     }
 
-    private int getCurrentDvbSource() {
+    private static int getCurrentDvbSource() {
         int source = SIGNAL_COFDM;
         try {
             JSONObject sourceReq = DtvkitGlueClient.getInstance().request("Dvb.GetDvbSource", new JSONArray());

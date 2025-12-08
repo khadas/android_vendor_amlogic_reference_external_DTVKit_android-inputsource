@@ -86,7 +86,7 @@ public class AtscEasHandler {
         public void run() {
             synchronized (this) {
                 if (eas.currentUri != eas.targetUri && eas.targetUri != null) {
-                    callback.onEasState(true, eas.targetUri);
+                    callback.onEasState(true, eas.targetUri, eas.text);
                     eas.currentUri = eas.targetUri;
                 }
             }
@@ -101,7 +101,7 @@ public class AtscEasHandler {
         public void run() {
             synchronized (this) {
                 if (callback != null) {
-                    callback.onEasState(false, eas.originUri);
+                    callback.onEasState(false, eas.originUri, null);
                     callback.onUpdateEasText("");
                 }
                 eas.originUri = null;
@@ -125,7 +125,7 @@ public class AtscEasHandler {
     }
 
     public abstract static class AtscEasCallback {
-        public void onEasState(boolean start, Uri uri) {
+        public void onEasState(boolean start, Uri uri, String text) {
             Log.d(TAG, "onEasState, start " + start + ", uri:" + uri);
         }
         public void onUpdateEasText(String text) {

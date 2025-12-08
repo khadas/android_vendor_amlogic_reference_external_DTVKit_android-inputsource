@@ -33,6 +33,9 @@ import org.json.JSONObject;
 import java.util.Date;
 import java.util.concurrent.TimeUnit;
 import java.util.Locale;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import android.net.InetAddresses;
 
 /* manager global broadcast along with app lifecycle */
 public class GlobalBroadcastManager {
@@ -98,7 +101,7 @@ public class GlobalBroadcastManager {
             switch (action) {
                 case Intent.ACTION_SCREEN_OFF:
                     updateTvSource();
-                    updateDvbsAlarmTime();
+                    updateAlarmTime();
                     if (mCurSource > 0 && mCurSource <= ParameterManager.SIGNAL_QAM) {
                         CiPowerMonitor.getInstance(context).onReceiveScreenOff();
                     }
@@ -187,6 +190,7 @@ public class GlobalBroadcastManager {
 
     private void setDnsProp() {
         Log.d(TAG, "setDnsProp network change action");
+        boolean found = false;
         LinkProperties defLinkProperties = null;
         ConnectivityManager connectivityManager = mContext.getSystemService(ConnectivityManager.class);
         Network defaultNetwork = connectivityManager.getActiveNetwork();
@@ -197,7 +201,19 @@ public class GlobalBroadcastManager {
         if (null != defLinkProperties) {
             Log.e(TAG, "setDnsProp dns size = " + defLinkProperties.getDnsServers().size());
             for (int i = 0; i < defLinkProperties.getDnsServers().size(); i++) {
-                String dnsPropName = "vendor.tv.dtv.net.dns" + (i + 1);
+                String dnsPropName = "";
+                final InetAddress address = InetAddresses.parseNumericAddress(defLinkProperties.getDnsServers().get(i).getHostAddress());
+                if (!found && address instanceof Inet4Address) {
+                    dnsPropName = "vendor.tv.dtv.net.dns1";
+                    found = true;
+                } else {
+                    if (!found && defLinkProperties.getDnsServers().size() > 1) {
+                        dnsPropName = "vendor.tv.dtv.net.dns" + (i + 2);
+                    } else {
+                        dnsPropName = "vendor.tv.dtv.net.dns" + (i + 1);
+                    }
+
+                }
                 Log.i(TAG, "setDnsProp, dnsPropName = " + dnsPropName + ", dns = "
                         + defLinkProperties.getDnsServers().get(i).getHostAddress());
                 PropSettingManager.setProp(dnsPropName, defLinkProperties.getDnsServers().get(i).getHostAddress());
@@ -238,40 +254,39 @@ public class GlobalBroadcastManager {
         return response;
     }
 
-    private void updateDvbsAlarmTime() {
-        if (updateTvSource() == ParameterManager.SIGNAL_QPSK) {
-            String dvbsOpMode = mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE);
-            Intent intent = new Intent(DtvkitBackGroundSearch.AUTOMATIC_SEARCHING_ACTION);
-            if (!"TKGS".equals(dvbsOpMode)) {
-                return;
+    private void updateAlarmTime() {
+        boolean enable = false;
+        long alarmTime = 0;
+
+        int source = updateTvSource();
+        if (FeatureUtil.isReferencePlusTv()) {
+            boolean sEnable = mParameterManager.getBooleanParameters("dtv_automatic_update", true);
+            if (source == ParameterManager.SIGNAL_COFDM || source == ParameterManager.SIGNAL_QAM) {
+                enable = sEnable;
+                alarmTime = 8000;
             }
+        }
+        String dvbsOpMode = mDataManager.getStringParameters(ParameterManager.DVBS_OPERATOR_MODE);
+		if (source == ParameterManager.SIGNAL_QPSK && "TKGS".equals(dvbsOpMode)) {
+            enable = true;
+        }
+        if (enable) {
+            Intent intent = new Intent(DtvkitBackGroundSearch.AUTOMATIC_SEARCHING_ACTION);
             AlarmManager alarmManager = mContext.getSystemService(AlarmManager.class);
             PendingIntent mAlarmIntent = PendingIntent.getBroadcast(mContext, 0, intent, PendingIntent.FLAG_IMMUTABLE);
             if (mAlarmIntent != null) {
                 alarmManager.cancel(mAlarmIntent);
                 long current = System.currentTimeMillis();
-                long alarmTime = current + TimeUnit.MINUTES.toMillis(5);
+                alarmTime = alarmTime == 0 ? current + TimeUnit.MINUTES.toMillis(5) : alarmTime;
                 Log.d(TAG, "current =" + new Date(current) + "   alarmTime =" + new Date(alarmTime) + ", OpMode=" + dvbsOpMode);
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, alarmTime, mAlarmIntent);
             }
         }
     }
 
-    private boolean dvbSetLocalLanguage(String language) {
-        try {
-            JSONArray args = new JSONArray();
-            if (language == null || language.length() != 3) {
-                Log.i(TAG, "dvbSetLocalLanguage, " + "Language code must be exactly 3 characters");
-                return true;
-            }
-            int languageCode = (language.charAt(0) << 16) | (language.charAt(1) << 8) | language.charAt(2);
-            args.put(languageCode);
-            DtvkitGlueClient.getInstance().request("Dvb.setThirdPartyLanguage", args);
-            return true;
-        } catch (Exception e) {
-            Log.e(TAG, "dvbSetLocalLanguage = " + e.getMessage());
-            return false;
-        }
+    private void dvbSetLocalLanguage(String language) {
+        mParameterManager.dvbSetLocalLanguage(language);
+        mParameterManager.setCIHostLanguageId(language);
     }
 
     private boolean recordingAddDiskPath(String diskPath) {

@@ -107,4 +107,8 @@ public class FeatureUtil {
         Log.d(TAG, "getFeatureSupportTIAF: " + isSupport);
         return isSupport;
     }
+
+    public static boolean isReferencePlusTv() {
+        return PropSettingManager.getInt("ro.vendor.platform.is.gtv_tv_ref", 0) == 1;
+    }
 }

@@ -51,7 +51,7 @@ public class DtvkitSettingService extends Service {
     public static final String EPG_SYNC_RUNNING = "EPG_SYNC_RUNNING";
     public static final String ON_SIGNAL        = "ONSIGNAL";
     private static final String GINGA_IGNORE_AUTO_FLAG = "persist.vendor.tv.ginga_ignore_auto";
-    private static final String GINGA_AUTH_FLAG = "persist.sys.ginga.auth";
+    private static final String GINGA_AUTH_FLAG = "persist.vendor.tv.ginga.auth";
     protected ParameterManager mParameterManager;
     protected HbbTvUISettingWrapper mHbbTvUISetting;
     protected DtvKitScheduleManager mDtvKitScheduleManager;

@@ -83,14 +83,9 @@ public class EpgSyncTask {
                 Log.w(TAG, "intent is null!");
                 return;
             }
+            String inputId = intent.getStringExtra("inputId");
             PersistableBundle persistableBundle = new PersistableBundle();
-            if (intent.getStringExtra("inputId") == null) {
-                persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_INPUT_ID,
-                        EpgSyncJobService.DTVKIT_INPUTID);
-            } else {
-                persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_INPUT_ID,
-                        intent.getStringExtra("inputId"));
-            }
+            persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_INPUT_ID, inputId);
             persistableBundle.putBoolean(EpgSyncJobService.BUNDLE_KEY_SYNC_NOW_NEXT,
                     intent.getBooleanExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_NOW_NEXT, false));
             persistableBundle.putBoolean(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_CHANNEL,
@@ -141,6 +136,9 @@ public class EpgSyncTask {
                 mChannelTask = new FutureTask<>(new EpgCallable(persistableBundle));
                 CHANNEL_EXECUTOR.execute(mChannelTask);
             } else {
+                if (TextUtils.isEmpty(inputId)) {
+                    Log.i(TAG, "InputId is null, skip sync epg");
+                }
                 if (mEventTask != null) {
                     Log.i(TAG, "cancel EventTask " + mEventTask.cancel(true));
                 }
@@ -191,7 +189,6 @@ public class EpgSyncTask {
                     //dvb source changed, should cancel this job
                     return "ERROR_EPG_SYNC_CANCELED";
                 }
-
                 if (!TextUtils.isEmpty(EpgSyncJobService.getChannelTypeFilter())
                         && !mMainService.checkSignalTypesMatch(EpgSyncJobService.getChannelTypeFilter())) {
                     //dvb source changed, should cancel this job
@@ -499,7 +496,6 @@ public class EpgSyncTask {
 
         public int doInBackground() {
             mInputId = mBundle.getString(BUNDLE_KEY_INPUT_ID);
-            boolean mIsSearchedChannel = mBundle.getBoolean(BUNDLE_KEY_SYNC_SEARCHED_CHANNEL, false);
             mUpdateByScan = mBundle.getBoolean(BUNDLE_KEY_SYNC_REASON, false);
             String syncSignalType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, null);
             boolean syncCurrent = !TextUtils.equals("full", syncSignalType);
@@ -509,8 +505,8 @@ public class EpgSyncTask {
                 + ", frequency:" + frequency
                 + ", mInputId:" + mInputId
                 + ", updateChannel:" + updateChannel);
-            if (mInputId == null) {
-                return ERROR_INPUT_ID_NULL;
+            if (TextUtils.isEmpty(mInputId) && syncCurrent) {
+                mInputId = mMainService.getTvInputId();
             }
 
             if (isCancelled()) {
@@ -519,7 +515,6 @@ public class EpgSyncTask {
             if (syncCurrent) {
                 if (!TextUtils.isEmpty(syncSignalType) && !mMainService.checkSignalTypesMatch(syncSignalType)) {
                     //dvb source changed, should cancel this job
-                    Log.w(TAG, "doInBackground :: checkSignalTypes Mismatch");
                     return ERROR_EPG_SYNC_CANCELED;
                 }
             }
@@ -545,7 +540,7 @@ public class EpgSyncTask {
                             }
                         }
                     }
-                    TvContractUtils.updateChannels(mMainService, mInputId, mIsSearchedChannel, tvChannels, mBundle);
+                    TvContractUtils.updateChannels(mMainService, mInputId, tvChannels, mBundle);
                 } catch (Exception e) {
                     e.printStackTrace();
                     return ERROR_EPG_SYNC_CANCELED;
@@ -565,12 +560,7 @@ public class EpgSyncTask {
         private void getEventList() {
             String syncSignalType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, null);
             PersistableBundle persistableBundle = new PersistableBundle();
-            if (TextUtils.isEmpty(mInputId)) {
-                persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_INPUT_ID,
-                        EpgSyncJobService.DTVKIT_INPUTID);
-            } else {
-                persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_INPUT_ID, mInputId);
-            }
+            persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_INPUT_ID, mInputId);
             persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, syncSignalType);
             persistableBundle.putBoolean(EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL, false);
             persistableBundle.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, "finishEpgSync");

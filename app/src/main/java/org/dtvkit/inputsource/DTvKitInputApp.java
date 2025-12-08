@@ -1,6 +1,7 @@
 package org.dtvkit.inputsource;
 
 import android.app.Application;
+import android.os.UserHandle;
 import android.util.Log;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.fragment.ParameterManager;
@@ -8,6 +9,8 @@ import org.droidlogic.dtvkit.DtvkitGlueClient;
 import com.droidlogic.settings.PropSettingManager;
 import com.amlogic.wrapper.JarWrapperFactory;
 import org.droidlogic.dtvkit.DtvkitHelper;
+import com.droidlogic.settings.SysSettingManager;
+import org.dtvkit.inputsource.utils.UserHandleDataSync;
 
 public class DTvKitInputApp extends Application {
     private final String TAG = "DTvKitInputApp";
@@ -20,11 +23,18 @@ public class DTvKitInputApp extends Application {
     public void onCreate() {
         super.onCreate();
         Log.d(TAG, "onCreate");
+        //if is kids mode, copy mw files to new user
+        UserHandleDataSync.moveDtvDataForCurrentUser(getApplicationContext());
         if (FeatureUtil.getFeatureSupportHbbTV() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
             JarWrapperFactory.getInstance().init(JAR_PATH, getApplicationContext());
         }
-        new GlobalBroadcastManager(this).init();
-        new GlobalSignalHandler(this).init();
+        if (UserHandle.myUserId() == 0) {
+            //TODO: kids mode must disable many channel related functions
+            //we may need to handle case by case in signal handler
+            new GlobalBroadcastManager(this).init();
+            new GlobalSignalHandler(this).init();
+        }
+        new SysSettingManager(this).writeSysFs("/sys/class/remote0/amremote0/filter", "0");
     }
 
     @Override

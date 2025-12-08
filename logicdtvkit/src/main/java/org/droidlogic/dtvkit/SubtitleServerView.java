@@ -20,6 +20,7 @@ import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -43,6 +44,7 @@ public class SubtitleServerView extends FrameLayout {
     private final TextView textView;
     int mPauseExDraw = 0;
     boolean mTtxTransparent = false;
+    int mCcVisibility = View.VISIBLE;
 
     static final int SUBTITLE_SUB_TYPE_TTX = 8;
     static final int SUBTITLE_SUB_TYPE_ARIB = 12;
@@ -89,7 +91,7 @@ public class SubtitleServerView extends FrameLayout {
             if (updated) {
                 mHandler.removeCallbacks(this);
                 try {
-                    SpannableStringBuilder ss = ccImplement.getSpannable(new JSONObject(jsonText));
+                    SpannableStringBuilder ss = ccImplement.getSpannable(displayRect, new JSONObject(jsonText));
                     textView.setTranslationX(ccImplement.getDisplayPosition()[0]);
                     textView.setTranslationY(ccImplement.getDisplayPosition()[1]);
                     textView.setText(ss, TextView.BufferType.SPANNABLE);
@@ -192,7 +194,7 @@ public class SubtitleServerView extends FrameLayout {
         @Override
         public void drawEx(int parserType, int src_width, int src_height,
                            int dst_x, int dst_y, int dst_width, int dst_height, int[] data) {
-            Log.d(TAG, "type= " + parserType + ", src_w= " + src_width +
+            Log.i(TAG, "type= " + parserType + ", src_w= " + src_width +
                     ", src_h= " + src_height + ", x= " + dst_x + ", y= " + dst_y +
                     ", dst_w= " + dst_width + ", dst_h= " + dst_height + ", pause= " + mPauseExDraw +
                     ", " + mTtxTransparent);
@@ -210,14 +212,18 @@ public class SubtitleServerView extends FrameLayout {
                 if (SystemProperties.getBoolean("vendor.dtv.subtitle_save", false)) {
                     dumpFile(bitmap, null, getContext());
                 }
-                final boolean teletextStarted = (parserType == SUBTITLE_SUB_TYPE_TTX);//playerIsTeletextStarted();
+                // ttx style subtitle check
+                final boolean teletextStarted =
+                    (parserType == SUBTITLE_SUB_TYPE_TTX) ? playerIsTeletextStarted() : false;
                 mHandler.removeCallbacks(mNormalRunnable);
-                mHandler.post(() -> {
-                    mNormalRunnable.setData(parserType, src_width, src_height,
-                            dst_x, dst_y, dst_width, dst_height, teletextStarted);
-                    mNormalRunnable.setRegion(bitmap);
-                });
-                mHandler.post(mNormalRunnable);
+                if (mCcVisibility == View.VISIBLE || teletextStarted) {
+                    mHandler.post(() -> {
+                        mNormalRunnable.setData(parserType, src_width, src_height,
+                                dst_x, dst_y, dst_width, dst_height, teletextStarted);
+                        mNormalRunnable.setRegion(bitmap);
+                    });
+                    mHandler.post(mNormalRunnable);
+                }
             }
         }
 
@@ -265,11 +271,12 @@ public class SubtitleServerView extends FrameLayout {
         @Override
         public void drawCC(boolean bShow, String json, int type) {
             if (type == SUBTITLE_SUB_TYPE_ARIB) {
-                if (bShow) {
+                if (bShow && mCcVisibility == View.VISIBLE) {
                     mHandler.removeCallbacks(mAriBRunnable);
                     mHandler.post(() -> mAriBRunnable.setData(json));
                     mHandler.post(mAriBRunnable);
                 } else {
+                    Log.i(TAG, "drawCC: " + bShow + ", visibility=" + mCcVisibility);
                     mHandler.post(mClearRunnable);
                 }
             } else {
@@ -327,7 +334,8 @@ public class SubtitleServerView extends FrameLayout {
         textView = new TextView(context);
         textView.setTextSize(TypedValue.COMPLEX_UNIT_PX, 10);
         textView.setTypeface(Typeface.MONOSPACE);
-        textView.setLineSpacing(0f, 0.9f);
+        //textView.setLineSpacing(0f, 0.9f);
+        textView.setIncludeFontPadding(false);
         textView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(textView);
         setWillNotDraw(false);
@@ -368,6 +376,10 @@ public class SubtitleServerView extends FrameLayout {
         mHandler.removeCallbacks(mAriBRunnable);
         mHandler.removeCallbacks(mNormalRunnable);
         mHandler.post(mClearRunnable);
+    }
+
+    public void setCcVisibility(int ccVisibility) {
+        mCcVisibility = ccVisibility;
     }
 
     public void setOverlaySubtitleListener(DtvkitGlueClient.SubtitleListener listener) {
@@ -419,6 +431,7 @@ public class SubtitleServerView extends FrameLayout {
                 "displayRect=" + displayRect +
                 ", imageView=" + imageView +
                 ", textView=" + textView +
+                ", ccVisibility=" + mCcVisibility +
                 '}';
     }
 }

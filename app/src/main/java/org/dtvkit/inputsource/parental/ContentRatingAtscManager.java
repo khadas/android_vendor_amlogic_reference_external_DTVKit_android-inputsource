@@ -6,6 +6,7 @@ import android.util.Log;
 
 import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
 import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
+import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.json.JSONArray;
@@ -93,6 +94,10 @@ public class ContentRatingAtscManager {
         us_mv_rating_list.addAll(Arrays.asList(us_mv_rating_entries));
         ca_en_rating_list.addAll(Arrays.asList(ca_en_rating_entries));
         ca_fr_rating_list.addAll(Arrays.asList(ca_fr_rating_entries));
+
+        if (FeatureUtil.isReferencePlusTv()) {
+             us_mv_rating_list.set(0, "US_MV_NOT_RATED");
+        }
     }
 
     public static void updateUserRatingsToDtv(List<TvContentRating> ratingList, Rrt5DataBaseManager rrt5DataBase) {
@@ -120,7 +125,7 @@ public class ContentRatingAtscManager {
             String ratingSystem = rating.getRatingSystem();
             String mainRating = rating.getMainRating();
             List<String> subRatings = rating.getSubRatings();
-            //Log.i(TAG, "ratingSystem: " + ratingSystem +" mainRating: " + mainRating + " subRatings: " + subRatings);
+            Log.i(TAG, "ratingSystem: " + ratingSystem +" mainRating: " + mainRating + " subRatings: " + subRatings);
             if ("US_TV".equals(ratingSystem)) {
                 if (subRatings == null) {
                     int index = us_tv_rating_list.indexOf(mainRating);

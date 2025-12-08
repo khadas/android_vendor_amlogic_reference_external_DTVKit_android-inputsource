@@ -24,6 +24,7 @@ public class GingaApplicationListCallbackImpl extends IGingaApplicationListCallb
     private final static String TAG = "GingaApplicationListCallbackImpl";
     //ginga
     public static final String EVENT_GINGA_APP_LIST_CHANGED = "event_ginga_app_list_changed";
+    public static final String EVENT_GINGA_APP_STATE_CHANGED = "event_ginga_app_state_changed";
     private final GingaModuleInteractive mInternalMediator;
     private final Map<Integer, ApplicationData> mGingaApplicationList = new HashMap<>();
     private boolean mIsPopulated = false;
@@ -82,6 +83,7 @@ public class GingaApplicationListCallbackImpl extends IGingaApplicationListCallb
                         mGingaApplicationList.put(handle, applicationData);
                     }
                     sendChgEvent();
+                    sendApplicationStateChangeEvent(handle, applicationData);
                 }
                 break;
             }
@@ -99,6 +101,7 @@ public class GingaApplicationListCallbackImpl extends IGingaApplicationListCallb
                     bundle.putInt("type", app.type);
                     bundle.putString("name", app.name);
                     bundle.putInt("state", app.state);
+                    bundle.putBoolean("serviceBound", app.serviceBound);
                     list.add(bundle);
                 }
             }
@@ -115,6 +118,17 @@ public class GingaApplicationListCallbackImpl extends IGingaApplicationListCallb
             Bundle b = new Bundle();
             b.putInt("size", mGingaApplicationList.size());
             mSession.notifySessionEvent(EVENT_GINGA_APP_LIST_CHANGED, b);
+        }
+    }
+
+    private void sendApplicationStateChangeEvent(int handle, ApplicationData applicationData) {
+        if (mSession != null) {
+            Bundle data = new Bundle();
+            data.putInt("app_handle", handle);
+            if (null != applicationData) {
+                data.putInt("app_state", applicationData.state);
+            }
+            mSession.notifySessionEvent(EVENT_GINGA_APP_STATE_CHANGED, data);
         }
     }
 

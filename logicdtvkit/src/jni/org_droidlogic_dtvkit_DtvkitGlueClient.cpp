@@ -31,6 +31,7 @@
 #include <pthread.h>
 #include <utils/Looper.h>
 #include <memory>
+#include <json/json.h>
 
 #include <android/hidl/memory/1.0/IMemory.h>
 #include <hidlmemory/mapping.h>
@@ -154,7 +155,7 @@ static void postSubtitleData(int width, int height, int dst_x, int dst_y, int ds
     }
 }
 
-static void postPidFilterData(int length, int8_t* data)
+static void postPidFilterData(int length, uint8_t* data)
 {
     //ALOGD("postPidFilterData length = %d", length);
     bool attached = false;
@@ -254,6 +255,109 @@ static void postPesFilterData(void *user_data, int pid, uint8_t *pes, int dataLe
     }
 }
 
+uint8_t hexCharToValue(char c) {
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    } else if (c >= 'a' && c <= 'f') {
+        return 10 + (c - 'a');
+    } else if (c >= 'A' && c <= 'F') {
+        return 10 + (c - 'A');
+    } else {
+        throw std::invalid_argument("Invalid hex character");
+    }
+}
+
+std::vector<uint8_t> hexStringToByteArray(const std::string& hexStr) {
+    std::vector<uint8_t> result;
+    ALOGE("%s: data length : %d", __FUNCTION__, hexStr.length());
+    if (hexStr.length() % 2 != 0) {
+        ALOGE("Hex string length must be even");
+        return result;
+    }
+    result.reserve(hexStr.length() / 2);
+    for (size_t i = 0; i < hexStr.length(); i += 2) {
+        uint8_t highNibble = hexCharToValue(hexStr[i]);
+        uint8_t lowNibble = hexCharToValue(hexStr[i + 1]);
+        uint8_t byte = (highNibble << 4) | lowNibble;
+        result.push_back(byte);
+    }
+    return result;
+}
+
+static PES_MAP gPesFilterMap;
+
+static void parseSectionData(const std::string &data, int id) {
+    //ALOGD("parseSectionData id: %d, data:%s", id, data.c_str());
+    Json::CharReaderBuilder readerBuilder;
+    Json::Value root;
+    JSONCPP_STRING errs;
+
+    std::istringstream jsonStream(data);
+    bool parsingSuccessful = Json::parseFromStream(readerBuilder, jsonStream, &root, &errs);
+    if (!parsingSuccessful) {
+        ALOGE("parseSectionData parse data error");
+        return;
+    }
+
+    try {
+        int filterHandle = root["filter_handle"].asInt();
+        int dataLength = root["length"].asInt();
+        std::string pidData = root["pidData"].asString();
+        std::vector<uint8_t> vData = hexStringToByteArray(pidData);
+        if (0 != vData.size()) {
+            uint8_t *sectionData = vData.data();
+            //for (int i = 0; i < vData.size(); i++) {
+            //    ALOGE("%x", sectionData[i]);
+            //}
+            postSectionFilterData(filterHandle, dataLength, sectionData);
+        } else {
+            ALOGE("hexStringToByteArray error data size is 0");
+        }
+        ALOGD("parseSectionData filter_handle : %d, length %d , pidData: %s", filterHandle, dataLength, pidData.c_str());
+    } catch (std::exception& e) {
+        ALOGE("get section json value error %s", e.what());
+    }
+    return;
+}
+
+static void parseTsData(const std::string &data, int id) {
+    Json::CharReaderBuilder readerBuilder;
+    Json::Value root;
+    JSONCPP_STRING errs;
+    std::istringstream jsonStream(data);
+    bool parsingSuccessful = Json::parseFromStream(readerBuilder, jsonStream, &root, &errs);
+    if (!parsingSuccessful) {
+        ALOGE("parseSectionData parse data error");
+        return;
+    }
+    try {
+        int dataLength = root["length"].asInt();
+        std::string pidData = root["pidData"].asString();
+        std::vector<uint8_t> vData = hexStringToByteArray(pidData);
+        if (0 != vData.size()) {
+            uint8_t *tsData = vData.data();
+            //for (int i = 0; i < vData.size(); i++) {
+            //    ALOGE("%x", sectionData[i]);
+            //}
+            int pid = (((tsData[1] & 0x1f) << 8) | tsData[2]);
+                ALOGD("parseTsData pid  [%d] !", pid );
+                PES_MAP::iterator it = gPesFilterMap.find(pid);
+                if (gPesFilterMap.end() != it) {
+                    if (NULL != it->second) {
+                        it->second->extractPesDataFromTsPacket(pid, tsData, 188);
+                    }
+                } else {
+                    postPidFilterData(FMQ_QUEUE_SIZE, tsData);
+                }
+        } else {
+            ALOGE("hexStringToByteArray error data size is 0");
+        }
+        ALOGD("parseTsData, length %d , pidData: %s", dataLength, pidData.c_str());
+    } catch (std::exception& e) {
+        ALOGE("get ts data json value error %s", e.what());
+    }
+}
+
 pthread_once_t once = PTHREAD_ONCE_INIT;
 pthread_t pid_thread;
 #ifndef DTVKIT_AIDL
@@ -269,7 +373,7 @@ DTVKitClientJni *DTVKitClientJni::GetInstance() {
     return mInstance;
 }
 
-static PES_MAP gPesFilterMap;
+//static PES_MAP gPesFilterMap;
 
 void  DTVKitClientJni::once_run(void)
 {
@@ -375,13 +479,7 @@ void*  DTVKitClientJni::pid_run(void *arg)
                         it->second->extractPesDataFromTsPacket(pid, reinterpret_cast<uint8_t*>(data), 188);
                     }
                 } else {
-                    #ifdef DTVKIT_AIDL
-                    postPidFilterData(FMQ_QUEUE_SIZE, data);
-                    #else
-                    int8_t intdata[FMQ_QUEUE_SIZE] = {0};
-                    memcpy(intdata, data, FMQ_QUEUE_SIZE * sizeof(uint8_t));
-                    postPidFilterData(FMQ_QUEUE_SIZE, intdata);
-                    #endif
+                    postPidFilterData(FMQ_QUEUE_SIZE, reinterpret_cast<uint8_t*>(data));
                 }
            } else {
                 usleep(100*1000);//100ms
@@ -452,12 +550,15 @@ void DTVKitTunerClientJni::setSubtitleFlag(int flag) {
 }
 
 void DTVKitTunerClientJni::signalCallback(const std::string &signal, const std::string &data, int id) {
-    if (signal == "dispatchPidData") {
-        //ALOGD("-signalCallback signal:%s (%d), data:%s", signal.c_str(), id, data.c_str());
-    } else {
+    if ("dispatchFilterData" == signal) { //Section data
         ALOGD("-signalCallback signal:%s (%d), data:%s", signal.c_str(), id, data.c_str());
+        parseSectionData(data, id);
+    } else if ("dispatchPidData" == signal) { //TS And PES data
+        ALOGD("-signalCallback signal:%s (%d), data:%s", signal.c_str(), id, data.c_str());
+        parseTsData(data, id);
+    } else {
+        postDvbParam(signal, data, id);
     }
-    postDvbParam(signal, data, id);
 }
 
 #else
@@ -610,7 +711,7 @@ void DTVKitServerClientJni::notifyServerState(int diedOrReconnected) {
 static void connectDtvkit(JNIEnv *env, jclass clazz __unused, jobject obj, jobject buffer)
 {
     ALOGI("ref dtvkit");
-    mpDtvkitJni  =  DTVKitClientJni::GetInstance();
+    //mpDtvkitJni  =  DTVKitClientJni::GetInstance();
     DtvkitObject = env->NewGlobalRef(obj);
     gJBuffer = (uint8_t*)env->GetDirectBufferAddress(buffer);
     gJBufSize = env->GetDirectBufferCapacity(buffer);

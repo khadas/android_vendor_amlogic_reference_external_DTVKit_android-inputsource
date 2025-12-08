@@ -22,6 +22,7 @@ import android.content.ContentProviderOperation;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.media.tv.TvContentRating;
 import android.media.tv.TvContract;
@@ -61,7 +62,7 @@ import java.util.stream.Collectors;
  */
 public class TvContractUtils {
     private static final String TAG = "TvContractUtils";
-    private static final boolean DEBUG = SystemProperties.getBoolean("vendor.tv.dtv.tis.channel.debug", false);
+    private static final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
     private static final int BATCH_OPERATION_COUNT = 60;
 
     private static final int SIGNAL_QPSK  = 1; // digital satellite
@@ -75,22 +76,13 @@ public class TvContractUtils {
     private static final int ATV_VIDEO_STD_PAL  = 1;
     private static final int ATV_VIDEO_STD_NTSC = 2;
     private static final int ATV_VIDEO_STD_SECAM = 3;
-    private static final Map<String, String> CHANNEL_SETTINGS_DEFAULT;
+    private static final Map<String, Object> CHANNEL_SETTINGS_DEFAULT;
     private static final Map<String, String> ATV_EXTRA_SETTINGS_DEFAULT;
 
     static {
         CHANNEL_SETTINGS_DEFAULT = new HashMap<>();
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_FAVOURITE, "0");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_HIDDEN, "0");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DELETE, "0");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_LOCKED, "0");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_IS_FAVOURITE, "0");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_FAVOURITE_INFO, "");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_HIDDEN, "false");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DISPLAYNAME, "");
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DISPLAY_POS, "");
-        CHANNEL_SETTINGS_DEFAULT.put(Channels.COLUMN_APP_LINK_ICON_URI, "");
-        CHANNEL_SETTINGS_DEFAULT.put(Channels.COLUMN_APP_LINK_INTENT_URI, "");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_FAV_GROUPS, 0);
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_SKIPPED, false);
 
         ATV_EXTRA_SETTINGS_DEFAULT = new HashMap<>();
         ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_AUDIO_OUT_MODE, "-1");
@@ -103,12 +95,12 @@ public class TvContractUtils {
      * @param inputId The ID of the TV input service that provides this TV channel.
      * @param channels The updated list of channels.
      */
-    public static void updateChannels(Context context, String inputId, boolean isSearched,
+    public static void updateChannels(EpgSyncJobService context, String inputId,
             final List<Channel> channels, PersistableBundle extras) {
         // hold a map from Unique String to row ID for existing channels.
         ArrayList<Pair<String, Long>> channelMap = new ArrayList<>();
         // hold a map from Unique String to old InternalProviderData for existing channels.
-        ArrayMap<String, ArrayMap<String, String>> channelUseSettingValueMap = new ArrayMap<>();
+        ArrayMap<String, ArrayMap<String, Object>> channelUseSettingValueMap = new ArrayMap<>();
         // Operations to execute
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
         LongSparseArray<String> checkData = new LongSparseArray<>();
@@ -122,6 +114,10 @@ public class TvContractUtils {
         if (syncCurrent) {
             Log.i(TAG, "searchMode:" + searchMode);
             Log.i(TAG, "hybridTvMode:" + hybridTvMode);
+            Log.i(TAG, "syncCurrent true, inputId:" + inputId);
+            if (TextUtils.isEmpty(inputId)) {
+                return;
+            }
             if (hybridTvMode == 2) {
                 sources.add(syncSignalType);
                 sources.add("ATV");
@@ -142,9 +138,12 @@ public class TvContractUtils {
         }
 
         for (String source : sources) {
+            if (!syncCurrent) {
+                inputId = context.getTvInputId(dvbSourceToInt(source));
+            }
             // 1.first get existed channels in tv.db
             cacheRelatedChannel(channelMap, checkData, channelUseSettingValueMap, context, inputId,
-                    isSearched, source, extras);
+                    source, extras);
             // 2.find new channel and channels that need to be updated
             handleUpdateOrInsert(ops, channelMap, checkData, channelUseSettingValueMap, context, inputId,
                     channels.stream()
@@ -173,8 +172,8 @@ public class TvContractUtils {
     //1.first get existed channels in tv.db
     private static void cacheRelatedChannel(
             ArrayList<Pair<String, Long>> channelMap, LongSparseArray<String> checkData,
-            ArrayMap<String, ArrayMap<String, String>> channelUseSettingValueMap, Context context,
-            String inputId, boolean isSearched, String signalType, PersistableBundle extras) {
+            ArrayMap<String, ArrayMap<String, Object>> channelUseSettingValueMap, Context context,
+            String inputId, String signalType, PersistableBundle extras) {
         Uri channelsUri = TvContract.buildChannelsUriForInput(inputId);
         String[] projection = {
                 Channels._ID, Channels.COLUMN_TYPE, Channels.COLUMN_ORIGINAL_NETWORK_ID,
@@ -214,7 +213,6 @@ public class TvContractUtils {
                 linkIntentUri = cursor.getString(8);
                 int type = cursor.getType(9);//InternalProviderData type
                 int frequency = 0;
-                String ciNumber = null;
                 if (type == Cursor.FIELD_TYPE_BLOB) {
                     byte[] internalProviderByteData = cursor.getBlob(9);
                     if (internalProviderByteData != null) {
@@ -232,7 +230,6 @@ public class TvContractUtils {
                     }
 
                     //frequency = Integer.parseInt((String) internalProviderData.get(Channel.KEY_FREQUENCY));
-                    ciNumber = (String) internalProviderData.get(Channel.KEY_CHANNEL_CI_NUMBER);
                     String setDisplayPos = (String) internalProviderData.get(Channel.KEY_SET_DISPLAY_POS);
                     String rawDisplayName = (String) internalProviderData.get(Channel.KEY_RAW_DISPLAYNAME);
                     if (!TextUtils.isEmpty(setDisplayPos)) {
@@ -250,16 +247,15 @@ public class TvContractUtils {
                 }
                 int scrambled = cursor.getInt(10);
                 String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                        originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled,
-                        frequency, ciNumber);
+                        originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled);
                 channelMap.add(new Pair<>(uniqueStr, rowId));
-                if (!isSearched) {
-                    saveRawUseSettingValuesToMap(uniqueStr, TextUtils.equals(signalType, "ATV"), channelUseSettingValueMap, internalProviderData);
-                    continue;
-                }
-                if (TvContract.Channels.TYPE_DVB_S.equals(EpgSyncJobService.getChannelTypeFilter())) {
-                    // DVB-S transponder search may have several search frequencies
-                    if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL.equals(searchMode)) {
+
+                // cache private data
+                boolean cachePrivateData = false;
+                if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_UPDATE.equals(searchMode)) {
+                    cachePrivateData = true;
+                } else if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL.equals(searchMode)) {
+                    if (TvContract.Channels.TYPE_DVB_S.equals(EpgSyncJobService.getChannelTypeFilter())) {
                         String frequencies = extras.getString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY);
                         if (!TextUtils.isEmpty(frequencies)) {
                             String[] freq_str = frequencies.split(" ");
@@ -271,21 +267,28 @@ public class TvContractUtils {
                                 }
                             }
                             if (!found) {
-                                saveRawUseSettingValuesToMap(uniqueStr, TextUtils.equals(signalType, "ATV"), channelUseSettingValueMap, internalProviderData);
+                                cachePrivateData = true;
                             }
                         } else /* TKGS update */{
-                            saveRawUseSettingValuesToMap(uniqueStr, TextUtils.equals(signalType, "ATV"), channelUseSettingValueMap, internalProviderData);
+                            cachePrivateData = true;
+                        }
+                    } else {
+                        int searchFrequency = extras.getInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, 0);
+                        if (frequency != 0 && Math.abs(searchFrequency - frequency) > 500000 /* diff below 500KHz */) {
+                            cachePrivateData = true;
                         }
                     }
-                } else {
-                    int searchFrequency = extras.getInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, 0);
-                    if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_UPDATE.equals(searchMode)
-                            || (frequency != 0 && searchFrequency != frequency
-                            && EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL.equals(searchMode))) {
-                        saveRawUseSettingValuesToMap(uniqueStr, TextUtils.equals(signalType, "ATV"), channelUseSettingValueMap, internalProviderData);
-                    }
+                } else if (!EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO.equals(searchMode)) {
+                    cachePrivateData = true;
+                }
+                if (cachePrivateData) {
+                    saveRawUseSettingValuesToMap(uniqueStr, signalType,
+                            channelUseSettingValueMap, internalProviderData);
+                } else if (TextUtils.equals(signalType, "ATV")) {
+                    setAtvAudioOutModePrefs(context, uniqueStr, -1);
                 }
             }
+            Log.i(TAG, "cacheRelated internalData size=" + channelUseSettingValueMap.size());
         } catch (Exception e) {
             Log.e(TAG, "updateChannels query Failed = " + e.getMessage());
         }
@@ -295,7 +298,7 @@ public class TvContractUtils {
     private static void handleUpdateOrInsert(
             ArrayList<ContentProviderOperation> ops, ArrayList<Pair<String, Long>> channelMap,
             LongSparseArray<String> checkData,
-            ArrayMap<String, ArrayMap<String, String>> channelUseSettingValueMap, Context context,
+            ArrayMap<String, ArrayMap<String, Object>> channelUseSettingValueMap, Context context,
             String inputId, List<Channel> channels, String signalType, PersistableBundle extras) {
         int numberToUpdate = 0;
         int numberToStable = 0;
@@ -330,26 +333,8 @@ public class TvContractUtils {
             int scrambled = channel.getScrambled();
             InternalProviderData internalProviderData;
             internalProviderData = channel.getInternalProviderData();
-            int frequency = 0;
-            String ciNumber = null;
-            if (internalProviderData != null) {
-                try {
-                    frequency = Integer.parseInt((String)internalProviderData.get(Channel.KEY_FREQUENCY));
-                } catch (Exception e) {
-                    Log.d(TAG, "updateChannels no frequency info Exception = " + e.getMessage());
-                }
-                try {
-                    ciNumber = (String)internalProviderData.get(Channel.KEY_CHANNEL_CI_NUMBER);
-                } catch (Exception e) {
-                    //Log.d(TAG, "updateChannels no ciNumber info Exception = " + e.getMessage());
-                }
-            } else {
-                Log.e(TAG, "updateChannels no internalProviderData, ignore");
-                continue;
-            }
             String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                    originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled,
-                    frequency, ciNumber);
+                    originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled);
             Long rowId = null;
             if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO.equals(searchMode)) {
                 // need to remove all old channels
@@ -374,31 +359,12 @@ public class TvContractUtils {
                     }
                 }
             }
-            ArrayMap<String, String> singleUserSettings = channelUseSettingValueMap.get(uniqueStr);
+            ArrayMap<String, Object> singleUserSettings = channelUseSettingValueMap.get(uniqueStr);
             if (singleUserSettings != null && !singleUserSettings.isEmpty()) {
                 if (DEBUG) {
                     Log.d(TAG, String.format("Mapping %s to %d", uniqueStr, rowId));
                 }
-                restoreRawUseSettingValuesToInternalProviderData(uniqueStr, TextUtils.equals(signalType, "ATV"), channelUseSettingValueMap, internalProviderData);
-                // LiveApp to correct display number
-                if (!TextUtils.isEmpty(singleUserSettings.get(Channel.KEY_SET_DISPLAYNAME))) {
-                    values.put(Channels.COLUMN_DISPLAY_NAME, singleUserSettings.get(Channel.KEY_SET_DISPLAYNAME));
-                }
-                if ("1".equals(singleUserSettings.get(Channel.KEY_SET_LOCKED))) {
-                    values.put(Channels.COLUMN_LOCKED, 1);
-                }
-                if ("1".equals(singleUserSettings.get(Channel.KEY_SET_HIDDEN))) {
-                    values.put(Channels.COLUMN_BROWSABLE, 0);
-                }
-                if ("1".equals(singleUserSettings.get(Channel.KEY_SET_DELETE))) {
-                    values.put(Channels.COLUMN_SEARCHABLE, 0);
-                }
-                if (!TextUtils.isEmpty(singleUserSettings.get(Channels.COLUMN_APP_LINK_ICON_URI))) {
-                    values.put(Channels.COLUMN_APP_LINK_ICON_URI, singleUserSettings.get(Channels.COLUMN_APP_LINK_ICON_URI));
-                }
-                if (!TextUtils.isEmpty(singleUserSettings.get(Channels.COLUMN_APP_LINK_INTENT_URI))) {
-                    values.put(Channels.COLUMN_APP_LINK_INTENT_URI, singleUserSettings.get(Channels.COLUMN_APP_LINK_INTENT_URI));
-                }
+                restoreRawUseSettingValuesToInternalProviderData(uniqueStr, signalType, channelUseSettingValueMap, internalProviderData);
             }
 
             byte[] dataByte = internalProviderData.toString().getBytes();
@@ -461,11 +427,11 @@ public class TvContractUtils {
             if (DEBUG) {
                 Log.d(TAG, " handleChannelDelete add _ID=" + rowId);
             }
+            setAtvAudioOutModePrefs(context, entry.first, -1);
             ops.add(ContentProviderOperation.newDelete(
                             TvContract.buildChannelUri(rowId))
                     .build());
         }
-//        handleDelete(ids, context);
     }
 
     // 4.delete old programs
@@ -493,7 +459,7 @@ public class TvContractUtils {
     }
 
     //5.deal insert or update channels to tv.db
-    private static void syncToDb(ArrayList<ContentProviderOperation> ops, Context context) {
+    public static void syncToDb(ArrayList<ContentProviderOperation> ops, Context context) {
         ContentResolver resolver = context.getContentResolver();
         Log.d(TAG, "syncToDb Start size: " + ops.size());
         for (int i = 0; i < ops.size(); i += BATCH_OPERATION_COUNT) {
@@ -545,102 +511,66 @@ public class TvContractUtils {
     }
 
     //cache use settings
-    private static void saveRawUseSettingValuesToMap(String uniqueKey, boolean isATv,
-            ArrayMap<String, ArrayMap<String, String>> map, InternalProviderData internalProviderData) {
+    private static void saveRawUseSettingValuesToMap(String uniqueKey, String signalType,
+            ArrayMap<String, ArrayMap<String, Object>> map, InternalProviderData internalProviderData) {
+        if (signalType.startsWith("DVB")) {
+            return;
+        }
         if (uniqueKey == null || map == null || internalProviderData == null) {
             Log.d(TAG, "saveRawUseSettingValuesToMap USER_SETTING_FLAG and USER_SETTING_FLAG_DEFAULT are not same length or null container");
             return;
         }
-        String tempStr = null;
-        ArrayMap<String, String> child = new ArrayMap<>();
-        for (Map.Entry <String, String> entry: CHANNEL_SETTINGS_DEFAULT.entrySet()) {
+        Object tempStr = null;
+        ArrayMap<String, Object> child = new ArrayMap<>();
+        for (Map.Entry <String, Object> entry: CHANNEL_SETTINGS_DEFAULT.entrySet()) {
             try {
-                tempStr = (String) internalProviderData.get(entry.getKey());
+                tempStr = internalProviderData.get(entry.getKey());
             } catch (InternalProviderData.ParseException ignored) {
             }
-            if (tempStr == null) {
-                tempStr = entry.getValue();
-            }
-            child.put(entry.getKey(), tempStr);
-        }
-        if (isATv) {
-            for (Map.Entry <String, String> entry: ATV_EXTRA_SETTINGS_DEFAULT.entrySet()) {
-                try {
-                    tempStr = (String) internalProviderData.get(entry.getKey());
-                } catch (InternalProviderData.ParseException ignored) {
-                }
-                if (tempStr == null) {
-                    tempStr = entry.getValue();
-                }
+            if (tempStr != null) {
                 child.put(entry.getKey(), tempStr);
             }
-        }
-        if (DEBUG) {
-            Log.d(TAG, "saveRawUseSettingValuesToMap uniqueKey:" + uniqueKey + "," + child);
+            if (DEBUG) {
+                Log.d(TAG, "saveRawUseSettingValuesToMap uniqueKey:" + uniqueKey + "," + child);
+            }
         }
         map.put(uniqueKey, child);
     }
 
     //restore use settings
-    private static void restoreRawUseSettingValuesToInternalProviderData(String uniqueKey, boolean isATv,
-        ArrayMap<String, ArrayMap<String, String>> map, InternalProviderData internalProviderData) {
+    private static void restoreRawUseSettingValuesToInternalProviderData(String uniqueKey, String signalType,
+        ArrayMap<String, ArrayMap<String, Object>> map, InternalProviderData internalProviderData) {
         if (uniqueKey == null || map == null || internalProviderData == null) {
             Log.w(TAG, "null data");
             return;
         }
-        String tempStr;
-        ArrayMap<String, String> child = map.get(uniqueKey);
+        if (signalType.startsWith("DVB")) {
+            return;
+        }
+        Object tempStr = null;
+        ArrayMap<String, Object> child = map.get(uniqueKey);
         if (child == null) {
             return;
         }
-        for (Map.Entry <String, String> entry: CHANNEL_SETTINGS_DEFAULT.entrySet()) {
+
+        for (Map.Entry <String, Object> entry: CHANNEL_SETTINGS_DEFAULT.entrySet()) {
             try {
                 tempStr = child.get(entry.getKey());
-                if (Channel.KEY_HIDDEN.equals(entry.getKey())) {
-                    tempStr = (String)internalProviderData.get(entry.getKey());
-                }
-                if (tempStr == null) {
-                    tempStr = entry.getValue();
-                }
-                internalProviderData.put(entry.getKey(), tempStr);
-                if (DEBUG) {
-                    Log.d(TAG, "restoreRawUseSettingValuesToInternalProviderData "
-                            + entry.getKey() + "->" + tempStr);
+                if (tempStr != null) {
+                    internalProviderData.put(entry.getKey(), tempStr);
                 }
             } catch (InternalProviderData.ParseException ignored) {
             }
         }
-        if (isATv) {
-            for (Map.Entry <String, String> entry: ATV_EXTRA_SETTINGS_DEFAULT.entrySet()) {
-                try {
-                    tempStr = child.get(entry.getKey());
-                    if (tempStr == null) {
-                        tempStr = entry.getValue();
-                    }
-                    internalProviderData.put(entry.getKey(), tempStr);
-                    if (DEBUG) {
-                        Log.d(TAG, "restoreRawUseSettingValuesToInternalProviderData "
-                                + entry.getKey() + "->" + tempStr);
-                    }
-                } catch (InternalProviderData.ParseException ignored) {
-                }
-            }
-            try {
-                int offset = internalProviderData.getInt(Channel.KEY_UNIKEY)
-                        - internalProviderData.getInt(Channel.KEY_FREQUENCY);
-                internalProviderData.put(Channel.KEY_FINE_TUNE, offset);
-                if (DEBUG) {
-                    Log.d(TAG, "restoreRawUseSettingValuesToInternalProviderData "
-                            + Channel.KEY_FINE_TUNE + "->" + offset);
-                }
-            } catch (InternalProviderData.ParseException ignored) {
-            }
+        if (tempStr != null) {
+            Log.d(TAG, "restoreRawUseSettingValuesToInternalProviderData "
+                    + uniqueKey + "->" + child);
         }
     }
 
     public static String getUniqueStrForChannel(InternalProviderData internalProviderData,
         String channelType, int originalNetworkId, int transportStreamId,
-        int serviceId, String displayNumber, int scrambled, int frequency, String ciNumber) {
+        int serviceId, String displayNumber, int scrambled) {
         boolean isATv = Channels.TYPE_PAL.equals(channelType)
                 || Channels.TYPE_NTSC.equals(channelType)
                 || Channels.TYPE_SECAM.equals(channelType);
@@ -649,10 +579,13 @@ public class TvContractUtils {
                 + "-" + transportStreamId
                 + "-" + serviceId
                 + "_" + displayNumber
-                + "_" + scrambled
-                + "-" + ciNumber);
-        int tuneFreq = frequency;
+                + "_" + scrambled);
+        int tuneFreq = 0;
+        String ciNumber = null;
         try {
+            tuneFreq = Integer.parseInt((String)internalProviderData.get(Channel.KEY_FREQUENCY));
+            ciNumber = (String) internalProviderData.get(Channel.KEY_CHANNEL_CI_NUMBER);
+            result.append("-").append(ciNumber);
             if (isATv) {
                 String signal = (String) internalProviderData.get("signal_type");
                 tuneFreq += internalProviderData.getInt("fine_tune");
@@ -743,6 +676,30 @@ public class TvContractUtils {
         }
         return channel;
     }
+
+    /**
+     * Returns the current list of channels your app provides.
+     *
+     * @param resolver Application's ContentResolver.
+     * @return List of channels.
+     */
+    public static Channel getChannelById(ContentResolver resolver, long index) {
+        // TvProvider returns programs in chronological order by default.
+        try (Cursor cursor = resolver.query(Channels.CONTENT_URI, Channel.PROJECTION,
+                Channels._ID + " =? ", new String[] { String.valueOf(index)}, null)) {
+            if (cursor == null || cursor.getCount() == 0) {
+                Log.w(TAG, "Unable to get channel id=" + index);
+                return null;
+            }
+            if (cursor.moveToNext()) {
+                return Channel.fromCursor(cursor);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "Unable to get channel id=" + index + e.getMessage());
+        }
+        return null;
+    }
+
 
     /**
      * Returns the current list of channels your app provides.
@@ -1129,6 +1086,7 @@ public class TvContractUtils {
                 break;
             case "DTMB":
                 result = TvContract.Channels.TYPE_DTMB;
+                break;
             default:
                 break;
         }
@@ -1195,6 +1153,7 @@ public class TvContractUtils {
                 break;
             case SIGNAL_DTMB:
                 result = TvContract.Channels.TYPE_DTMB;
+                break;
             default:
                 break;
         }
@@ -1288,6 +1247,46 @@ public class TvContractUtils {
                 break;
             default:
                 break;
+        }
+        return result;
+    }
+
+    private static final String ATV_MTS_SETTINGS_PREFS_NAME = "atv_mts_settings_pref";
+    public static int getAtvAudioOutModePrefs(Context context, String key){
+        SharedPreferences sp = context.getSharedPreferences(ATV_MTS_SETTINGS_PREFS_NAME, Context.MODE_PRIVATE);
+        return sp.getInt(key, -1);
+    }
+
+    public static void setAtvAudioOutModePrefs(Context context, String key, int value){
+        SharedPreferences sp = context.getSharedPreferences(ATV_MTS_SETTINGS_PREFS_NAME, Context.MODE_PRIVATE);
+        SharedPreferences.Editor editor = sp.edit();
+        if (value == -1) {
+            editor.remove(key);
+        } else {
+            editor.putInt(key, value);
+        }
+        editor.apply();
+    }
+
+    public static String[] getBRSubRatings(int parentalRatingContentIndex) {
+        String[] ISDB_RatingContent = {"BR_TV_D", "BR_TV_S", "BR_TV_V"}; // D=0, S=1, V=2
+        int[][] INDEX_MAP = {
+                {},         // 0 -> null
+                {0},        // 1 -> "Drugs" -> BR_TV_D
+                {2},        // 2 -> "Violence" -> BR_TV_V
+                {2, 0},     // 3 -> "Violence & Drugs" -> BR_TV_V, BR_TV_D
+                {1},        // 4 -> "Sex" -> BR_TV_S
+                {1, 0},     // 5 -> "Sex & Drugs" -> BR_TV_S, BR_TV_D
+                {2, 1},     // 6 -> "Violence & Sex" -> BR_TV_V, BR_TV_S
+                {2, 1, 0}   // 7 -> "Violence & Sex & Drugs" -> BR_TV_V, BR_TV_S, BR_TV_D
+        };
+        if (parentalRatingContentIndex < 0 || parentalRatingContentIndex >= INDEX_MAP.length) {
+            return new String[0];
+        }
+        int[] mapping = INDEX_MAP[parentalRatingContentIndex];
+        String[] result = new String[mapping.length];
+        for (int i = 0; i < mapping.length; i++) {
+            result[i] = ISDB_RatingContent[mapping[i]];
         }
         return result;
     }

@@ -37,6 +37,7 @@ import android.text.TextUtils;
 import android.util.Log;
 
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
+import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
 import com.droidlogic.dtvkit.companionlibrary.model.RecordedProgram;
 import com.droidlogic.dtvkit.inputsource.DataManager;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
@@ -143,7 +144,7 @@ public class GlobalSignalHandler {
                 /* freq=-1 for special stream trigger update when play */
                 parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, -1);
                 Intent intent = new Intent(mContext, DtvkitEpgSync.class);
-                intent.putExtra("inputId", DTVKIT_INPUT_ID);
+                intent.putExtra("inputId", DtvkitEpgSync.getCurrentTvInputId());
                 intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
                 intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, parameters);
                 mContext.startService(intent);
@@ -154,7 +155,7 @@ public class GlobalSignalHandler {
                 Bundle ciplusParameters = new Bundle();
                 ciplusParameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, "full");
                 Intent ciplusIntent = new Intent(mContext, DtvkitEpgSync.class);
-                ciplusIntent.putExtra("inputId", DTVKIT_INPUT_ID);
+                ciplusIntent.putExtra("inputId", DtvkitEpgSync.getCurrentTvInputId());
                 ciplusIntent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
                 ciplusIntent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, ciplusParameters);
                 mContext.startService(ciplusIntent);
@@ -264,8 +265,10 @@ public class GlobalSignalHandler {
                         keep.add(rp);
                     } else if (rp.getRecordingDurationMillis() != obj.optLong("length") * 1000
                             || rp.getRecordingDataBytes() != obj.optLong("size")) {
+                        InternalProviderData provider = rp.getInternalProviderData();
+                        boolean isLocked = provider != null && provider.getInt("isLocked") == 1;
                         update.add(RecordedProgram.fromJson(obj, diskId,
-                                disk_ids.get(diskId), DTVKIT_INPUT_ID, rp.getId()));
+                                disk_ids.get(diskId), rp.getInputId(), rp.getId(), isLocked));
                     } else {
                         keep.add(rp);
                     }
@@ -289,7 +292,7 @@ public class GlobalSignalHandler {
             if (diskId < 0) {
                 disk_ids.put(diskId, pvrPath);
             }
-            RecordedProgram p = RecordedProgram.fromJson(object, diskId, disk_ids.get(diskId), DTVKIT_INPUT_ID, -1);
+            RecordedProgram p = RecordedProgram.fromJson(object, diskId, disk_ids.get(diskId), DtvkitEpgSync.getCurrentTvInputId(), -1, false);
             if (p != null) {
                 insert.add(p);
             }
@@ -309,15 +312,10 @@ public class GlobalSignalHandler {
                 + ", keep size:" + keep.size());
 
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
-        for (RecordedProgram item : delete) {
-            ops.add(ContentProviderOperation.newDelete(
-                            TvContract.buildRecordedProgramUri(item.getId()))
-                    .build());
-        }
         for (RecordedProgram item : update) {
             ops.add(ContentProviderOperation.newUpdate(
                             TvContract.buildRecordedProgramUri(item.getId()))
-                    .withValues(item.toContentValues())
+                    .withValues(item.toUpdateContentValues())
                     .build());
         }
         for (RecordedProgram item : insert) {

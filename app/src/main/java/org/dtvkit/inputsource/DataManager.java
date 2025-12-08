@@ -8,6 +8,7 @@ import android.util.Log;
 import static android.content.Context.MODE_PRIVATE;
 
 import com.droidlogic.app.DataProviderManager;
+import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 
 public class DataManager {
 
@@ -304,7 +305,11 @@ public class DataManager {
                 defValue = VALUE_SEARCH_MODE_SATELLITE;
                 break;
             case TV_KEY_AD_MIX:
-                defValue = VALUE_AD_MIX_LEVEL;
+                if (FeatureUtil.isReferencePlusTv()) {
+                    defValue = 0;
+                } else {
+                    defValue = VALUE_AD_MIX_LEVEL;
+                }
                 break;
             case TV_KEY_AD_VOLUME:
                 defValue = VALUE_AD_VOLUME;

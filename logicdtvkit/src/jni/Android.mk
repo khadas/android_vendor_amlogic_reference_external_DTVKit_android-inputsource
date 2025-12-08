@@ -32,6 +32,7 @@ LOCAL_SHARED_LIBRARIES := \
     libhidlbase \
     libhidltransport \
     libhidlmemory \
+    libjsoncpp
 
 ifeq ($(PRODUCT_SUPPORT_TUNER_FRAMEWORK), true)
     LOCAL_MULTILIB := 32
@@ -60,7 +61,7 @@ endif
 
 LOCAL_PRELINK_MODULE := false
 LOCAL_MODULE_TAGS := optional
-
+LOCAL_CPPFLAGS += -fexceptions
 LOCAL_VENDOR_MODULE := true
 
 #LOCAL_PRIVATE_PLATFORM_APIS := true

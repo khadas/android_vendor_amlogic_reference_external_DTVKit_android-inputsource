@@ -257,6 +257,14 @@ public class ParameterManager {
         return mDvbsParaManager;
     }
 
+    public boolean getBooleanParameters(String key, boolean value) {
+        return DataProviderManager.getBooleanValue(mContext, key, value);
+    }
+
+    public void saveBooleanParameters(String key, boolean value) {
+        DataProviderManager.putBooleanValue(mContext, key, value);
+    }
+
     public void saveIntParameters(String key, int value) {
         /*SharedPreferences sp = mContext.getSharedPreferences("dish_parameter", Context.MODE_PRIVATE);
         SharedPreferences.Editor editor = sp.edit();
@@ -906,6 +914,29 @@ public class ParameterManager {
         } catch (Exception e) {
             Log.d(TAG, "getLangNameList Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
             e.printStackTrace();
+        }
+        return result;
+    }
+
+    private List<String> getLangIso639CodeList(int countryCode) {
+        List<String> result = new ArrayList<String>();
+        try {
+            JSONObject resultObj = getCountryLangs(countryCode);
+            JSONArray data = null;
+            if (resultObj != null) {
+                data = (JSONArray)resultObj.get("data");
+                if (data == null || data.length() == 0) {
+                    return result;
+                }
+                for (int i = 0; i < data.length(); i++) {
+                    String lang_iso639_code = (String)(((JSONObject)(data.get(i))).get("lang_iso639_code"));
+                    result.add(lang_iso639_code);
+                }
+            } else {
+                Log.d(TAG, "getLangIso639CodeList then get null");
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "getLangIso639CodeList Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
         }
         return result;
     }
@@ -2955,22 +2986,29 @@ public class ParameterManager {
         }
     }
 
-    public JSONObject setCIHostLanguageId(int langIndex) {
-        JSONObject resultObj = null;
-        try {
-            JSONArray args1 = new JSONArray();
-            args1.put(langIndex);
-            resultObj = DtvkitGlueClient.getInstance().request("Dvb.setCIHostLanguageId", args1);
-            if (resultObj != null) {
-                Log.d(TAG, "setCIHostLanguageId resultObj:" + resultObj.toString());
-            } else {
-                Log.d(TAG, "setCIHostLanguageId then get null");
-            }
-        } catch (Exception e) {
-            Log.d(TAG, "setCIHostLanguageId Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
-            e.printStackTrace();
+    public void setCIHostLanguageId(String langcode) {
+        Log.d(TAG, "setCIHostLanguageId langcode = " + langcode);
+        int[] currentInfo = getCurrentLangParameter();
+        if (currentInfo == null || currentInfo[0] == -1) {
+            return;
         }
-        return resultObj;
+        List<String> languageCodeList = getLangIso639CodeList(currentInfo[0]);
+        if (languageCodeList.isEmpty()) {
+            return;
+        }
+        int langIndex = languageCodeList.indexOf(langcode);
+        if (langIndex == -1) {
+            return;
+        }
+        try {
+            JSONArray args = new JSONArray();
+            args.put(langIndex);
+
+            JSONObject resultObj = DtvkitGlueClient.getInstance().request("Dvb.setCIHostLanguageId", args);
+            Log.d(TAG, "setCIHostLanguageId resultObj: " + (resultObj != null ? resultObj.toString() : "null"));
+        } catch (Exception e) {
+            Log.e(TAG, "setCIHostLanguageId Exception", e);
+        }
     }
 
     public String getTKGSOperatingMode() {
@@ -3249,5 +3287,22 @@ public class ParameterManager {
             Log.e(TAG, "getDTVNextTimeZone = " + e.getMessage());
         }
         return nextTimeZone;
+    }
+
+    public boolean dvbSetLocalLanguage(String language) {
+        try {
+            JSONArray args = new JSONArray();
+            if (language == null || language.length() != 3) {
+                Log.i(TAG, "dvbSetLocalLanguage, " + "Language code must be exactly 3 characters");
+                return true;
+            }
+            int languageCode = (language.charAt(0) << 16) | (language.charAt(1) << 8) | language.charAt(2);
+            args.put(languageCode);
+            DtvkitGlueClient.getInstance().request("Dvb.setThirdPartyLanguage", args);
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "dvbSetLocalLanguage = " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
+            return false;
+        }
     }
 }

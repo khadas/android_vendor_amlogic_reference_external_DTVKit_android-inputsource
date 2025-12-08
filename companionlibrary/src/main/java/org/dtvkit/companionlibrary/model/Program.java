@@ -48,6 +48,7 @@ public final class Program implements Comparable<Program> {
     private static final int IS_SEARCHABLE = 1;
 
     private long mId;
+    private String mPackageName;
     private long mChannelId;
     private String mTitle;
     private String mEpisodeTitle;
@@ -88,6 +89,10 @@ public final class Program implements Comparable<Program> {
      */
     public long getId() {
         return mId;
+    }
+
+    public String getPackageName() {
+        return mPackageName;
     }
 
     /**
@@ -312,6 +317,7 @@ public final class Program implements Comparable<Program> {
     public String toString() {
         return "Program{"
                 + "id=" + mId
+                + "packageName=" + mPackageName
                 + ", channelId=" + mChannelId
                 + ", title=" + mTitle
                 + ", episodeTitle=" + mEpisodeTitle
@@ -335,6 +341,7 @@ public final class Program implements Comparable<Program> {
         }
 
         mId = other.mId;
+        mPackageName = other.mPackageName;
         mChannelId = other.mChannelId;
         mTitle = other.mTitle;
         mEpisodeTitle = other.mEpisodeTitle;
@@ -370,6 +377,9 @@ public final class Program implements Comparable<Program> {
         ContentValues values = new ContentValues();
         if (mId != INVALID_LONG_VALUE) {
             values.put(TvContract.Programs._ID, mId);
+        }
+        if (!TextUtils.isEmpty(mPackageName)) {
+            values.put(TvContract.Programs.COLUMN_PACKAGE_NAME, mPackageName);
         }
         if (mChannelId != INVALID_LONG_VALUE) {
             values.put(TvContract.Programs.COLUMN_CHANNEL_ID, mChannelId);
@@ -627,6 +637,7 @@ public final class Program implements Comparable<Program> {
         public Builder(com.droidlogic.dtvkit.companionlibrary.model.Channel channel) {
             mProgram = new Program();
             mProgram.mChannelId = channel.getId();
+            mProgram.mPackageName = channel.getPackageName();
             mProgram.mDescription = channel.getDescription();
             mProgram.mInternalProviderData = channel.getInternalProviderDataByteArray();
             mProgram.mThumbnailUri = channel.getChannelLogo();
@@ -642,6 +653,11 @@ public final class Program implements Comparable<Program> {
          */
         private Builder setId(long programId) {
             mProgram.mId = programId;
+            return this;
+        }
+
+        public Builder setPackageName(String packageName) {
+            mProgram.mPackageName = packageName;
             return this;
         }
 

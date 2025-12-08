@@ -35,9 +35,9 @@ import org.droidlogic.dtvkit.MhegOverlayView;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.json.JSONObject;
 
+import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.dtvkit.inputsource.utils.Constant;
 import com.droidlogic.fragment.ParameterManager;
-
 
 public class DtvkitOverlayView extends FrameLayout {
     private static final String TAG = "DtvkitOverlayView";
@@ -61,6 +61,7 @@ public class DtvkitOverlayView extends FrameLayout {
     private KeyEvent lastMhegKey = null;
     final private static int MHEG_KEY_INTERVAL = 65;
     private int mCasOsmDisplayMode = 0;
+    private final boolean isReferencePlusTv;
 
     public static final int COMPONENT_SUBTITLE = 1;
     public static final int COMPONENT_MHEG = 2;
@@ -75,6 +76,7 @@ public class DtvkitOverlayView extends FrameLayout {
     public DtvkitOverlayView(Context context, Handler mainHandler, boolean enableCC) {
         super(context);
         Log.i(TAG, "Created" + this);
+        isReferencePlusTv = FeatureUtil.isReferencePlusTv();
         int dtvSystem = DtvkitHelper.getDtvSystem();
 
         mSubServerView = new SubtitleServerView(getContext(), mainHandler);
@@ -109,8 +111,10 @@ public class DtvkitOverlayView extends FrameLayout {
             mCasOsm = new TextView(getContext());
             addView(mCasOsm);
             mCasOsm.setVisibility(View.GONE);
-            ciOverlayView = new CiMenuView(getContext());
-            addView(ciOverlayView);
+            if (!isReferencePlusTv) {
+                ciOverlayView = new CiMenuView(getContext());
+                addView(ciOverlayView);
+            }
         }
     }
 
@@ -284,6 +288,31 @@ public class DtvkitOverlayView extends FrameLayout {
             default:
                 Log.w(TAG, "Unknown component type: " + componentType);
         }
+    }
+
+    public void showCcOverLay() {
+        if (mSubServerView != null) {
+            mSubServerView.setCcVisibility(View.VISIBLE);
+            Log.d(TAG, "mSubServerView showCcOverLay");
+        }
+
+        if (mCCSubView != null) {
+            mCCSubView.setVisibility(View.VISIBLE);
+            Log.d(TAG, "mCCSubView showCcOverLay");
+        }
+    }
+
+    public void hideCcOverLay() {
+        if (mSubServerView != null) {
+            mSubServerView.setCcVisibility(View.INVISIBLE);
+            Log.d(TAG, "mSubServerView hideCcOverLay");
+        }
+
+        if (mCCSubView != null) {
+            mCCSubView.setVisibility(View.INVISIBLE);
+            Log.d(TAG, "mCCSubView hideCcOverLay");
+        }
+
     }
 
     private void initRelativeLayout() {
@@ -659,6 +688,9 @@ public class DtvkitOverlayView extends FrameLayout {
 
     private boolean mhegKeypress(int keyCode) {
         boolean used = false;
+        if (isReferencePlusTv && keyCode == KeyEvent.KEYCODE_INFO) {
+            return false;
+        }
         try {
             JSONArray args = new JSONArray();
             args.put(keyCode);

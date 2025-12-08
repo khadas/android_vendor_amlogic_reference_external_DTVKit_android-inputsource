@@ -2,6 +2,7 @@ package org.dtvkit.inputsource.caption;
 
 import android.content.Context;
 import android.media.tv.TvTrackInfo;
+import android.os.Bundle;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
@@ -21,16 +22,17 @@ import android.util.Log;
 public class CaptionTool {
     private static final String TAG = "CaptionTool";
     private static CaptionTool mInstance;
-    private int mAtvCcIndex = -1;
-    private int mDtvCcIndex = -1;
+    private Context mContext = null;
+
     private final static int SIG_FMT_NULL = 0;
     private final static int SIG_FMT_N_M = 0x601;
     private final static int SIG_FMT_N_443 = 0x602;
     private final static int SIG_FMT_PAL_M = 0x604;
     private final static int SIG_FMT_PAL_60 = 0x605;
     private final static int SIG_STATUS_STABLE = 4;
-    private static final String ATV_CC_TRACK_INDEX = "atv_cc_index";
-    private static final String DTV_CC_TRACK_INDEX = "dtv_cc_index";
+    public static final String ATV_CC_TRACK_INDEX = "atv_cc_index";
+    public static final String DTV_CC_TRACK_INDEX = "dtv_cc_index";
+    private static final String KEY_CC_WITH_MUTE_SWITCH = "cc_with_mute_switch";
     private int mSubtitleEnable;
     private SubtitleStatusCallback mSubtitleStatusCb;
 
@@ -41,6 +43,7 @@ public class CaptionTool {
     }
 
     public void startInit(@NonNull Context context, SubtitleStatusCallback cb) {
+        mContext = context;
         try {
             JSONObject o =
                     DtvkitGlueClient.getInstance().request("Dtv.getSubtitleDefaultStatus",
@@ -52,26 +55,27 @@ public class CaptionTool {
                 Log.d(TAG, "captionTool init data:" + o);
             }
         } catch (Exception ignore) {}
-        getSavedCcIndexAsync(context);
         mSubtitleStatusCb = cb;
     }
 
     public synchronized int getSavedAtvCcChannel() {
-        return mAtvCcIndex;
+        if (mContext == null) {
+            return 0;
+        }
+        return DataProviderManager.getIntValue(mContext, ATV_CC_TRACK_INDEX, 0);
     }
 
     public synchronized int getSavedDtvCcChannel() {
-        return mDtvCcIndex;
+        if (mContext == null) {
+            return 0;
+        }
+        return DataProviderManager.getIntValue(mContext, DTV_CC_TRACK_INDEX, 0);
     }
 
-    public String startAtvCC(@NonNull Context context, int index) {
+    public String startAtvCC(int index) {
         String trackId = null;
         boolean ret = startCcInMw(index + 1);
         if (ret) {
-            if (mAtvCcIndex != index) {
-                saveCcIndexAsync(context, index, true);
-                mAtvCcIndex = index;
-            }
             trackId = createAtvTrackId(index);
         }
         return trackId;
@@ -83,16 +87,23 @@ public class CaptionTool {
 
     public List<TvTrackInfo> getAtvCcTracks() {
         List<TvTrackInfo> info = new ArrayList<>();
+        if (DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ATSC &&
+            DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ISDB) {
+            return info;
+        }
         int fmt = getAtvVideoFmt();
         if (fmt == SIG_FMT_N_M || fmt == SIG_FMT_N_443
                 || fmt == SIG_FMT_PAL_M
                 || fmt == SIG_FMT_PAL_60) {
+            Bundle bundle = new Bundle();
+            bundle.putBoolean("isAnalogTrack", true);
             for (int i = 0;i < 8; i ++) {
                 String langPrefix = (i < 4) ? "CC" : "TX";
                 int idSuffix = (i >= 4) ? (i - 4) : i;
                 String id = createAtvTrackId(i);
                 info.add(new TvTrackInfo.Builder(TvTrackInfo.TYPE_SUBTITLE,
                         id == null ? "" : id)
+                        .setExtra(bundle)
                         .setLanguage(langPrefix + (idSuffix + 1))
                         .build());
             }
@@ -100,14 +111,13 @@ public class CaptionTool {
         return info;
     }
 
-    public void selectAtvCCTrack(@NonNull Context context, final String trackId) {
+    public void selectAtvCCTrack(final String trackId) {
         int ccIndex = getCcChannelIdFromTrack(trackId);
         if (ccIndex == -1) {
             stopAtvCC();
-            saveCcIndexAsync(context, ccIndex, true);
-            mAtvCcIndex = ccIndex;
         } else {
-            startAtvCC(context, ccIndex);
+            startAtvCC(ccIndex);
+            saveCcIndex(mContext, ccIndex, true);
         }
     }
 
@@ -146,33 +156,9 @@ public class CaptionTool {
         } catch (Exception ignore) {}
     }
 
-    private void getSavedCcIndexAsync(@NonNull Context context) {
-        new Thread(() -> {
-            int defaultIndex = -1;
-            if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
-                defaultIndex = 0;
-            }
-            int atvIndex = DataProviderManager.getIntValue(context, ATV_CC_TRACK_INDEX, defaultIndex);
-            int dtvIndex = DataProviderManager.getIntValue(context, DTV_CC_TRACK_INDEX, defaultIndex);
-            synchronized (this) {
-                mAtvCcIndex = atvIndex;
-                mDtvCcIndex = dtvIndex;
-            }
-        }).start();
-    }
-
     public void saveCcIndex(@NonNull Context context, int channel, boolean isAtv) {
-        if (isAtv) {
-            mAtvCcIndex = channel;
-        } else {
-            mDtvCcIndex = channel;
-        }
-        saveCcIndexAsync(context, channel, isAtv);
-    }
-
-    private void saveCcIndexAsync(@NonNull Context context, int channel, boolean isAtv) {
-        new Thread(() -> DataProviderManager.putIntValue(
-                context, isAtv ? ATV_CC_TRACK_INDEX : DTV_CC_TRACK_INDEX, channel)).start();
+        DataProviderManager.putIntValue(
+                context, isAtv ? ATV_CC_TRACK_INDEX : DTV_CC_TRACK_INDEX, channel);
     }
 
     private String createAtvTrackId(int idx) {

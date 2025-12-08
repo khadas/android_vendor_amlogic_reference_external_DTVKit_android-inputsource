@@ -46,7 +46,7 @@ import java.util.concurrent.TimeUnit;
 public class DtvkitBackGroundSearch {
     private static final String TAG = "DtvkitBackGroundSearch";
 
-    private final com.droidlogic.dtvkit.inputsource.DataManager mDataManager;
+    private final DataManager mDataManager;
     private final ParameterManager mParameterManager;
     private boolean mStartSync = false;
     private boolean mStartSearch = false;
@@ -92,7 +92,7 @@ public class DtvkitBackGroundSearch {
         //auto scan mode
         mContext = context;
         mCurrentDvbSource = dvbSource;
-        mInputId = EpgSyncJobService.DTVKIT_INPUTID;
+        mInputId = DtvkitEpgSync.getTvInputIdFromTunerSource(dvbSource);
         mDataManager = dataManager;
         mParameterManager = parameterManager;
         mDvbConflictHandler = new DvbConflictHandler(mContext, mParameterManager, true);
@@ -170,10 +170,12 @@ public class DtvkitBackGroundSearch {
         JSONArray args = new JSONArray();
         switch (mCurrentDvbSource) {
             case ParameterManager.SIGNAL_COFDM:
-                args.put(true);
+                args.put(false);
                 break;
             case ParameterManager.SIGNAL_QAM:
                 args.put("full");
+                args.put("none");
+                args.put(false);
                 break;
             case ParameterManager.SIGNAL_QPSK:
                 args.put("quick");
@@ -183,13 +185,14 @@ public class DtvkitBackGroundSearch {
                 args.put("standby");
                 break;
             case ParameterManager.SIGNAL_ISDBT:
-                args.put(true);
+                args.put(false);
                 break;
             default:
                 break;
         }
         return args;
     }
+
     private JSONObject getLnbList() {
         DvbsParameterManager mDvbsParameterManager = mParameterManager.getDvbsParaManager();
         JSONObject lnbArgs = new JSONObject();
@@ -470,6 +473,10 @@ public class DtvkitBackGroundSearch {
     }
 
     public void handleScreenOn() {
+        Log.w(TAG, "handleScreenOn userMsg= " + mUserMsg
+                + ", needTargetRegion= "+ mNeedSetTargetRegion
+                + ", needLcnConflict= " + mNeedLcnConflict
+                + ", startSync= " + mStartSync);
         if (!TextUtils.isEmpty(mUserMsg)) {
             showTipsDialog(1, mUserMsg, false);
             mUserMsg = "";
@@ -498,7 +505,10 @@ public class DtvkitBackGroundSearch {
     }
 
     private void prepareSearchFinished( ) {
-        Log.d(TAG, "prepare Search Finished");
+        if (mParameterManager.getBooleanParameters("dtv_automatic_update_msg", false)) {
+            mUserMsg = "Channel List has been updated";
+        }
+        Log.d(TAG, "prepare Search Finished " + mUserMsg);
         stopSearch(true);
         if (ParameterManager.SIGNAL_QAM == mCurrentDvbSource
                 || ParameterManager.SIGNAL_COFDM == mCurrentDvbSource) {
@@ -716,6 +726,7 @@ public class DtvkitBackGroundSearch {
     }
 
     private void showTipsDialog(int type, String titleText, boolean isDvbt) {
+        Log.d(TAG, "showTipsDialog " + titleText);
         final AlertDialog.Builder builder = new AlertDialog.Builder(mContext);
         final AlertDialog alert = builder.create();
         final View dialogView = View.inflate(mContext, R.layout.confirm_search, null);

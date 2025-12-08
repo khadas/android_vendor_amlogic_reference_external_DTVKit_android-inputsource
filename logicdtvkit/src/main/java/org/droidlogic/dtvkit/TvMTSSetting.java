@@ -9,11 +9,14 @@
 
 package org.droidlogic.dtvkit;
 
+import android.media.tv.TvTrackInfo;
+import android.os.Bundle;
+import android.util.Log;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -612,4 +615,32 @@ public class TvMTSSetting {
         return -1;
     }
 
+    public String getAtvAudioTracks(List<TvTrackInfo> tracks) {
+        MTSMode mtsMode = getAtvMTSMode();
+        String mtsAudioSelectedId = null;
+        if (mtsMode != null) {
+            for (TvMTSSetting.Mode mode : mtsMode.getOutList()) {
+                if (mode.getName() == null || mode.getName().isEmpty())
+                    continue;
+                String mtsId = Integer.toString(mode.getValue());
+                Bundle bundle = new Bundle();
+                bundle.putBoolean("isAnalogTrack", true);
+                if (mtsMode.getOut().getName().equals(mode.getName())
+                        && mtsMode.getOut().getValue() == mode.getValue()) {
+                    mtsAudioSelectedId = mtsId;
+                }
+                bundle.putBoolean("selected",mtsAudioSelectedId == mtsId);
+                TvTrackInfo mtsAudioTrack =
+                        new TvTrackInfo.Builder(TvTrackInfo.TYPE_AUDIO, mtsId)
+                                .setLanguage(mode.getName())
+                                .setAudioChannelCount(2)
+                                .setDescription("")
+                                .setAudioDescription(false)
+                                .setExtra(bundle)
+                                .build();
+                tracks.add(mtsAudioTrack);
+            }
+        }
+        return mtsAudioSelectedId;
+    }
 }

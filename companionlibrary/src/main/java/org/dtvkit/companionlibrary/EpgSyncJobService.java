@@ -39,6 +39,11 @@ public abstract class EpgSyncJobService extends Service {
     private static final String TAG = "EpgSyncJob";
     protected static final boolean DEBUG = false;
     public static final String DTVKIT_INPUTID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW19";
+    public static final String AIR_INPUT_ID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW20";
+    public static final String CABLE_INPUT_ID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW21";
+
+    public static final String SATELLITE_INPUT_ID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW22";
+    public static final String ATV_INPUT_ID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW23";
     /** The action that will be broadcast when the job service's status changes. */
     public static final String ACTION_SYNC_STATUS_CHANGED =
             EpgSyncJobService.class.getPackage().getName() + ".ACTION_SYNC_STATUS_CHANGED";
@@ -151,6 +156,8 @@ public abstract class EpgSyncJobService extends Service {
 
     public abstract List<EventPeriod> getListOfUpdatedEventPeriods();
     public abstract long getDTVRealTime();
+    public abstract String getTvInputId();
+    public abstract String getTvInputId(int dvbSource);
 
     private EpgSyncTask mEpgSyncTask;
 

@@ -74,14 +74,11 @@ public final class Channel {
     private int mScrambled;
 
     //sync with ChannelInfo in droidlogic-tv.jar
-    public static final String KEY_IS_FAVOURITE = "is_favourite";
     public static final String KEY_IS_DATA_SERVICE = "is_data";
-    public static final String KEY_FAVOURITE_INFO = "favourite_info";
-    public static final String KEY_SET_FAVOURITE = "set_favourite";
-    public static final String KEY_HIDDEN = "hidden";
-    public static final String KEY_SET_HIDDEN = "set_hidden";
-    public static final String KEY_SET_DELETE = "set_delete";
-    public static final String KEY_SET_LOCKED = "set_locked";
+    public static final String KEY_SET_FAV_GROUPS = "fav_groups";
+    public static final String KEY_SET_DELETE = "deleted";
+    public static final String KEY_SET_LOCKED = "locked";
+    public static final String KEY_SET_SKIPPED = "skipped";
     public static final String KEY_RAW_DISPLAYNAME = "raw_displayname";
     public static final String KEY_SET_DISPLAYNAME = "set_displayname";
     public static final String KEY_RAW_DISPLAYNUMBER = "raw_displaynumber";

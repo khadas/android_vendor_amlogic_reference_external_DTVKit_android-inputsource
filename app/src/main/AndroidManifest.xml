@@ -13,6 +13,10 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <queries>
+        <package android:name="com.cltv.hybrid" />
+    </queries>
+
     <uses-permission android:name="android.permission.SET_TIME_ZONE"/>
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
@@ -46,12 +50,12 @@
     <uses-permission android:name="android.permission.CREATE_USERS" />
     <uses-permission android:name="android.permission.MANAGE_USERS" />
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.ACTION_LOCALE_CHANGED" />
     <uses-permission android:name="com.mirakulo.astrotv.service.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
     <uses-permission android:name="com.mirakulo.service.AstroTvPlugin" />
     <permission android:name="com.amlogic.tv.permission.MANAGE_OPAPP" android:protectionLevel="signature"/>
 
     <application
-        android:usesCleartextTraffic="true"
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="DTVKit Source"
@@ -60,11 +64,15 @@
         android:name="org.dtvkit.inputsource.DTvKitInputApp"
         android:enableOnBackInvokedCallback="false"
         android:defaultToDeviceProtectedStorage="true"
+        android:networkSecurityConfig="@xml/network_config"
         android:directBootAware="true"
         android:persistent="true">
 
+        <meta-data
+            android:name="tv.reference_plus_preload_category"
+            android:value="soc_1p_app;soc_utility" />
         <uses-library android:name="droidlogic.software.core" />
-        <uses-library android:name="droidlogic.dtvkit.software.core" />
+        <uses-library android:name="droidlogic.dtvkit.software.core.tuner" />
 
         <!--<activity android:name=".MainActivity">
             <intent-filter>
@@ -152,7 +160,7 @@
         </activity>
         <service android:exported="false"
             android:name=".DtvkitTvInput"
-            android:label="DTV"
+            android:label="@string/TV"
             android:permission="android.permission.BIND_TV_INPUT">
             <intent-filter android:priority="1">
                 <action android:name="android.media.tv.TvInputService" />
@@ -187,6 +195,12 @@
         <service
             android:name=".service.OpAppService"
             android:exported="true">
+        </service>
+        <service
+            android:name=".service.SingleUserService"
+            android:singleUser="true"
+            android:enabled="true"
+            android:exported="false">
         </service>
         <activity android:exported="true"
              android:name=".searchguide.FvpScanActivity">

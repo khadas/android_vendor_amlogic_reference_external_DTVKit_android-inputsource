@@ -6,17 +6,20 @@ import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.ContentProviderClient;
+import android.content.ContentProviderOperation;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.Icon;
 import android.media.AudioManager;
 import android.media.PlaybackParams;
 import android.media.tv.CommandRequest;
@@ -67,6 +70,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.MainThread;
+import androidx.annotation.NonNull;
 
 import com.amlogic.wrapper.JarWrapperFactory;
 import com.amlogic.wrapper.HbbTvManagerWrapper;
@@ -84,6 +88,7 @@ import com.droidlogic.dtvkit.inputsource.DtvkitOverlayView;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingSystem;
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
+import com.droidlogic.dtvkit.inputsource.util.MediaPlayerUtil;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.ConstantManager;
 import com.droidlogic.settings.ConvertSettingManager;
@@ -100,6 +105,7 @@ import org.droidlogic.dtvkit.TvMTSSetting;
 import org.droidlogic.dtvkit.GingaWrapper;
 import org.droidlogic.dtvkit.ginga.GingaManager;
 import org.droidlogic.dtvkit.ginga.TIASGingaSetting;
+import org.dtvkit.inputsource.audio.AdExtraSettings;
 import org.dtvkit.inputsource.caption.CaptionTool;
 import org.dtvkit.inputsource.caption.CustomerFont;
 import org.dtvkit.inputsource.cas.CasHelper;
@@ -108,6 +114,8 @@ import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
 
 import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
 import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
+
+import org.dtvkit.inputsource.utils.UserHandleDataSync;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -140,13 +148,25 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private static final int TTX_MODE_TRANSPARENT = 1;
     private static final int TTX_MODE_SEPARATE = 2;
 
-    private static final String GINGA_IGNORE_AUTO_FLAG = "persist.vendor.tv.ginga_ignore_auto";
-    private static final String GINGA_AUTH_FLAG = "persist.sys.ginga.auth";
+    private static final int NOT_SUPPORT_GINGA = 0;
+    private static final int SUPPORT_TIS_GIGNA = 1;
+    private static final int SUPPORT_TIAS_GIGNA = 2;
 
-    protected TvInputInfo mTvInputInfo;
+    private static final String GINGA_IGNORE_AUTO_FLAG = "persist.vendor.tv.ginga_ignore_auto";
+    private static final String GINGA_AUTH_FLAG = "persist.vendor.tv.ginga.auth";
+
+    protected TvInputInfo mDefaultTvInputInfo;
+    protected TvInputInfo mAirInputInfo;
+    protected TvInputInfo mCableInputInfo;
+    protected TvInputInfo mSatelliteInputInfo;
+    protected TvInputInfo mAtvInputInfo;
     protected TvInputInfo mPipTvInputInfo;
 
-    private TvInputHardwareInfo mTvInputHardwareInfo;
+    private TvInputHardwareInfo mDefaultTvInputHardwareInfo;
+    private TvInputHardwareInfo mAirTvInputHardwareInfo;
+    private TvInputHardwareInfo mCableTvInputHardwareInfo;
+    private TvInputHardwareInfo mSatelliteTvInputHardwareInfo;
+    private TvInputHardwareInfo mAtvTvInputHardwareInfo;
     private TvInputHardwareInfo mPipTvInputHardwareInfo;
 
     private SysSettingManager mSysSettingManager;
@@ -159,9 +179,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private Channel mPipDvbChannel;
 
     private final int HARDWARE_MAIN_DEVICE_ID = 19;
+    private final int HARDWARE_AIR_DEVICE_ID = 20;
+    private final int HARDWARE_CABLE_DEVICE_ID = 21;
+    private final int HARDWARE_SATELLITE_DEVICE_ID = 22;
+    private final int HARDWARE_ATV_DEVICE_ID = 23;
     private final int HARDWARE_PIP_DEVICE_ID = 119;
-
-    private Hardware mMainHardware = null;
     private Hardware mPipHardware = null;
 
     /*associate audio*/
@@ -170,6 +192,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     protected int mAudioADVolume = 100;
     private static int iAudioOutputId = 0;
 
+    private int mDefaultDtvCc = 0;
+    private int mDefaultAtvCc = 0;
     /*teletext region id*/
     private int mRegionId = 0;
 
@@ -185,8 +209,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private ContentRatingsManager mContentRatingsManager;
     private String mCurrentRatingSystem = "DVB";
-
-    private String mInputId;
 
     private TvMTSSetting mTvMTSSetting;
 
@@ -261,8 +283,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private final Object mMainTunerResourceLock = new Object();
     private Rrt5DataBaseManager mRrt5DataBaseManager = null;
     private volatile boolean mHbbtvInited = false;
-    private boolean mSubtitleEnabled = false;
     private GingaManager mGingaManager = null;
+    private volatile int mSupportGingaMethod = NOT_SUPPORT_GINGA;
+
     public DtvkitTvInput() {
         Log.i(TAG, "newInstance");
     }
@@ -283,6 +306,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     pw.println(e.getMessage());
                     e.printStackTrace();
                 }
+                return;
+            } else if (TextUtils.equals(args[0], "signal") && args.length > 2) {
+                DtvkitGlueClient.getInstance().notifyDvbCallback(args[1], args[2], 0);
                 return;
             }
         }
@@ -337,6 +363,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "Current dvb main rating = " + rating);
             if (getParentalControlAge() != rating && isParentControlEnabled) {
                 setParentalControlAge(rating);
+            }
+            if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ISDB && isParentControlEnabled) {
+                int contentIndex = getBlockedRatingContentIndex();
+                if (getParentalControlContentIndex() != contentIndex) {
+                    setParentalControlContentIndex(contentIndex);
+                }
             }
         }
     }
@@ -408,7 +440,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     } else if (ConstantManager.ACTION_EWS_CLOSE.equals(command)) {
                         //am broadcast -a "action_ews" --es ews_command "action_ews_close"
                         if (mainSession != null) {
-                            mainSession.notifySessionEvent(ConstantManager.ACTION_EWS_CLOSE, null);
+                            mainSession.notifySessionEvent(ConstantManager.ACTION_EWS_CLOSE, new Bundle());
                         }
                     }
                 }
@@ -593,7 +625,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     sendEmptyMessageToInputThreadHandler(MSG_STOP_MONITOR_SYNCING);
                     if (mainSession != null) {
                         mainSession.sendBundleToAppByTif(ConstantManager.EVENT_CHANNEL_LIST_UPDATED, bundle);
-                        mainSession.sendMsgTsUpdate();
+                        mainSession.sendMsgTsUpdate(1000);
                     }
                 } else {
                     Log.d(TAG, "syncReceiver, ignore Msg is from:" + from);
@@ -624,6 +656,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         Log.i(TAG, "onCreate");
         mHandlerThread = new HandlerThread("DtvkitInputWorker");
         mHandlerThread.start();
+
+        if (mBackgroundTuner == null && FeatureUtil.getFeatureSupportTunerFramework()) {
+            Tuner tuner = new Tuner(this, null, PRIORITY_HINT_USE_CASE_TYPE_BACKGROUND);
+            mBackgroundTuner = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_BACKGROUND);
+        }
+
         mRrt5DataBaseManager = new Rrt5DataBaseManager(getApplicationContext());
         initInputThreadHandler();
         mTvInputManager = (TvInputManager) this.getSystemService(Context.TV_INPUT_SERVICE);
@@ -656,7 +694,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         setDnsProp();
         sendEmptyMessageToInputThreadHandler(MSG_START_CA_SETTINGS_SERVICE);
         sendEmptyMessageToInputThreadHandler(MSG_CHECK_TV_PROVIDER_READY);
-        sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
+        sendEmptyMessageToInputThreadHandler(MSG_UPDATE_GINGA_SERVICE_STATE);
+        //sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
 
         CasHelper.getInstance().init(this);
         Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
@@ -672,6 +711,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     protected static final int MSG_START_MONITOR_SYNCING = 6;
     protected static final int MSG_STOP_MONITOR_SYNCING = 7;
     protected static final int MSG_CHECK_PIN_CODE_CHANGED = 8;
+    protected static final int MSG_UPDATE_GINGA_SERVICE_STATE = 9;
 
     protected static final int PERIOD_RIGHT_NOW = 0;
     protected static final int PERIOD_CHECK_TV_PROVIDER_DELAY = 200;
@@ -701,6 +741,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         mContentRatingsManager.update();
                         updateParentalControl();
                         initDtvkitTvInput();
+                        sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
                     }
                     break;
                 }
@@ -746,14 +787,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                         }
                         if (needStopRecordingAndTimeshift) {
-                            if (mRecordingStarted) {
-                                mRecordingSession.doStopRecording();
+                            if (FeatureUtil.isReferencePlusTv()) {
+                                if (mRecordingStarted) {
+                                    mRecordingSession.doStopRecording();
+                                }
                             }
                             if (getMainTunerSession() != null) {
                                 getMainTunerSession().sendMsgTryStopTimeshift(0);
                             }
                         }
                     }
+                    break;
+                } case MSG_UPDATE_GINGA_SERVICE_STATE: {
+                    gingaSupportMethod();
+                    createGingaManager();
                     break;
                 }
                 default:
@@ -775,7 +822,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         Bundle parameters = new Bundle();
         parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, "full");
         Intent intent = new Intent(this, DtvkitEpgSync.class);
-        intent.putExtra("inputId", mInputId);
+        //intent.putExtra("inputId", mInputId);
         intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, "updateDtvkitDatabase");
         intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, parameters);
         startService(intent);
@@ -815,7 +862,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         boolean result = false;
         ContentProviderClient tvProvider = this.getContentResolver()
                 .acquireContentProviderClient(TvContract.AUTHORITY);
-        if (tvProvider != null) {
+        if (tvProvider != null && UserHandleDataSync.checkDataMovedForCurrentUser(getApplicationContext())) {
             result = true;
             tvProvider.close();
             Log.d(TAG, "checkTvProviderAvailable ready");
@@ -845,18 +892,27 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         boolean first = PropSettingManager.getBoolean(firstProp, true);
         if (first) {
             mInputThreadHandler.post(() -> {
-                String iso = ParameterManager.getCurrentCountryIso3Name();
-                CountryTimeZone zone = new CountryTimeZone();
-                String[] time = zone.getTimezone(iso);
-                if (time != null) {
-                    int timeOffset = TimeZone.getTimeZone(time[0]).getRawOffset();
-                    Log.i(TAG, "country:" + iso + ", timezone:" + timeOffset / 1000);
-                    mParameterManager.setTimeZone(timeOffset / 1000);
-                    if (time.length > 1) {
-                        mParameterManager.setCountryRegionId(1); // The default is 1, currently only Russia and Brazil will match
+                // default standby mode
+                mParameterManager.saveIntParameters(ParameterManager.AUTO_SEARCHING_MODE, 1);
+                if (!FeatureUtil.isReferencePlusTv()) {
+                    String iso = ParameterManager.getCurrentCountryIso3Name();
+                    CountryTimeZone zone = new CountryTimeZone();
+                    String[] time = zone.getTimezone(iso);
+                    if (time != null) {
+                        int timeOffset = TimeZone.getTimeZone(time[0]).getRawOffset();
+                        Log.i(TAG, "country:" + iso + ", timezone:" + timeOffset / 1000);
+                        mParameterManager.setTimeZone(timeOffset / 1000);
+                        if (time.length > 1) {
+                            mParameterManager.setCountryRegionId(1); // The default is 1, currently only Russia and Brazil will match
+                        }
+                        AlarmManager mAlarmManager = (AlarmManager) this.getSystemService(Context.ALARM_SERVICE);
+                        mAlarmManager.setTimeZone(time[0]);
                     }
-                    AlarmManager mAlarmManager = (AlarmManager) this.getSystemService(Context.ALARM_SERVICE);
-                    mAlarmManager.setTimeZone(time[0]);
+                }
+                String language = Locale.getDefault().getISO3Language();
+                if (!TextUtils.isEmpty(language)) {
+                    mParameterManager.dvbSetLocalLanguage(language);
+                    mParameterManager.setCIHostLanguageId(language);
                 }
                 PropSettingManager.setProp(firstProp, "false");
             });
@@ -923,6 +979,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 CustomerFont.initFontInTread(getApplicationContext());
             }
         }
+        AdExtraSettings.getInstance().startInit(getApplicationContext());
         mParameterManager.initTextCharSet();
         mCusFeatureSubtitleCfg = getCustomFeatureSubtitleCfg();
         mCusFeatureAudioCfg = getCustomFeatureAudioCfg();
@@ -953,10 +1010,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mAutoTimeManager.start();
         }
         firstSync();
-        if (mBackgroundTuner == null && FeatureUtil.getFeatureSupportTunerFramework()) {
-            Tuner tuner = new Tuner(this, null, PRIORITY_HINT_USE_CASE_TYPE_BACKGROUND);
-            mBackgroundTuner = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_BACKGROUND);
-        }
         Log.d(TAG, "initDtvkitTvInput end");
         mIsInited = true;
     }
@@ -966,10 +1019,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         numRecorders = recordingGetNumRecorders();
     }
 
-    private synchronized void updateTunerNumber() {
+    private synchronized void updateTunerNumber(TvInputInfo tvInputInfo) {
         Log.d(TAG, "updateTunerNumber start");
         int realNumTuners = getNumTuners();
         int numTuners = realNumTuners;
+        int hwId = HARDWARE_MAIN_DEVICE_ID;
         if (numTuners > 0) {
             boolean multiFrequencySupport = false;
             boolean supportPip = FeatureUtil.getFeatureSupportPip();
@@ -995,9 +1049,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             }
             boolean noChange = true;
-            if (mTvInputInfo != null) {
-                Bundle bundle = mTvInputInfo.getExtras();
+            if (tvInputInfo != null) {
+                Bundle bundle = tvInputInfo.getExtras();
                 if (bundle != null) {
+                    hwId = bundle.getInt("hwId");
                     if (supportPip != bundle.getBoolean(PropSettingManager.ENABLE_PIP_SUPPORT, false)) {
                         Log.d(TAG, "updateTunerNumber pip support new status = " + supportPip);
                         noChange = false;
@@ -1007,12 +1062,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         noChange = false;
                     }
                 }
-                if (mTvInputInfo.getTunerCount() != numTuners) {
+                if (tvInputInfo.getTunerCount() != numTuners) {
                     Log.d(TAG, "updateTunerNumber new tunerCount = " + numTuners
-                            + ", old tunerCount = " + mTvInputInfo.getTunerCount());
+                            + ", old tunerCount = " + tvInputInfo.getTunerCount());
                     noChange = false;
                 } else {
-                    TvInputInfo latestInfo = mTvInputManager.getTvInputInfo(mTvInputInfo.getId());
+                    TvInputInfo latestInfo = mTvInputManager.getTvInputInfo(tvInputInfo.getId());
                     if (latestInfo != null && latestInfo.getTunerCount() != numTuners) {
                         Log.d(TAG, "updateTunerNumber getTunerCount in TIF = " + latestInfo.getTunerCount());
                         noChange = false;
@@ -1026,15 +1081,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return;
             }
             Bundle extras = new Bundle();
+            extras.putInt("hwId", hwId);
             extras.putBoolean(PropSettingManager.ENABLE_PIP_SUPPORT, supportPip);
             extras.putBoolean(PropSettingManager.ENABLE_FCC_SUPPORT, supportFcc);
             extras.putBoolean(PropSettingManager.ENABLE_MULTI_FREQUENCY_SUPPORT, multiFrequencySupport);
             extras.putInt(PropSettingManager.ENABLE_TUNER_NUMBER, realNumTuners);
-            mTvInputInfo = buildTvInputInfo(mTvInputHardwareInfo, numTuners, false, extras);
+            tvInputInfo = buildTvInputInfo(getHardwareInfo(tvInputInfo), numTuners, false, extras);
         } else {
-            mTvInputInfo = buildTvInputInfo(mTvInputHardwareInfo, 1, false, null);
+            Bundle extras = new Bundle();
+            extras.putInt("hwId", hwId);
+            tvInputInfo = buildTvInputInfo(getHardwareInfo(tvInputInfo), 1, false, extras);
         }
-        mTvInputManager.updateTvInputInfo(mTvInputInfo);
+        mTvInputManager.updateTvInputInfo(tvInputInfo);
         Log.d(TAG, "updateTunerNumber end");
     }
 
@@ -1125,11 +1183,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (inputId.contains(String.valueOf(HARDWARE_PIP_DEVICE_ID))) {
             if (FeatureUtil.getFeatureSupportPip()) {
                 initDtvkitTvInput();
-                session = new DtvkitPipTvSession(this, sessionId);
+                session = new DtvkitPipTvSession(this, inputId, sessionId);
             }
         } else {
             initDtvkitTvInput();
-            session = new DtvkitMainTvSession(this, sessionId);
+            session = new DtvkitMainTvSession(this, inputId, sessionId);
         }
         addTunerSession(session);
         createHbbTvManager();
@@ -1145,10 +1203,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         initDtvkitTvInput();
         if (inputId.contains(String.valueOf(HARDWARE_PIP_DEVICE_ID))) {
             if (FeatureUtil.getFeatureSupportPip()) {
-                session = new DtvkitPipTvSession(this);
+                session = new DtvkitPipTvSession(this, inputId);
             }
         } else {
-            session = new DtvkitMainTvSession(this);
+            session = new DtvkitMainTvSession(this, inputId);
         }
         addTunerSession(session);
         createHbbTvManager();
@@ -1232,8 +1290,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     protected void setInputId(String name) {
-        mInputId = name;
-        Log.d(TAG, "set input id to " + mInputId);
+        //mInputId = name;
+        //Log.d(TAG, "set input id to " + mInputId);
     }
 /*
     private class DtvkitOverlayView extends FrameLayout {
@@ -1602,6 +1660,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 */
 
+    private void resetCcIndex() {
+        CaptionTool.getInstance().saveCcIndex(getApplicationContext(), mDefaultAtvCc, true);
+        CaptionTool.getInstance().saveCcIndex(getApplicationContext(), mDefaultDtvCc, false);
+    }
+
     private final DtvkitGlueClient.SignalHandler mChannelUpdateHandler = (signal, data) -> {
         if (signal.equals("DvbUpdatedChannel")) {
             Log.i(TAG, "DvbUpdatedChannel");
@@ -1672,6 +1735,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private Program mProgram = null;
         private Context mContext;
         private String mInputId;
+        private TvInputInfo mTvInputInfo;
         private long startRecordTimeMillis = 0;
 
         private String recordingUri = null;
@@ -1702,11 +1766,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             initDvrRecordTuner(context);
             mContext = context;
             mInputId = inputId;
+            mTvInputInfo = mTvInputManager.getTvInputInfo(mInputId);
             mCurrentRecordIndex = mDtvkitRecordingSessionCount;
             if (numRecorders == 0) {
                 updateRecorderNumber();
             }
-            updateTunerNumber();
+            updateTunerNumber(mTvInputInfo);
             initRecordWorkThread();
             Log.i(TAG, "DtvkitRecordingSession create");
         }
@@ -2218,6 +2283,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             try {
                 data.put(RecordedProgram.RECORD_FILE_PATH, currentPath);
                 data.put(RecordedProgram.RECORD_STORAGE_EXIST, pathExist);
+                data.put(RecordedProgram.RECORD_LOCKED, mChannel.isLocked() ? 1 : 0);
                 data.put(RecordedProgram.RECORD_SERVICE_TYPE,
                         channel.getServiceType().equals(TvContract.Channels.SERVICE_TYPE_AUDIO) ? TvContract.Channels.SERVICE_TYPE_AUDIO : TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO);
             } catch (Exception e) {
@@ -2419,12 +2485,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     public class DtvkitPipTvSession extends DtvkitTvInputSession {
 
-        DtvkitPipTvSession(DtvkitTvInput service, String sessionId) {
+        DtvkitPipTvSession(DtvkitTvInput service, String inputId, String sessionId) {
             super(service, sessionId, true);
         }
 
-        DtvkitPipTvSession(DtvkitTvInput service) {
-            super(service, true);
+        DtvkitPipTvSession(DtvkitTvInput service, String inputId) {
+            super(service, inputId, true);
         }
 
         @Override
@@ -2473,6 +2539,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         @Override
         protected void preFirstTune() {
+            super.preFirstTune();
             setSurfaceTunnelId(INDEX_FOR_PIP, 2);
         }
 
@@ -2517,13 +2584,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private Uri mFccNextBufferUri = null;
         private boolean isDvrSession = false;
 
-        DtvkitMainTvSession(DtvkitTvInput service, String sessionId) {
-            super(service, sessionId, false);
+        DtvkitMainTvSession(DtvkitTvInput service, String inputId, String sessionId) {
+            super(service, inputId, sessionId, false);
             init();
         }
 
-        DtvkitMainTvSession(DtvkitTvInput service) {
-            super(service, false);
+        DtvkitMainTvSession(DtvkitTvInput service, String inputId) {
+            super(service, inputId, false);
             init();
         }
 
@@ -2557,10 +2624,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mMainHardware != null) {
                 return;
             }
-            Hardware hardware = mTvInputManager.acquireTvInputHardware(HARDWARE_MAIN_DEVICE_ID,
+            Hardware hardware = mTvInputManager.acquireTvInputHardware(getHardwareId(mTvInputInfo),
                     mTvInputInfo, mHardwareCallback);
             if (hardware == null) {
-                Log.e(TAG, "Failed to acquire TvHardware:" + HARDWARE_MAIN_DEVICE_ID);
+                Log.e(TAG, "Failed to acquire TvHardware:" + getHardwareId(mTvInputInfo));
             } else {
                 hardware.setStreamVolume(1.0f);
             }
@@ -2571,13 +2638,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected void releaseTvHardware() {
             super.releaseTvHardware();
             if (mMainHardware != null) {
-                mTvInputManager.releaseTvInputHardware(HARDWARE_MAIN_DEVICE_ID, mMainHardware);
+                mTvInputManager.releaseTvInputHardware(getHardwareId(mTvInputInfo), mMainHardware);
                 mMainHardware = null;
             }
         }
 
         @Override
         protected void preFirstTune() {
+            super.preFirstTune();
             setSurfaceTunnelId(INDEX_FOR_MAIN, 1);
             int aspect_mode = PQFeatureCompat.getInstance(mContext).getDisplayMode(SystemControlManager.SourceInput.DTV.toInt());
             setTVAspectMode(aspect_mode == DISPLAY_MODE_NORMAL ? ASPECT_MODE_AUTO : ASPECT_MODE_CUSTOM);
@@ -2609,6 +2677,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else {
                     mCanPlay = false;
                 }
+                writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+                MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
             }
             return super.onSetSurface(surface);
         }
@@ -2740,7 +2810,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "init atv play status");
                         atvPlayerStop();
                     }
-                    mMainHardware.setSurface(null, null);
+                    // affect atv to dtv blue func
+                    //mMainHardware.setSurface(null, null);
                     if (Channel.isATV(newChannel)) {
                         Log.d(TAG, "result=" + mMainHardware.setSurface(mSurface, mMainStreamConfig[1]));
                     } else if (!FeatureUtil.getFeatureSupportTunerFramework()) {
@@ -2757,12 +2828,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     playResult = playerPlay_ATV(newChannel);
                     TvMTSSetting.MTSMode mode = mTvMTSSetting.getAtvMTSMode();
                     if (mode != null) {
-                        int channelOutMode = newChannel.getInternalProviderData().getInt("audio_out_mode");
-                        if (mode.getSTD().getValue() == TvMTSSetting.BTSC_STD && channelOutMode < 0) {
-                            List<TvMTSSetting.Mode> mtsModeList = mode.getOutList();
-                            channelOutMode = mtsModeList.get(mtsModeList.size() - 1).getValue();
-                            Log.d(TAG, "Use prefer mode:" + channelOutMode);
-                        }
+                        InternalProviderData internalProviderData = newChannel.getInternalProviderData();
+                        String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, newChannel.getType(),
+                                newChannel.getOriginalNetworkId(), newChannel.getTransportStreamId(), newChannel.getServiceId(),
+                                newChannel.getDisplayNumber(), newChannel.getScrambled());
+                        int channelOutMode = TvContractUtils.getAtvAudioOutModePrefs(getApplicationContext(), uniqueStr);
                         setATVMtsMode(channelOutMode);
                     }
                 } else {
@@ -2822,9 +2892,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     public abstract class DtvkitTvInputSession extends Session {
         protected final String TAG = getClass().getSimpleName() + "@" + mDtvkitTvInputSessionCount;
+        protected String mInputId = null;
+        protected TvInputInfo mTvInputInfo = null;
+        protected Hardware mMainHardware;
         protected Channel mTunedChannel = null;
+        protected Channel mBakChannel = null;
         protected final Context mContext;
-
+        private boolean mCaptionEnabled = false; // control subtitle view
         private List<TvTrackInfo> mTunedTracks = new ArrayList<>();
         private Uri recordProgramUri = null;
         private long originalStartPosition = TvInputManager.TIME_SHIFT_INVALID_TIME;
@@ -2869,12 +2943,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private AudioManager mAudioManager;
         private int mCurrentAudioTrackId = -1;
         private ProviderSync mProviderSync = null;
-
         private long mLastTuneTime = 0;
         private boolean mIsTeletextStarted = false;
         private boolean mIsMhepAppStarted = false;
         private AlertDialog mProDialog;
         private AtscEasHandler mEasHandler = null;
+        private boolean hasTunedToBarkerChannel = false;
+        private Channel mPreviousChannel = null;
         private boolean mNeedReTuneSubtitle = true;
 
         private final TuneInfo mTuneInfo = new TuneInfo();
@@ -2933,14 +3008,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
             private State state;
         }
-        DtvkitTvInputSession(DtvkitTvInput service, String sessionId, boolean isPip) {
-            this(service, isPip);
+
+        DtvkitTvInputSession(DtvkitTvInput service, String inputId, String sessionId, boolean isPip) {
+            this(service, inputId, isPip);
             initLiveTuner(service, sessionId, isPip);
         }
 
-        DtvkitTvInputSession(DtvkitTvInput service, boolean isPip) {
+        DtvkitTvInputSession(DtvkitTvInput service, String inputId, boolean isPip) {
             super(service.getApplicationContext());
             mContext = service.getApplicationContext();
+            mInputId = inputId;
+            mTvInputInfo = mTvInputManager.getTvInputInfo(inputId);
             outService = service;
             mIsPip = isPip;
             mCurrentSessionIndex = mDtvkitTvInputSessionCount++;
@@ -2961,11 +3039,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
                 AtscEasHandler.AtscEasCallback easCallback = new AtscEasHandler.AtscEasCallback() {
                     @Override
-                    public void onEasState(boolean state, Uri uri) {
-                        super.onEasState(state, uri);
+                    public void onEasState(boolean state, Uri uri, String text) {
+                        super.onEasState(state, uri, text);
                         Bundle bundle = new Bundle();
                         Settings.Global.putInt(getContentResolver(), "tv_eas_state", state ? 1:0);
                         bundle.putInt(AtscEasHandler.SIG_INFO_EAS_STATUS, state ? 1: 0);
+                        bundle.putString("eas_text", text);
                         notifySessionEvent(AtscEasHandler.SIG_INFO_EAS_EVENT, bundle);
                         if (mHandlerThreadHandle != null) {
                             mHandlerThreadHandle.obtainMessage(
@@ -3009,7 +3088,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (numRecorders == 0) {
                     updateRecorderNumber();
                 }
-                updateTunerNumber();
+                updateTunerNumber(mTvInputInfo);
                 if (numActiveRecordings < numRecorders) {
                     timeshiftAvailable.setYes(true);
                 } else {
@@ -3091,12 +3170,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (volume == 0) {
                     playerSetMute(true, index);
                 } else {
-                    if (volume == 1.0f) {
-                        playerSetAdParams(0);
-                    }
-                    if (playerGetMute(index)) {
-                        playerSetMute(false, index);
-                    }
+                    playerSetMute(false, index);
                     // set volume
                     if (FeatureUtil.getFeatureSupportTunerFramework()) {
                          if (mIsPip) {
@@ -3133,6 +3207,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mView.setOverlayTarget();
             mView.setOverlaySubtitleListener();
+            mView.hideCcOverLay(); // hide default
             if (mHbbtvInited && ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
                 initHbbtvResource();
             }
@@ -3164,7 +3239,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.d(TAG, "don't create GingaManager, because not ISDB source");
                 return;
             }
-            if (false == FeatureUtil.getFeatureSupportGinga()) {
+            if ((false == FeatureUtil.getFeatureSupportGinga()) || (!PropSettingManager.getBoolean(GINGA_AUTH_FLAG, true))) {
+                Log.d(TAG, "GINGA is disabled or GINGA_AUTH_FLAG is false, not launch ginga");
                 return;
             }
             try {
@@ -3273,6 +3349,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mWinWidth = width;
             mWinHeight = height;
+            if (FeatureUtil.isReferencePlusTv()) {
+                if (mHandlerThreadHandle != null) {
+                    mHandlerThreadHandle.removeMessages(MSG_CHECK_BAEKER_CHANNEL);
+                    mHandlerThreadHandle.sendEmptyMessage(MSG_CHECK_BAEKER_CHANNEL);
+                }
+            }
             if (mView != null) {
                 mView.setSize(width, height);
             }
@@ -3280,6 +3362,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         @Override
         public boolean onTune(Uri channelUri, Bundle params) {
+            if (params != null) {
+                mDefaultAtvCc = params.getInt(CaptionTool.ATV_CC_TRACK_INDEX, mDefaultAtvCc);
+                mDefaultDtvCc = params.getInt(CaptionTool.DTV_CC_TRACK_INDEX, mDefaultDtvCc);
+            }
             if (params != null && params.getBoolean("from_ginga")) {
                 if (params.getBoolean("cancel")) {
                     mHandlerThreadHandle.removeMessages(MSG_ON_TUNE);
@@ -3567,6 +3653,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.e(TAG, "Abort tune because of mSessionState:" + mSessionState);
                 return;
             }
+            Uri updateChannelUri = channelUri;
             mSessionState = SessionState.TUNED;
             initTimeShift();
             Log.i(TAG, "onTuneByHandlerThreadHandle " + channelUri);
@@ -3576,11 +3663,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 //                mMainHandle.sendEmptyMessage(MSG_SHOW_TUNING_IMAGE);
                 mMainHandle.removeMessages(MSG_SET_TELETEXT_MIX_NORMAL);
                 mMainHandle.sendEmptyMessage(MSG_SET_TELETEXT_MIX_NORMAL);
+                mMainHandle.post(() -> { if (mView != null) mView.hideEWBSAlarmView(); });
+                MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
             }
             if (mHandlerThreadHandle != null) {
                 mHandlerThreadHandle.removeMessages(MSG_DATA_SERVICE_EVENT);
             }
+            resetCcIndex();
             Channel targetChannel = TvContractUtils.getChannel(mContentResolver, channelUri);
+            if (FeatureUtil.isReferencePlusTv()) {
+                if (ContentUris.parseId(channelUri) == -1) {
+                    targetChannel = createDummyDTvChannel();
+                }
+            }
             if (channelUri == null) {
                 targetChannel = createDummyATvChannel();
             } else if (2147483647 == ContentUris.parseId(channelUri)) {
@@ -3595,7 +3690,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         || ParameterManager.SIGNAL_ANALOG == dvbSource
                         || ParameterManager.SIGNAL_ATSC_T == dvbSource
                         || ParameterManager.SIGNAL_ATSC_C == dvbSource) {
-                        firstDbValidChannel = createDummyATvChannel();
+                        if (FeatureUtil.isReferencePlusTv()) {
+                            firstDbValidChannel = createDummyDTvChannel();
+                        } else {
+                            firstDbValidChannel = createDummyATvChannel();
+                        }
                     } else {
                         //if no channel,stop play
                         onFinish(false, false);
@@ -3610,10 +3709,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         return;
                     }
                 } else {
-                   Log.i(TAG, "Cannot find " + channelUri
-                        + ", tuneTo _ID = " + firstDbValidChannel.getId()
-                        + " " + firstDbValidChannel.getDisplayName());
-                   notifyChannelRetuned(TvContract.buildChannelUri(firstDbValidChannel.getId()));
+                    Log.i(TAG, "Cannot find " + channelUri
+                            + ", tuneTo _ID = " + firstDbValidChannel.getId()
+                            + " " + firstDbValidChannel.getDisplayName());
+                    updateChannelUri = TvContract.buildChannelUri(firstDbValidChannel.getId());
+                    notifyChannelRetuned(updateChannelUri);
                 }
                 targetChannel = firstDbValidChannel;
             }
@@ -3641,7 +3741,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else {
                 dvbUri = getChannelInternalDvbUri(targetChannel);
             }
-            notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_TUNING);
+            Channel lastChannel = mTunedChannel;
+            //mTunedChannel = targetChannel;
+            if (!FeatureUtil.isReferencePlusTv() || (targetChannel != null && targetChannel.getId() != -1)) {
+                mBakChannel = targetChannel;
+                notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_TUNING);
+            }
 
             if (isIpChannel(targetChannel)) {
                 Log.d(TAG, "do IP channel tune");
@@ -3660,12 +3765,21 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         DroidAudioManager.DROID_AUDIO_CMD_AD_SWITCH_ENABLE, mAudioADAutoStart ? 1 : 0, 0, 0);
             }
             mTuneInfo.isDTv = !Channel.isATV(targetChannel);
-            boolean playResult = doTune(mTunedChannel, targetChannel, channelUri, dvbUri, mhegTune);
-            if (channelUri == null && Channel.isATV(targetChannel)) {
+            boolean playResult = doTune(lastChannel, targetChannel, updateChannelUri, dvbUri, mhegTune);
+            if (updateChannelUri == null && Channel.isATV(targetChannel)) {
                 notifySessionEvent(ConstantManager.EVENT_TUNE_ATV_SNOW, null);
             }
             if (!isSessionAvailable()) {
                 return;
+            }
+            if (!Channel.isATV(targetChannel)) {
+                String curTypeFilter = EpgSyncJobService.getChannelTypeFilter();
+                if (!targetChannel.getType().contains(curTypeFilter)) {
+                    int dvbSource = getCurrentDvbSource();
+                    String dest = TvContractUtils.dvbSourceToChannelTypeString(dvbSource);
+                    EpgSyncJobService.setChannelTypeFilter(dest);
+                    Log.i(TAG, "setChannelTypeFilter from " + curTypeFilter + " to " + dest);
+                }
             }
             if (!playResult) {
                 notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN);
@@ -3676,7 +3790,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 event.putString(ConstantManager.KEY_INFO, "No play path available");
                 notifySessionEvent(ConstantManager.EVENT_RESOURCE_BUSY, event);
             } else {
-                notifyTuned(channelUri);
+                notifyTuned(updateChannelUri);
+                if (FeatureUtil.isReferencePlusTv()) {
+                    updateTrackAndSelect(true); // update track in advance for cltv
+                }
             }
             if (FeatureUtil.getFeatureSupportFillSurface()) {
                 sendFillSurface();
@@ -3693,7 +3810,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.w(TAG, "Session is released!!!");
                 return;
             }
-
+            releaseTvHardware();
             if (null != mTIASRequestManager) {
                 mTIASRequestManager.releaseResource();
             }
@@ -3747,7 +3864,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected void onFinishAsync(final boolean noStopATv, final boolean ignoreFcc) {
             if (mHandlerThreadHandle != null) {
                 mHandlerThreadHandle.removeMessages(MSG_ON_TUNE);
-                mHandlerThreadHandle.postAtFrontOfQueue(() -> onFinish(noStopATv, ignoreFcc));
+                mHandlerThreadHandle.post(() -> onFinish(noStopATv, ignoreFcc));
             }
         }
 
@@ -3794,6 +3911,21 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
+        private Channel createDummyDTvChannel() {
+            InternalProviderData data = new InternalProviderData();
+            return new Channel.Builder()
+                    .setType(TvContract.Channels.TYPE_ATSC_T)
+                    .setDisplayNumber("0")
+                    .setServiceType(TvContract.Channels.SERVICE_TYPE_AUDIO_VIDEO)
+                    .setOriginalNetworkId(0)
+                    .setTransportStreamId(0)
+                    .setServiceId(0)
+                    .setInternalProviderData(data)
+                    .setLocked(0)
+                    .setChannelAntennaType(0)
+                    .build();
+        }
+
         private Channel createDummyATvChannel() {
             InternalProviderData data = new InternalProviderData("ATV");
             try {
@@ -3825,12 +3957,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
 
         public void onSetCaptionEnabled(boolean enabled) {
-            Log.i(TAG, "onSetCaptionEnabled, oldEnabledState : " + mSubtitleEnabled + ", newEnabledState : " + enabled);
-            if (mSubtitleEnabled != enabled) {
-                mSubtitleEnabled = enabled;
-                if (mHandlerThreadHandle != null) {
-                    Message msg = mHandlerThreadHandle.obtainMessage(MSG_CAPTION_SWITCH_SUBTITLE_ENABLED, enabled ? 1 : 0, 0, null);
-                    mHandlerThreadHandle.sendMessage(msg);
+            Log.i(TAG, "onSetCaptionEnabled, oldEnabledState : " + mCaptionEnabled + ", newEnabledState : " + enabled);
+            if (mCaptionEnabled != enabled) {
+                mCaptionEnabled = enabled;
+                if (mMainHandle != null) {
+                    Message msg = mMainHandle.obtainMessage(MSG_CAPTION_SWITCH_SUBTITLE_ENABLED, enabled ? 1 : 0, 0, null);
+                    mMainHandle.removeMessages(MSG_CAPTION_SWITCH_SUBTITLE_ENABLED);
+                    mMainHandle.sendMessageDelayed(msg, 1000);
                 }
             }
         }
@@ -3860,47 +3993,62 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.i(TAG, "doSelectTrack " + type + ", " + trackId);
             //Log.d(TAG, "Backtrace:\n" + Log.getStackTraceString(new Throwable()));
             if (type == TvTrackInfo.TYPE_AUDIO) {
-                    for (TvTrackInfo info : mTunedTracks) {
-                        if (info.getType() == type && info.getId().equals(trackId)) {
-                            adapterADSwitch(info);
-                            break;
-                        }
+                /*
+                for (TvTrackInfo info : mTunedTracks) {
+                    if (info.getType() == type && info.getId().equals(trackId)) {
+                        adapterADSwitch(info);
+                        break;
                     }
-                    if (playerSelectAudioTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId))) {
-                        mCurrentAudioTrackId = ((null == trackId) ? 0xFFFF : Integer.parseInt(trackId));
-                        notifyTrackSelected(type, trackId);
-                        if (mHbbTvManager != null) {
-                            mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
-                        }
-                        gingaNotifyTrackChange(type, trackId);
-                        }else{
-                            if (playerSelectPrivateTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId),type)) {
-                                notifyTrackSelected(type, trackId);
-                                if (mHbbTvManager != null) {
-                                    mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
-                                }
-                                gingaNotifyTrackChange(type, trackId);
+                }
+                */
+                if (Channel.isATV(mTunedChannel) && trackId != null) {
+                    int modeValue = Integer.parseInt(trackId);
+                    setATVMtsMode(modeValue);
+                    notifyTrackSelected(type, trackId);
+                    if (mTunedChannel != null) {
+                        InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
+                        String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, mTunedChannel.getType(),
+                                mTunedChannel.getOriginalNetworkId(), mTunedChannel.getTransportStreamId(), mTunedChannel.getServiceId(),
+                                mTunedChannel.getDisplayNumber(), mTunedChannel.getScrambled());
+                        TvContractUtils.setAtvAudioOutModePrefs(getApplicationContext(), uniqueStr, modeValue & 0xFF);
+                    }
+                    return;
+                }
+                if (playerSelectAudioTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId))) {
+                    mCurrentAudioTrackId = ((null == trackId) ? 0xFFFF : Integer.parseInt(trackId));
+                    notifyTrackSelected(type, trackId);
+                    if (mHbbTvManager != null) {
+                        mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
+                    }
+                    gingaNotifyTrackChange(type, trackId);
+                    }else{
+                        if (playerSelectPrivateTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId),type)) {
+                            notifyTrackSelected(type, trackId);
+                            if (mHbbTvManager != null) {
+                                mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
                             }
-                    }
+                            gingaNotifyTrackChange(type, trackId);
+                        }
+                }
             } else if (type == TvTrackInfo.TYPE_VIDEO) {
-                    if (playerSelectVideoTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId))) {
-                        notifyTrackSelected(type, trackId);
-                        if (mHbbTvManager != null) {
-                            mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
-                        }
-                        gingaNotifyTrackChange(type, trackId);
-                        }else{
-                            if (playerSelectPrivateTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId),type)) {
-                                notifyTrackSelected(type, trackId);
-                                if (mHbbTvManager != null) {
-                                    mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
-                                }
-                                gingaNotifyTrackChange(type, trackId);
-                            }
+                if (playerSelectVideoTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId))) {
+                    notifyTrackSelected(type, trackId);
+                    if (mHbbTvManager != null) {
+                        mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
                     }
+                    gingaNotifyTrackChange(type, trackId);
+                    }else{
+                        if (playerSelectPrivateTrack((null == trackId) ? 0xFFFF : Integer.parseInt(trackId),type)) {
+                            notifyTrackSelected(type, trackId);
+                            if (mHbbTvManager != null) {
+                                mHbbTvManager.notifyTrackSelectedToHbbtv(type, trackId);
+                            }
+                            gingaNotifyTrackChange(type, trackId);
+                        }
+                }
             } else if (type == TvTrackInfo.TYPE_SUBTITLE) {
                 if (Channel.isATV(mTunedChannel)) {
-                    CaptionTool.getInstance().selectAtvCCTrack(getApplicationContext(), trackId);
+                    CaptionTool.getInstance().selectAtvCCTrack(trackId);
                     notifyTrackSelected(type, trackId);
                 } else {
                     int subTrackId = -1;
@@ -4025,14 +4173,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                 }
                 playerSelectSubtitleTrack(indexId);
-                if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
-                    CaptionTool.getInstance().saveCcIndex(getApplicationContext(), indexId, false);
-                }
             } else {
                 if (opened) {
-                    playerSetSubtitlesOn(false);//close if opened
                     if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
-                        CaptionTool.getInstance().saveCcIndex(getApplicationContext(), -1, false);
+                        // user select track, save cc index to db
+                        playerSelectSubtitleTrack(-1);
+                    } else {
+                        playerSetSubtitlesOn(false);//close if opened
                     }
                     if ((mCusFeatureSubtitleCfg & 0x08) == 0x08) {
                         if (isSubtitleEnabled()) {
@@ -4101,24 +4248,27 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, log.toString());
         }
 
-        private void updateTrackAndSelect() {
-            if (playerState != PlayerState.PLAYING) {
+        private void updateTrackAndSelect(boolean force) {
+            if (!force && playerState != PlayerState.PLAYING) {
                 Log.w(TAG, "updateTrackAndSelect: clear Tracks, " + playerState);
                 mTunedTracks.clear();
                 notifyTracksChanged(mTunedTracks);
                 return;
             }
             if (Channel.isATV(mTunedChannel)) {
-                List<TvTrackInfo> info = CaptionTool.getInstance().getAtvCcTracks();
-                notifyTracksChanged(info);
-                if (info.isEmpty()) {
+                List<TvTrackInfo> ccTracks = CaptionTool.getInstance().getAtvCcTracks();
+                List<TvTrackInfo> tracks = new ArrayList<>();
+                String selectAudioTrackId = mTvMTSSetting.getAtvAudioTracks(tracks);
+                tracks.addAll(ccTracks);
+                notifyTracksChanged(tracks);
+                notifyTrackSelected(TvTrackInfo.TYPE_AUDIO, selectAudioTrackId);
+                if (ccTracks.isEmpty()) {
                     CaptionTool.getInstance().stopAtvCC();
                     notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, null);
                 } else {
                     int selected = CaptionTool.getInstance().getSavedAtvCcChannel();
                     if (selected != -1) {
-                        String trackId = CaptionTool.getInstance().startAtvCC(getApplicationContext(),
-                                selected);
+                        String trackId = CaptionTool.getInstance().startAtvCC(selected);
                         notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, trackId);
                     }
                 }
@@ -4178,7 +4328,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public void onAppPrivateCommand(String action, Bundle data) {
             Log.i(TAG, "onAppPrivateCommand " + action + ", " + data);
-            if ("action_teletext_start".equals(action) && data != null) {
+            if ("CC_INDEX_CHANGED".equals(action)) {
+                mDefaultAtvCc = data.getInt(CaptionTool.ATV_CC_TRACK_INDEX);
+                mDefaultDtvCc = data.getInt(CaptionTool.DTV_CC_TRACK_INDEX);
+            } else if ("action_teletext_start".equals(action) && data != null) {
                 boolean start = data.getBoolean("action_teletext_start", false);
                 Log.d(TAG, "do private cmd: action_teletext_start: " + start);
             } else if ("action_teletext_up".equals(action) && data != null) {
@@ -4359,7 +4512,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.d(TAG, "do private cmd: ACTION_DTV_AUDIO_STREAM_TYPE: " + type + ", ver=" + version);
                 // critical sequence
                 playerSetAdStreamType(type);
-                playerSetAdParams(0);
             } else if (TextUtils.equals(DataManager.ACTION_DTV_ENABLE_AUDIO_AD, action) && data != null) {
                 mAudioADAutoStart = data.getInt(DataManager.PARA_ENABLE) == 1;
                 int type = data.getInt("type", -1);
@@ -4484,12 +4636,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else if (TextUtils.equals("tvscan_number_search", action)) {
                 int number = Integer.parseInt(data.getString("number_search_number"));
                 String type = data.getString("type");
-                enterNumberSearch();
+                if (!FeatureUtil.isReferencePlusTv() || data.getInt("hideTip") == 0) {
+                    enterNumberSearch();
+                }
                 mHandlerThreadHandle.sendMessage(mHandlerThreadHandle.obtainMessage(MSG_NUMBER_SEARCH, number, 0, type));
             } else if (TextUtils.equals("action_ewbs_switch_off", action)) {
                 if (mView != null) {
                     mView.hideEWBSAlarmView();
                 }
+                MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
                 if (mHandlerThreadHandle != null) {
                     Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 0, 0);
                     mHandlerThreadHandle.sendMessage(msg);
@@ -4601,11 +4756,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public void onTimeShiftPause() {
             Log.i(TAG, "onTimeShiftPause ");
-            if (mHandlerThreadHandle != null) {
-                mHandlerThreadHandle.removeMessages(MSG_TIMESHIFT_PAUSE);
-                Message mess = mHandlerThreadHandle.obtainMessage(MSG_TIMESHIFT_PAUSE, 0, 0, null);
-                boolean info = mHandlerThreadHandle.sendMessage(mess);
-                Log.d(TAG, "onTimeShiftPause sendMessage " + info);
+            if (recordProgramUri == null && timeshiftRecorderState == RecorderState.STOPPED) {
+                sendMsgTryStartTimeshift(0);
+            } else {
+                if (mHandlerThreadHandle != null) {
+                    mHandlerThreadHandle.removeMessages(MSG_TIMESHIFT_PAUSE);
+                    Message mess = mHandlerThreadHandle.obtainMessage(MSG_TIMESHIFT_PAUSE, 0, 0, null);
+                    boolean info = mHandlerThreadHandle.sendMessage(mess);
+                    Log.d(TAG, "onTimeShiftPause sendMessage " + info);
+                }
             }
         }
 
@@ -4751,14 +4910,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else {
                 if (null != mGingaManager) {
                     if (mGingaManager.gingaOnKeyDown(keyCode, event)) {
+                        Log.d(TAG, "onKeyDown key has handle by ginga Key :" + event);
                         return true;
                     }
                 }
                 if (mView.handleKeyDown(keyCode, event, mIsMhepAppStarted)) {
                     used = true;
-                } else if (keyCode == KeyEvent.KEYCODE_ZOOM_OUT) {
+                } else if ((keyCode == KeyEvent.KEYCODE_ZOOM_OUT) || (keyCode == KeyEvent.KEYCODE_TV_TELETEXT)) {
                     used = true;
-                } else if (isTeletextNeedKeyCode(keyCode) && mIsTeletextStarted) {
+                } else if (keyCode == KeyEvent.KEYCODE_MENU) {
+                    if (FeatureUtil.isReferencePlusTv()) {
+                        controlTTx(false, 0);//for clrv
+                        used = false;
+                    }
+                } else if (isTeletextNeedKeyCode(keyCode)) {
                     if (playerIsTeletextOn()) {
                         used = true;
                     }
@@ -4787,12 +4952,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else {
                 if (null != mGingaManager) {
                     if (mGingaManager.gingaOnKeyUp(keyCode, event)) {
+                        Log.d(TAG, "onKeyUp key has handle by ginga Key :" + event);
                         return true;
                     }
                 }
                 if (mView.handleKeyUp(keyCode, event)) {
                     used = true;
-                } else if (keyCode == KeyEvent.KEYCODE_ZOOM_OUT) {
+                } else if ((keyCode == KeyEvent.KEYCODE_ZOOM_OUT) || (keyCode == KeyEvent.KEYCODE_TV_TELETEXT)) {
                     if (controlTTx(false, 0)) {
                         mMainHandle.removeMessages(MSG_SET_TELETEXT_MIX_NORMAL);
                         mMainHandle.sendEmptyMessage(MSG_SET_TELETEXT_MIX_NORMAL);
@@ -4808,7 +4974,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                     }
                     used = true;
-                } else if (isTeletextNeedKeyCode(keyCode) && mIsTeletextStarted) {
+                } else if (isTeletextNeedKeyCode(keyCode)) {
                     if (playerIsTeletextOn()) {
                         dealTeletextKeyCode(keyCode);
                         used = true;
@@ -4942,13 +5108,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (pipFlag) {
                 return;
             }
-            if (FeatureUtil.getFeatureSupportTunerFramework()) {
+            if (SUPPORT_TIAS_GIGNA == mSupportGingaMethod) {
                 TIASGingaSetting.getInstance().setWindowTokenToGinga(windowToken, frame);
-            } else {
+            } else if ((SUPPORT_TIS_GIGNA == mSupportGingaMethod) && (PropSettingManager.getBoolean(GINGA_AUTH_FLAG, true))) {
                 if (null != mGingaManager) {
                     boolean ignoreAutoFlag= getRemGingaIgnoreAutoFlag();
                     mGingaManager.gingaLaunch(session, windowToken, frame, ignoreAutoFlag);
                 }
+            } else {
+                Log.e(TAG, "not install ginga app");
             }
         }
 
@@ -4959,7 +5127,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (null != mGingaManager) {
                 mGingaManager.gingaTerminate();
             }
-            if (FeatureUtil.getFeatureSupportTunerFramework() && FeatureUtil.getFeatureSupportGinga()) {
+            if (SUPPORT_TIAS_GIGNA == mSupportGingaMethod) {
                 TIASGingaSetting.getInstance().unBindService();
             }
         }
@@ -5058,9 +5226,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (mTunedChannel == null) {
                                     return;
                                 }
+                                notifyContentAllowed();
                                 if (mTuneInfo.update || !TextUtils.equals(mTuneInfo.dvbUri, getChannelInternalDvbUri(mTunedChannel))) {
                                     mTuneInfo.update = false;
-                                    sendMsgTsUpdate();
+                                    sendMsgTsUpdate(100);
                                 }
                                 if (state.equals("audio_only_playing")) {
                                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY);
@@ -5108,10 +5277,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 startPosition = originalStartPosition = 0; // start position is always 0 when playing back recorded program
                                 currentPosition = playerGetElapsedAndTruncated(data)[0];
                                 Log.i(TAG, "dvbrecording currentPosition = " + currentPosition
-                                    + "as date = " + ConvertSettingManager.convertLongToDate(startPosition));
-                                runOnMainThread(() -> {
-                                    notifyTimeShiftStatusChanged(TvInputManager.TIME_SHIFT_STATUS_AVAILABLE);
-                                });
+                                        + "as date = " + ConvertSettingManager.convertLongToDate(startPosition));
+                                if (oldplayerState != PlayerState.PLAYING) {
+                                    Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 0, 0);
+                                    mHandlerThreadHandle.sendMessage(msg);
+                                    runOnMainThread(() -> {
+                                        notifyTimeShiftStatusChanged(TvInputManager.TIME_SHIFT_STATUS_AVAILABLE);
+                                    });
+                                } else {
+                                    retuneSubtitle = playerGetSubtitlesOn();
+                                }
                             } else if (type.equals("dvbtimeshifting")) {
                                 if (mTunedChannel == null) {
                                     return;
@@ -5141,7 +5316,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 notifyVideoAvailable();
                                 notifyContentAllowed();
                             }
-                            if (mSubtitleEnabled && mTuneInfo.isDTv && retuneSubtitle && subtitleSwitch) {
+                            if (mCaptionEnabled && mTuneInfo.isDTv && retuneSubtitle && subtitleSwitch) {
                                 playerSetSubtitlesOn(true);
                             } else {
                                 playerSetSubtitlesOn(false);
@@ -5158,7 +5333,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             if (mTuneInfo.update) {
                                 mTuneInfo.dvbUri = dvbUri;
                                 mTuneInfo.update = false;
-                                sendMsgTsUpdate();
+                                sendMsgTsUpdate(100);
                             }
                             boolean isAtv = type.equals("ATV");
                             boolean isAtsc = DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC;
@@ -5240,18 +5415,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                         ratedName = Rating;
                                     }
                                 }
-                                String[] ISDB_RatingContent = {"Drugs", "Violence", "Violence & Drugs", "Sex", "Sex & Drugs", "Violence & Sex", "Violence & Sex & Drugs"};
                                 Object content = data.opt("content");
                                 int contentValue = content instanceof Integer ? (int) content : 0;
                                 TvContentRating rating = null;
-                                if (contentValue > 0) {
-                                    if (TextUtils.isEmpty(ratedName)) {
-                                        rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ISDB_RatingContent[contentValue - 1], (String) null);
-                                    } else {
-                                        rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ISDB_RatingContent[contentValue - 1] + "/" + ratedName , (String) null);
-                                    }
-                                } else if (!TextUtils.isEmpty(ratedName)) {
-                                    rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ratedName, (String) null);
+                                if (!TextUtils.isEmpty(ratedName)) {
+                                    rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ratedName, TvContractUtils.getBRSubRatings(contentValue));
                                 }
                                 if (rating != null) {
                                     notifyContentBlocked(rating);
@@ -5273,8 +5441,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             break;
                         case "badsignal":
+                            writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+                            MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
                             notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL);
-                            writeSysFs("/sys/class/video/disable_video", "2");
                             if (mIsPip) {
                                 Log.d(TAG, "badsignal PIP only need video status");
                                 return;
@@ -5289,10 +5458,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             if (mMainHandle != null) {
                                 mMainHandle.removeMessages(MSG_SET_TELETEXT_MIX_NORMAL);
                                 mMainHandle.sendEmptyMessage(MSG_SET_TELETEXT_MIX_NORMAL);
+                                mMainHandle.post(() -> { if (mView != null) mView.hideEWBSAlarmView(); });
                             }
-                            if (type.equals("ATV")) {
-                                sendUpdateTrackMsg();
-                            }
+                            sendUpdateTrackMsg();
                             if (null != mGingaManager) {
                                 mGingaManager.gingaNotifySignalLost();
                             }
@@ -5311,7 +5479,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 /*trigger the playback exit*/
                                 currentPosition = getRecordedProgram(recordProgramUri).getRecordingDurationMillis();
                             }
-                            sendBundleToAppByTif(ConstantManager.EVENT_PLAY_STOP, null);
+                            if (mMainHandle != null) {
+                                mMainHandle.post(() -> { if (mView != null) mView.hideEWBSAlarmView(); });
+                            }
+                            MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
+                            sendBundleToAppByTif(ConstantManager.EVENT_PLAY_STOP, new Bundle());
                             break;
                         case "starting":
                             boolean isAv = true;
@@ -5357,6 +5529,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 Log.d(TAG, "mMainHandle is null");
                             }
                             sendBundleToAppByTif("signal_scrambled_service", null);
+                            if (FeatureUtil.isReferencePlusTv()) {
+                                notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_CAS_UNKNOWN);
+                            }
                             break;
                         case "not_running":
                             Log.i(TAG, "** not_running **");
@@ -5365,6 +5540,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         case "nodata":
                             if (TvContract.Channels.TYPE_ISDB_T.equals(EpgSyncJobService.getChannelTypeFilter())) {
                                 sendBundleToAppByTif("signal_no_data", null);
+                            }
+                            if (FeatureUtil.isReferencePlusTv()) {
+                                notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_UNKNOWN);
                             }
                             break;
                         case "rating":
@@ -5500,12 +5678,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "CiTuneServiceInfo s_id " + s_id + " t_id " + t_id + " onet_id " + onet_id + " tune_type " + tune_type);
                         Channel foundChannelById = TvContractUtils.getChannelByNetworkTransportServiceId(outService.getContentResolver(), onet_id, t_id, s_id);
                         if (foundChannelById != null) {
-                            Bundle channelBundle = new Bundle();
-                            channelBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_HOST_CONTROL);
-                            channelBundle.putString(ConstantManager.VALUE_CI_PLUS_TUNE_TYPE, ConstantManager.VALUE_CI_PLUS_TUNE_TYPE_SERVICE);
-                            channelBundle.putLong(ConstantManager.VALUE_CI_PLUS_CHANNEL, foundChannelById.getId());
-                            channelBundle.putInt(ConstantManager.VALUE_CI_PLUS_TUNE_QUIETLY, tune_quietly);
-                            sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, channelBundle);
+                            if (FeatureUtil.isReferencePlusTv()) {
+                                if (tune_quietly != 1) {
+                                    notifyChannelRetuned(TvContract.buildChannelUri(foundChannelById.getId()));
+                                } else  {
+                                    Log.d(TAG, "CiTuneServiceInfo tune_quietly");
+                                }
+                            } else {
+                                Bundle channelBundle = new Bundle();
+                                channelBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_HOST_CONTROL);
+                                channelBundle.putString(ConstantManager.VALUE_CI_PLUS_TUNE_TYPE, ConstantManager.VALUE_CI_PLUS_TUNE_TYPE_SERVICE);
+                                channelBundle.putLong(ConstantManager.VALUE_CI_PLUS_CHANNEL, foundChannelById.getId());
+                                channelBundle.putInt(ConstantManager.VALUE_CI_PLUS_TUNE_QUIETLY, tune_quietly);
+                                sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, channelBundle);
+                            }
                         } else {
                             Log.d(TAG, "CiTuneServiceInfo hasn't found such channel");
                         }
@@ -5686,9 +5872,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else if (signal.equals("EWSNotify")) {
                     Bundle EWSEvent = new Bundle();
                     try {
+                        int locationType = data.getInt("location_type_code");
                         EWSEvent.putInt("disaster_code",data.getInt("disaster_code"));
                         EWSEvent.putInt("authority",data.getInt("authority"));
-                        EWSEvent.putInt("location_type_code",data.getInt("location_type_code"));
+                        EWSEvent.putInt("location_type_code",locationType);
                         EWSEvent.putString("disaster_code_str",data.getString("disaster_code_str"));
                         EWSEvent.putString("location_code",data.getString("location_code"));
                         EWSEvent.putString("disaster_position",data.getString("disaster_position"));
@@ -5696,6 +5883,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         EWSEvent.putString("disaster_characteristic",data.getString("disaster_characteristic"));
                         EWSEvent.putString("information_message",data.getString("information_message"));
                         notifySessionEvent(ConstantManager.ACTION_EWS_NOTIFY, EWSEvent);
+                        String filterValue = (locationType == 1 || locationType == 2) ? "1" : "0";
+                        writeSysFs("/sys/class/remote0/amremote0/filter", filterValue);
                     } catch (Exception e) {
                         Log.i(TAG,"EWSNotify error");
                     }
@@ -5704,6 +5893,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Bundle EWBSEvent = new Bundle();
                         try {
                             int start_end_flag = data.getInt("start_end_flag");
+                            Log.i(TAG,"start_end_flag " + start_end_flag);
                             if (start_end_flag == 1) {
                                 mMainHandle.post(() -> {
                                     if (mView != null) {
@@ -5722,12 +5912,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 mHandlerThreadHandle.sendMessage(msg);
                                 EWBSEvent.putBoolean("has_builtin_sound", has_builtin_sound != 0);
                                 EWBSEvent.putInt("builtin_sound_id", builtin_sound_id);
+                                MediaPlayerUtil.getInstance(getApplicationContext()).init();
+                                MediaPlayerUtil.getInstance(getApplicationContext()).prepareResource();
                             } else {
-                                mMainHandle.post(() -> {
-                                    if (mView != null) {
-                                        mView.hideEWBSAlarmView();
-                                    }
-                                });
+                                MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
+                                mMainHandle.post(() -> { if (mView != null) mView.hideEWBSAlarmView(); });
                                 Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 0, 0);
                                 mHandlerThreadHandle.sendMessage(msg);
                             }
@@ -5738,7 +5927,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                     }
                 } else if (signal.equals("EWSClose")) {
-                    notifySessionEvent(ConstantManager.ACTION_EWS_CLOSE, null);
+                    writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+                    notifySessionEvent(ConstantManager.ACTION_EWS_CLOSE, new Bundle());
                 } else if (signal.equals("hbbNotifyAuthUrlUpdated")) {
                     if (!mIsPip) {
                         sendAuthUrlUpdateBroadcast(data);
@@ -5749,7 +5939,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     // after track changed, should update sound mode again
                     notifySessionEvent(ConstantManager.ACTION_AUDIO_TRACK_SELECTED, null);
                     sendUpdateTrackMsg();
-                    playerSetAdParams(0);
                 } else if (signal.equals("NotifyStartRetuneUpdate")) {
                     bKeyDisabled = true;
                     mMainHandle.post(()->showToast(R.string.string_tune_update_not_touch_remote_tip));
@@ -5788,8 +5977,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         if (TextUtils.equals("no_program_searched", status)) {
                             runOnMainThread(() -> {
                                 exitNumberSearch();
-                                if (mTunedChannel != null) {
-                                    onTune(TvContract.buildChannelUri(mTunedChannel.getId()), null);
+                                if (mBakChannel != null) {
+                                    Log.i(TAG,"no_program_searched:" + mBakChannel.getId() + " " + mBakChannel.getDisplayName());
+                                    onTune(TvContract.buildChannelUri(mBakChannel.getId()), null);
                                 }
                             });
                         } else if (TextUtils.equals("dtv_air_searched", status)
@@ -5802,6 +5992,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 mTuneInfo.frequency = freq;
                                 mTuneInfo.isDTv = status.contains("dtv");
                                 mLastTuneTime = SystemClock.uptimeMillis();
+                                resetCcIndex();
                                 runOnMainThread(new Runnable() {
                                     @Override
                                     public void run() {
@@ -5865,6 +6056,29 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     } catch (JSONException e) {
                         e.printStackTrace();
                     }
+                } else if (signal.equals("mtsChanged")) {
+                    if (mTunedChannel != null && Channel.isATV(mTunedChannel)) {
+                        Log.d(TAG,"mts change callback");
+                        InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
+                        String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, mTunedChannel.getType(),
+                                mTunedChannel.getOriginalNetworkId(), mTunedChannel.getTransportStreamId(), mTunedChannel.getServiceId(),
+                                mTunedChannel.getDisplayNumber(), mTunedChannel.getScrambled());
+                        int channelOutMode = TvContractUtils.getAtvAudioOutModePrefs(getApplicationContext(), uniqueStr);
+                        TvMTSSetting.MTSMode mtsMode = mTvMTSSetting.getAtvMTSMode();
+                        if (channelOutMode > 0 && channelOutMode != mtsMode.getOut().getValue()) {
+                            List<TvMTSSetting.Mode> mtsModeList = mtsMode.getOutList();
+                            for (TvMTSSetting.Mode mode : mtsMode.getOutList()) {
+                                if (channelOutMode == mode.getValue()) {
+                                    Log.d(TAG, "Use prefer mode:" + channelOutMode);
+                                    setATVMtsMode(channelOutMode);
+                                    break;
+                                }
+                            }
+                        }
+                        sendUpdateTrackMsg();
+                    }
+                } else {
+                    sendBundleToAppByTif(signal, new Bundle());
                 }
             }
         };
@@ -5904,7 +6118,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_CHECK_REC_PATH_DIRECTLY = 34;
         protected static final int MSG_SCHEDULE_TIMESHIFT_RECORDING_TASK = 35;
         protected static final int MSG_TIMESHIFT_PLAY_SET_PLAYBACK_PARAMS = 36;
-        protected static final int MSG_CAPTION_SWITCH_SUBTITLE_ENABLED = 37;
 
         // atv fine tune
         protected static final int MSG_ATV_FINE_TUNE_AUDIO = 60;
@@ -5925,6 +6138,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_HBBTV_LAUNCH_BI = 82;
         protected static final int MSG_HBBTV_STOP_BI = 83;
         protected static final int MSG_HBBTV_SET_VISIBILITY = 84;
+
+        //barker channel
+        protected static final int MSG_CHECK_BAEKER_CHANNEL = 90;
 
         protected static final int MSG_CHECK_RESOLUTION_PERIOD = 1000;//MS
         protected static final int MSG_CHECK_VIDEO_CODEC_PERIOD = 500;//MS
@@ -5957,6 +6173,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_CAS_OSM_WINDOW_CLEAR = 32;
         protected static final int MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE = 33;
         protected static final int MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY = 500;
+        protected static final int MSG_CAPTION_SWITCH_SUBTITLE_ENABLED = 101;
 
         private void initWorkThread() {
             Log.d(TAG, "initWorkThread");
@@ -5990,21 +6207,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         sendBundleToAppByTif(ConstantManager.KEY_TVINPUTINFO_VIDEO_CODEC, getRealVideoCodec());
                         break;
                     case MSG_UPDATE_AD_PARAMETER:
-                        mAudioADMixingLevel = mDataManager.getIntParameters(DataManager.TV_KEY_AD_MIX);
-                        mAudioADVolume = mDataManager.getIntParameters(DataManager.TV_KEY_AD_VOLUME);
-                        int type = playerGetAudioStreamType();
-                        Log.d(TAG, "playerSetAdParams path=" + msg.arg1
-                                + ", mAudioADAutoStart = " + mAudioADAutoStart
-                                + ", AudioStreamType = " + type
-                                + ", mAudioADMixingLevel = " + mAudioADMixingLevel
-                                + ", mAudioADVolume = " + mAudioADVolume);
-                        if (type == ConstantManager.AUDIO_STREAM_TYPE.NORMAL) {
-                            playerSetADMixLevel(msg.arg1, 0);
-                            playerSetADVolume(msg.arg1, 0);
-                        } else {
-                            playerSetADMixLevel(msg.arg1, mAudioADMixingLevel);
-                            playerSetADVolume(msg.arg1, mAudioADVolume);
-                        }
+                        //remove for SWPL-235845
                         break;
                     case MSG_DATA_SERVICE_EVENT:
                         boolean isDateService = TvContractUtils.getBooleanFromChannelInternalProviderData(
@@ -6094,7 +6297,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         tryStopTimeshifting();
                         break;
                     case MSG_UPDATE_TRACKS_AND_SELECT:
-                        updateTrackAndSelect();
+                        updateTrackAndSelect(false);
                         break;
                     case MSG_SELECT_TRACK:
                         doSelectTrack(msg.arg1, (String) msg.obj);
@@ -6118,12 +6321,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     case MSG_TIMESHIFT_PLAY_SET_PLAYBACK_PARAMS:
                         PlaybackParams params = (PlaybackParams) msg.obj;
                         setTimeShiftSetPlaybackParams(params);
-                        break;
-                    case MSG_CAPTION_SWITCH_SUBTITLE_ENABLED:
-                        boolean enabled = msg.arg1 == 1;
-                        enableSubtitle(enabled);
-                        playerSetSubtitlesOn(enabled);
-                        sendUpdateTrackMsg();
                         break;
                     /*
                     case MSG_START_MHEG5:
@@ -6153,7 +6350,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             if (mTuneInfo.frequency == 0) {
                                 break;
                             }
-                            int dvbSource = TvContractUtils.dvbSourceToInt(EpgSyncJobService.getChannelTypeFilter());
+                            int dvbSource = getCurrentDvbSource();
                             String dtvType = mDataManager.getStringParameters(DataManager.KEY_TV_DTV_TYPE);
                             for (Channel nextChannel : channelList) {
                                 if (Channel.isATV(nextChannel)
@@ -6200,10 +6397,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         boolean found = false;
                         if (channel != null) {
                             id = channel.getId();
-                            Log.d(TAG, "_ID=" + mTunedChannel.getId() + ", _ID=" + id);
-                            found = mTunedChannel.getId() != id;
+                            if (mTunedChannel == null) {
+                                found = true;
+                            } else {
+                                Log.d(TAG, "_ID=" + mTunedChannel.getId() + ", _ID=" + id);
+                                found = mTunedChannel.getId() != id;
+                            }
                         }
                         if (found) {
+                            mTunedChannel = channel;
+                            mBakChannel = mTunedChannel;
                             retuneUri = TvContract.buildChannelUri(id);
                             Log.i(TAG, "retune to " + retuneUri);
                             notifyChannelRetuned(retuneUri); // livetv hide "no channel"
@@ -6215,7 +6418,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             if (null != mGingaManager) {
                                 mGingaManager.gingaServiceTuned(channel);
                             }
-                            mTunedChannel = channel;
                             if (FeatureUtil.getFeatureSupportTunerFramework()) {
                                 notifyTuned(retuneUri);//for change stream need to notify TIAS channel change
                             }
@@ -6236,10 +6438,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         break;
                     case MSG_NUMBER_SEARCH:
-                        onFinish(false, false);
-                        // update liveTv mute status.
-                        notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_TUNING);
-                        startNumberSearch((String) msg.obj, msg.arg1);
+                        if (mSessionState == SessionState.TUNED) {
+                            onFinish(false, false);
+                            // update liveTv mute status.
+                            notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_TUNING);
+                            startNumberSearch((String) msg.obj, msg.arg1);
+                        } else if (mSessionState == SessionState.NONE) {
+                            mHandlerThreadHandle.sendMessageDelayed(
+                                mHandlerThreadHandle.obtainMessage(MSG_NUMBER_SEARCH, msg.arg1, 0, msg.obj), 1000);
+                        }
                         break;
                     case MSG_ATV_FINE_TUNE_AUDIO: {
                         TvChannelSetting test = new TvChannelSetting();
@@ -6265,6 +6472,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.i(TAG,"Ginga launch end");
                     } break;
                     case MSG_GINGA_CREATE_AND_LAUNCH_AND_TUNE: {
+                        if (!isFullScreen()) {
+                            mHandlerThreadHandle.removeMessages(MSG_GINGA_CREATE_AND_LAUNCH_AND_TUNE);
+                            mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_GINGA_CREATE_AND_LAUNCH_AND_TUNE, 1000);
+                            break;
+                        } //cltv can't set ginga window token if not full screen
                         JSONObject response;
                         Log.d(TAG, "Ginga create and launch start");
                         createGingaManager();
@@ -6352,6 +6564,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                         }
                     } break;
+                    case MSG_CHECK_BAEKER_CHANNEL:
+                        if (!FeatureUtil.isReferencePlusTv()) {
+                            break;
+                        }
+                        float aspectRatio = (float) mWinWidth / mWinHeight;
+                        if (!hasTunedToBarkerChannel && aspectRatio == 2f) {
+                            handleBarkerStart();
+                        } else if (hasTunedToBarkerChannel && aspectRatio < 2f) {
+                            handleBarkerStop();
+                        }
+                        break;
                     default:
                         Log.d(TAG, "mHandlerThreadHandle initWorkThread default");
                         break;
@@ -6379,7 +6602,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 String searchType = mDataManager.getStringParameters(ParameterManager.TV_KEY_TV_SEARCH_TYPE);
                 command = "TvScan.startChannelChange";
                 args.put(channelNumber);
-                args.put("ATSC-C-AUTO".equals(searchType));
+                args.put(true);
+                // args.put("ATSC-C-AUTO".equals(searchType));
             }
             if (command != null) {
                 try {
@@ -6420,12 +6644,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 requestUnblockContent(mIsPip ? INDEX_FOR_PIP : INDEX_FOR_MAIN);
             }
             notifyContentAllowed();
-        }
-
-        private void playerSetAdParams(int delayMs) {
-            Message msg = mHandlerThreadHandle.obtainMessage(MSG_UPDATE_AD_PARAMETER, iAudioOutputId, 0);
-            mHandlerThreadHandle.removeMessages(MSG_UPDATE_AD_PARAMETER);
-            mHandlerThreadHandle.sendMessageDelayed(msg, delayMs);
         }
 
         private void playerSetAdStreamType(int type) {
@@ -6542,7 +6760,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         break;
                     case MSG_HIDE_BLOCKED_TEXT:
-                        if (session.mView != null) {
+                        if (session.mView != null && !hasTunedToBarkerChannel) {
                             session.mView.hideBlockedText();
                         }
                         break;
@@ -6552,7 +6770,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         break;
                     case MSG_HIDE_TUNING_IMAGE:
-                        if (session.mView != null) {
+                        if (session.mView != null && !hasTunedToBarkerChannel) {
                             session.mView.hideTuningImage();
                         }
                         break;
@@ -6646,6 +6864,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             mMainHandle.sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
                                     MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
                         }
+                    case MSG_CAPTION_SWITCH_SUBTITLE_ENABLED:
+                        if (msg.arg1 == 1) {
+                            mView.showCcOverLay();
+                        } else {
+                            mView.hideCcOverLay();
+                        }
+                        break;
                     default:
                         Log.d(session.TAG, "MainHandler default");
                         break;
@@ -6838,6 +7063,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (playerStartTimeshiftRecording()) {
                         Log.i(TAG, "tryStartTimeshifting OK");
                         success = true;
+                        if (null != mGingaManager) {
+                            mGingaManager.stopAllGingaApplications();//Do timeshift stop ginga app
+                        }
                     } else {
                         timeshiftRecorderState = RecorderState.STOPPED;
                         Log.e(TAG, "tryStartTimeshifting fail");
@@ -6910,10 +7138,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
-        public void sendMsgTsUpdate() {
+        public void sendMsgTsUpdate(int delay) {
             if (mHandlerThreadHandle != null) {
                 mHandlerThreadHandle.removeMessages(MSG_TS_UPDATE);
-                mHandlerThreadHandle.sendEmptyMessage(MSG_TS_UPDATE);
+                mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_TS_UPDATE, delay);
             }
         }
 
@@ -7120,6 +7348,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Uri uri = TvContract.buildChannelsUriForInput(mInputId);
             String signalType = TvContractUtils.dvbSourceToChannelTypeString(dvbSource);
             String signalSelection = createQuerySelection(dvbSource);
+            if (FeatureUtil.isReferencePlusTv()) {
+                signalSelection = null;
+            }
             try {
                 if (uri != null) {
                     cursor = outService.getContentResolver().query(uri, Channel.PROJECTION, signalSelection, null, null);
@@ -7152,15 +7383,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
                 while (cursor.moveToNext()) {
                     Channel nextChannel = Channel.fromCursor(cursor);
-                    if (!nextChannel.isSearchable()) {
+                    if (!nextChannel.isSearchable() || !nextChannel.isBrowsable()) {
                         continue;
                     }
-                    if (Channel.isATV(nextChannel) && nextChannel.getAntennaType() == ATvFlag) {
+                    if (FeatureUtil.isReferencePlusTv()) {
                         channel = nextChannel;
-                        break;
-                    } else if (!ignoreDTv && !Channel.isATV(nextChannel) && nextChannel.getType().contains(signalType)) {
-                        channel = nextChannel;
-                        break;
+                    } else {
+                        if (Channel.isATV(nextChannel) && nextChannel.getAntennaType() == ATvFlag) {
+                            channel = nextChannel;
+                            break;
+                        } else if (!ignoreDTv && !Channel.isATV(nextChannel) && nextChannel.getType().contains(signalType)) {
+                            channel = nextChannel;
+                            break;
+                        }
                     }
                 }
             } catch (Exception e) {
@@ -7185,6 +7420,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             pw.println("TimeShift state:" + timeshiftRecorderState);
             pw.println("LiveTv    state:" + playerState);
             pw.println("Current:" + mTunedChannel);
+            pw.println("CaptionEnabled :" + mCaptionEnabled);
             if (mView != null) {
                 pw.println("OverlayView:" + mWinWidth + "x" + mWinHeight);
                 pw.println(mView);
@@ -7255,6 +7491,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
 
         private boolean playerSelectSubtitleTrackById(int id, int index) {
+            if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+                CaptionTool.getInstance().saveCcIndex(getApplicationContext(), index, false);
+            }
             try {
                 JSONArray args = new JSONArray();
                 args.put(id);
@@ -7741,6 +7980,58 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "hbbtvBroadcastStatusNotify applicationStatus : " + applicationStatus);
             notifyBroadcastInfoResponse(commandResponse);
         }
+
+        private void handleBarkerStart() {
+            try {
+                JSONObject jsonObject = checkBarkerChannelIds(getChannelInternalDvbUri(mTunedChannel));
+                if (jsonObject == null) return;
+
+                JSONObject data = jsonObject.optJSONObject("data");
+                if (data == null) return;
+
+                int sId = data.optInt("service_id", -1);
+                int tId = data.optInt("transport_id", -1);
+                int onetId = data.optInt("onet_id", -1);
+
+                if (sId == -1 || tId == -1 || onetId == -1) return;
+
+                Channel barkerChannel = TvContractUtils.getChannelByNetworkTransportServiceId(
+                        mContext.getContentResolver(), onetId, tId, sId);
+
+                if (barkerChannel == null) return;
+
+                mPreviousChannel = mTunedChannel;
+                hasTunedToBarkerChannel = true;
+
+                mMainHandle.sendEmptyMessage(MSG_SHOW_BLOCKED_TEXT);
+                onTuneByHandlerThreadHandle(TvContract.buildChannelUri(barkerChannel.getId()), false);
+
+            } catch (Exception e) {
+                Log.w(TAG, "Failed to check or tune Barker channel", e);
+            }
+        }
+
+        private void handleBarkerStop() {
+            if (mPreviousChannel == null) return;
+
+            hasTunedToBarkerChannel = false;
+            onTuneByHandlerThreadHandle(TvContract.buildChannelUri(mPreviousChannel.getId()), false);
+            mMainHandle.sendEmptyMessage(MSG_HIDE_BLOCKED_TEXT);
+            mPreviousChannel = null;
+        }
+
+        private boolean isFullScreen() {
+            boolean flag = false;
+            if ((0 == mWinWidth) || (0 == mWinHeight)) {
+                flag = false;
+            } else if (2 == mWinWidth/mWinHeight) {
+                flag = false;
+            } else {
+                flag = true;
+            }
+            Log.d(TAG, "isFullScreen mWinWidth : " + mWinWidth + " mWinHeight : " + mWinHeight + " flag : " + flag);
+            return flag;
+        }
     }
 
     private boolean resetRecordingPath() {
@@ -7946,15 +8237,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         playerSetSubtitlesOn(on, INDEX_FOR_MAIN);
     }
 
-    private void playerSetPipSubtitlesOn(boolean on) {
-        playerSetSubtitlesOn(on, INDEX_FOR_PIP);
-    }
-
     private void playerSetSubtitlesOn(boolean on, int index) {
         JSONArray args = new JSONArray();
         args.put(index);
         String invokeStr = "Player.setSubtitlesOn";
-
         if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
             int subtitleIndex = -1;
             if (on) {
@@ -7971,8 +8257,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             args.put(on);
         }
         try {
+            Log.i(TAG, invokeStr + " " + args);
             DtvkitGlueClient.getInstance().request(invokeStr, args);
-            Log.i(TAG, invokeStr + args);
         } catch (Exception e) {
             Log.e(TAG, invokeStr + e.getMessage());
         }
@@ -8207,10 +8493,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private boolean playerSeekTo(long positionSecs) {
         return playerSeekTo(INDEX_FOR_MAIN, positionSecs);
-    }
-
-    private boolean playerPipSeekTo(long positionSecs) {
-        return playerSeekTo(INDEX_FOR_PIP, positionSecs);
     }
 
     private boolean playerSeekTo(int index, long positionSecs) {
@@ -8499,15 +8781,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 boolean audioAd = audioStream.optBoolean("ad");
                 boolean audioSS = audioStream.optBoolean("ss");
                 boolean audioHi = audioStream.optBoolean("hi");
-                if (DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_DTMB) {
-                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD, audioAd);
-                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_SS, audioSS);
-                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD_SS, audioAd && audioSS);
-                    bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_HI, audioHi);
-                    track.setAudioDescription(audioAd);
-                    track.setSpokenSubtitle(audioSS);
-                    track.setHardOfHearing(audioHi);
-                }
+                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD, audioAd);
+                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_SS, audioSS);
+                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_AD_SS, audioAd && audioSS);
+                bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_AUDIO_HI, audioHi);
+                track.setAudioDescription(audioAd);
+                track.setSpokenSubtitle(audioSS);
+                track.setHardOfHearing(audioHi);
+
                 bundle.putInt("suffix", 0);
                 for (int k = i; k > 0; k--) {
                     Bundle kBundle = audioTracks.get(k-1).getExtra();
@@ -8525,7 +8806,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     bundle.putString(ConstantManager.KEY_AUDIO_CODES_DES, codes);
                     bundle.putString(ConstantManager.KEY_TVINPUTINFO_AUDIO_CODEC, codes);
                     String lowerCodes = codes.toLowerCase();
-                    lowerCodes = "audio/" + lowerCodes;
+                    if (!FeatureUtil.isReferencePlusTv()) {
+                        lowerCodes = "audio/" + lowerCodes;
+                    }
                     track.setEncoding(lowerCodes);
                     //Log.d(TAG, "audio codes = " + codes + ", ;lowerCodes =" + lowerCodes);
                 } else {
@@ -8546,6 +8829,22 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 bundle.putInt(ConstantManager.KEY_TVINPUTINFO_AUDIO_INDEX, audioStream.getInt("index"));
 
+                String channel = audioStream.optString("channel");
+                if (!TextUtils.isEmpty(channel)) {
+                    switch (channel) {
+                        case "AUDIO_5_1_CHANNEL":
+                            track.setAudioChannelCount(6);
+                            break;
+                        case "AUDIO_STEREO":
+                            track.setAudioChannelCount(2);
+                            break;
+                        case "AUDIO_MONO":
+                            track.setAudioChannelCount(1);
+                            break;
+                        default:
+                            break;
+                    }
+                }
                 Log.d(TAG,"getAudioTrackInfoList  for hbbtv");
                 int audioChannel = getAudioChannelFromAudioPatch(pid);
                 bundle.putInt(ConstantManager.KEY_TVINPUTINFO_AUDIO_CHANNEL, audioChannel);
@@ -8674,6 +8973,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 JSONObject subtitleStream = subtitleStreams.getJSONObject(i);
                 //Log.d(TAG, "getSubtitleTrackInfoList subtitleStream = " + subtitleStream.toString());
                 String trackId = null;
+                boolean isHoh = false;
                 if (subtitleStream.getBoolean("teletext")) {
                     bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_SUBTITLE_IS_TELETEXT, true);
                     int teletextType = subtitleStream.getInt("teletext_type");
@@ -8681,6 +8981,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_SUBTITLE_IS_HARD_HEARING, false);
                         trackId = "id=" + subtitleStream.getInt("index") + "&" + "type=" + "4" + "&teletext=1&hearing=0&flag=TTX";
                     } else if (teletextType == ConstantManager.ADB_TELETEXT_TYPE_SUBTITLE_HARD_HEARING) {
+                        isHoh = true;
                         bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_SUBTITLE_IS_HARD_HEARING, true);
                         trackId = "id=" + subtitleStream.getInt("index") + "&" + "type=" + "4" + "&teletext=1&hearing=1&flag=TTX-H.O.H";
                     } else {
@@ -8697,6 +8998,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         trackId = "id=" + subtitleStream.getInt("index") + "&" + "type=" + "4" + "&teletext=0&hearing=0&flag=none" + "&hd=" + (isHdSubtitle ? "1" : "0");//TYPE_DTV_CC
                     } else if (subtitletype >= ConstantManager.ADB_SUBTITLE_TYPE_DVB_HARD_HEARING && subtitletype <= ConstantManager.ADB_SUBTITLE_TYPE_DVB_HARD_HEARING_HD) {
+                        isHoh = true;
                         bundle.putBoolean(ConstantManager.KEY_TVINPUTINFO_SUBTITLE_IS_HARD_HEARING, true);
                         if (subtitletype == ConstantManager.ADB_SUBTITLE_TYPE_DVB_HARD_HEARING_HD) {
                             isHdSubtitle = true;
@@ -8708,9 +9010,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 TvTrackInfo.Builder track = new TvTrackInfo.Builder(TvTrackInfo.TYPE_SUBTITLE, trackId);
                 String subLang = ISO639Data.parse(subtitleStream.getString("language"));
-                if (TextUtils.isEmpty(subLang) || ConstantManager.CONSTANT_UND_FLAG.equals(subLang)) {
-                    subLang = ConstantManager.CONSTANT_UND_VALUE + ((undefinedIndex > 0) ? undefinedIndex : "");
-                    undefinedIndex++;
+                // SWPL-232581 8669-1033: show unknown of empty language
+                if (TextUtils.isEmpty(subLang)) {
+                    subLang = "Unknown";
+                } else if (ConstantManager.CONSTANT_UND_FLAG.equals(subLang)) {
+                    subLang = ConstantManager.CONSTANT_UND_VALUE;
                 } else if (ConstantManager.CONSTANT_QAA.equalsIgnoreCase(subLang)) {
                     subLang = ConstantManager.CONSTANT_ORIGINAL_LANGUAGE;
                 }
@@ -8718,14 +9022,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 int pid = subtitleStream.getInt("pid");
                 bundle.putInt(ConstantManager.KEY_TRACK_PID, pid);
                 bundle.putInt(ConstantManager.KEY_TVINPUTINFO_SUBTITLE_INDEX, subtitleStream.getInt("index"));
-
-                Log.d(TAG,"getSubtitleTrackInfoList  for hbbtv");
+                if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+                    bundle.putString("lang_code", subtitleStream.optString("lang_code"));
+                }
                 bundle.putInt("component_tag",subtitleStream.optInt("ComponentTag"));
                 bundle.putBoolean("encrypted",subtitleStream.optBoolean("encrypted"));
                 bundle.putBoolean("selected",subtitleStream.optBoolean("selected"));
                 bundle.putString("codec",subtitleStream.optString("codec"));
                 bundle.putString("trackId",trackId);
                 track.setExtra(bundle);
+                track.setHardOfHearing(isHoh);
                 subTracks.add(track.build());
             }
             if (DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ATSC) {
@@ -8772,7 +9078,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 teleTracks.add(track.build());
             }
             ConstantManager.ascendTrackInfoOderByPid(teleTracks);
-            tracks.addAll(teleTracks);
+            if (!FeatureUtil.isReferencePlusTv()) {
+                tracks.addAll(teleTracks);
+            }
         } catch (Exception e) {
             Log.e(TAG, "getSubtitleTrackInfoList Exception = " + e.getMessage());
         }
@@ -8949,11 +9257,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private void setATVMtsMode(int value) {
-        int setmode = 0;
-        int savedmode = Math.max(0, value);
+        int setmode = -1;
         List<TvMTSSetting.Mode> supportMode = mTvMTSSetting.getAtvMTSMode().getOutList();
         for (TvMTSSetting.Mode mode : supportMode) {
-            if (mode.getValue() == savedmode) {
+            if (mode.getValue() == value) {
                 setmode = mode.getValue();
                 break;
             }
@@ -9363,6 +9670,30 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
+    private int getParentalControlContentIndex() {
+        int index = 0;
+        try {
+            JSONArray args = new JSONArray();
+            index = DtvkitGlueClient.getInstance()
+                    .request("Isdbt.getParentalControlContent", args).getInt("data");
+            Log.i(TAG, "getParentalControlContentIndex:" + index);
+        } catch (Exception e) {
+            Log.e(TAG, "getParentalControlContentIndex " + e.getMessage());
+        }
+        return index;
+    }
+
+    private void setParentalControlContentIndex(int index) {
+        try {
+            JSONArray args = new JSONArray();
+            args.put(index);
+            DtvkitGlueClient.getInstance().request("Isdbt.setParentalControlContent", args);
+            Log.i(TAG, "setParentalControlContentIndex:" + index);
+        } catch (Exception e) {
+            Log.e(TAG, "setParentalControlContentIndex " + e.getMessage());
+        }
+    }
+
     private boolean getATVParentalControlOn() {
         boolean parental_control_enabled = false;
         try {
@@ -9424,6 +9755,47 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
         Log.d(TAG, "min_age=" + min_age + ", RatingSystem=" + mCurrentRatingSystem);
         return min_age;
+    }
+
+    private int getBlockedRatingContentIndex() {
+        List<TvContentRating> blockedRatings = mTvInputManager.getBlockedRatings();
+
+        boolean hasDrugs = false;
+        boolean hasSex = false;
+        boolean hasViolence = false;
+
+        for (TvContentRating rating : blockedRatings) {
+            String system = rating.getRatingSystem();
+            if (!"BR_TV".equals(system) && !"PH_TV".equals(system)) {
+                continue;
+            }
+            List<String> subRatings = rating.getSubRatings();
+            if (subRatings == null || subRatings.isEmpty()) continue;
+            for (String subRating : subRatings) {
+                switch (subRating) {
+                    case "BR_TV_D":
+                    case "PH_TV_D":
+                        hasDrugs = true;
+                        break;
+                    case "BR_TV_S":
+                    case "PH_TV_S":
+                        hasSex = true;
+                        break;
+                    case "BR_TV_V":
+                    case "PH_TV_V":
+                        hasViolence = true;
+                        break;
+                }
+            }
+        }
+        if (hasDrugs && !hasSex && !hasViolence) return 1;
+        if (hasViolence && !hasDrugs && !hasSex) return 2;
+        if (hasViolence && hasDrugs && !hasSex) return 3;
+        if (hasSex && !hasDrugs && !hasViolence) return 4;
+        if (hasSex && hasDrugs && !hasViolence) return 5;
+        if (hasSex && hasViolence && !hasDrugs) return 6;
+        if (hasSex && hasViolence && hasDrugs) return 7;
+        return 0;
     }
 
     private int getCustomFeatureSubtitleCfg() {
@@ -9997,6 +10369,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         return env == 1;
     }
 
+    private JSONObject checkBarkerChannelIds(String dvbUri) {
+        JSONArray jsonArray = new JSONArray();
+        try {
+            jsonArray.put(dvbUri);
+            JSONObject jsonObject = DtvkitGlueClient.getInstance()
+                    .request("Dvb.GetBarkerChannelIds", new JSONArray());
+            if (jsonObject != null) {
+                return jsonObject;
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
     private JSONArray recordingGetListOfScheduledRecordings() {
         JSONArray scheduledRecordings = null;
         try {
@@ -10059,19 +10445,36 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         return response;
     }
 
+    private int getLabelResId(int devId) {
+        switch (devId) {
+            case HARDWARE_MAIN_DEVICE_ID:
+                return R.string.TV;
+            case HARDWARE_AIR_DEVICE_ID:
+                return R.string.antenna;
+            case HARDWARE_CABLE_DEVICE_ID:
+                return R.string.cable;
+            case HARDWARE_SATELLITE_DEVICE_ID:
+                return R.string.satellite;
+            case HARDWARE_ATV_DEVICE_ID:
+                return R.string.atv;
+            case HARDWARE_PIP_DEVICE_ID:
+                return R.string.pip;
+        }
+        return R.string.TV;
+    }
+
     private TvInputInfo buildTvInputInfo(TvInputHardwareInfo hardwareInfo, int tunerCount,
                                          boolean isPip, Bundle extras) {
         TvInputInfo result = null;
         try {
-            String label = null;
             boolean canRecord = true;
             if (isPip) {
-                label = "DTVKit-PIP";
                 canRecord = false;
             }
             result = new TvInputInfo.Builder(getApplicationContext(), new ComponentName(getApplicationContext(), DtvkitTvInput.class))
                     .setTvInputHardwareInfo(hardwareInfo)
-                    .setLabel(label)
+                    .setIcon(Icon.createWithResource(getApplicationContext(), R.drawable.live_tv_icon))
+                    .setLabel(getLabelResId(hardwareInfo.getDeviceId()))
                     .setCanRecord(canRecord)
                     .setTunerCount(tunerCount)//will update it in code
                     .setExtras(extras)
@@ -10084,24 +10487,58 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     @Override
     public TvInputInfo onHardwareAdded(TvInputHardwareInfo hardwareInfo) {
-        Log.d(TAG, "onHardwareAdded ," + "DeviceId :" + hardwareInfo.getDeviceId());
+        int hwId = hardwareInfo.getDeviceId();
+        int sourceList = SystemControlManager.getInstance()
+                .getPropertyInt("persist.vendor.tv.dtv.source_info", 0);
+        Log.d(TAG, "onHardwareAdded ," + "DeviceId :" + hwId + ", sourceList=" + sourceList);
         TvInputInfo tvInputInfo = null;
-        switch (hardwareInfo.getDeviceId()) {
+        Bundle extras = new Bundle();
+        extras.putInt("hwId", hwId);
+        switch (hwId) {
             case HARDWARE_MAIN_DEVICE_ID:
-                mTvInputHardwareInfo = hardwareInfo;
-                tvInputInfo = buildTvInputInfo(hardwareInfo, 1, false, null);
-                setInputId(tvInputInfo.getId());
-                mTvInputInfo = tvInputInfo;
+                if (sourceList == 0) {
+                    mDefaultTvInputHardwareInfo = hardwareInfo;
+                    tvInputInfo = buildTvInputInfo(hardwareInfo, 1, false, extras);
+                    mDefaultTvInputInfo = tvInputInfo;
+                }
+                break;
+            case HARDWARE_AIR_DEVICE_ID:
+                if ((sourceList & 0x01) > 0) {
+                    mAirTvInputHardwareInfo = hardwareInfo;
+                    tvInputInfo = buildTvInputInfo(hardwareInfo, 1, false, extras);
+                    mAirInputInfo = tvInputInfo;
+                }
+                break;
+            case HARDWARE_CABLE_DEVICE_ID:
+                if ((sourceList & 0x02) > 0) {
+                    mCableTvInputHardwareInfo = hardwareInfo;
+                    tvInputInfo = buildTvInputInfo(hardwareInfo, 1, false, extras);
+                    mCableInputInfo = tvInputInfo;
+                }
+                break;
+            case HARDWARE_SATELLITE_DEVICE_ID:
+                if ((sourceList & 0x04) > 0) {
+                    mSatelliteTvInputHardwareInfo = hardwareInfo;
+                    tvInputInfo = buildTvInputInfo(hardwareInfo, 1, false, extras);
+                    mSatelliteInputInfo = tvInputInfo;
+                }
+                break;
+            case HARDWARE_ATV_DEVICE_ID:
+                if ((sourceList & 0x08) > 0) {
+                    mAtvTvInputHardwareInfo = hardwareInfo;
+                    tvInputInfo = buildTvInputInfo(hardwareInfo, 1, false, extras);
+                    mAtvInputInfo = tvInputInfo;
+                }
                 break;
             case HARDWARE_PIP_DEVICE_ID:
-                if (mTvInputHardwareInfo == null) {
+                if (mDefaultTvInputHardwareInfo == null) {
                     Log.d(TAG, "onHardwareAdded pip hardware need to copy main hardware info,"
                             + "but main is not ready");
                     return null;
                 }
                 if (shouldExposedPipTvInput()) {
                     mPipTvInputHardwareInfo = hardwareInfo;
-                    tvInputInfo = buildTvInputInfo(hardwareInfo, 1, true, null);
+                    tvInputInfo = buildTvInputInfo(hardwareInfo, 1, true, extras);
                     mPipTvInputInfo = tvInputInfo;
                     // always hide PipTvInputInfo as only one source is needed,
                     // app should filter the tvinput.
@@ -10125,15 +10562,43 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         String id = null;
         switch (hardwareInfo.getDeviceId()) {
             case HARDWARE_MAIN_DEVICE_ID:
-                if (mTvInputInfo != null) {
-                    id = mTvInputInfo.getId();
-                    mTvInputInfo = null;
-                    mTvInputHardwareInfo = null;
+                if (mDefaultTvInputInfo != null) {
+                    id = mDefaultTvInputInfo.getId();
+                    mDefaultTvInputInfo = null;
+                    mDefaultTvInputHardwareInfo = null;
+                }
+                break;
+            case HARDWARE_AIR_DEVICE_ID:
+                if (mAirInputInfo != null) {
+                    id = mAirInputInfo.getId();
+                    mAirInputInfo = null;
+                    mAirTvInputHardwareInfo = null;
+                }
+                break;
+            case HARDWARE_CABLE_DEVICE_ID:
+                if (mAirInputInfo != null) {
+                    id = mCableInputInfo.getId();
+                    mCableInputInfo = null;
+                    mCableTvInputHardwareInfo = null;
+                }
+                break;
+            case HARDWARE_SATELLITE_DEVICE_ID:
+                if (mSatelliteInputInfo != null) {
+                    id = mSatelliteInputInfo.getId();
+                    mSatelliteInputInfo = null;
+                    mSatelliteTvInputHardwareInfo = null;
+                }
+                break;
+            case HARDWARE_ATV_DEVICE_ID:
+                if (mAtvInputInfo != null) {
+                    id = mAtvInputInfo.getId();
+                    mAtvInputInfo = null;
+                    mAtvTvInputHardwareInfo = null;
                 }
                 break;
             case HARDWARE_PIP_DEVICE_ID:
                 if (mPipTvInputInfo != null) {
-                    id = mInputId;
+                    id = mPipTvInputInfo.getId();
                     mPipTvInputInfo = null;
                     mPipTvInputHardwareInfo = null;
                 }
@@ -10231,8 +10696,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 */
     private Boolean shouldExposedPipTvInput() {
-        if (FeatureUtil.getFeatureSupportPip()) {
-            return true;
+        if (!FeatureUtil.getFeatureSupportPip()) {
+            return false;
         }
         if (!FeatureUtil.isSdkAfterAndroidQ()) {
             return false;
@@ -10379,13 +10844,40 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         if (null != mGingaManager) {
             return;
         }
-        if (FeatureUtil.getFeatureSupportGinga() && PropSettingManager.getBoolean(GINGA_AUTH_FLAG, true)) {
-            if (FeatureUtil.getFeatureSupportTunerFramework()) {
+        if (FeatureUtil.getFeatureSupportGinga()) {
+            Log.d(TAG, "SupportGingaMethod : " + mSupportGingaMethod);
+            if (NOT_SUPPORT_GINGA == mSupportGingaMethod) {
+                gingaSupportMethod();//may be not init mSupportGingaMethod, so init again
+            }
+            if (SUPPORT_TIAS_GIGNA == mSupportGingaMethod) {
                 TIASGingaSetting.getInstance().bindService();
-            } else {
+            } else if (SUPPORT_TIS_GIGNA == mSupportGingaMethod) {
                 mGingaManager = GingaManager.getInstance();
+            } else {
+                Log.e(TAG, "support ginga but not install ginga app");
             }
         }
+    }
+
+    private int gingaSupportMethod() {
+        if (!FeatureUtil.getFeatureSupportGinga()) {
+            return NOT_SUPPORT_GINGA;
+        }
+        PackageManager packageManager = getPackageManager();
+        try {
+            packageManager.getPackageInfo("com.mirakulo.astrotv.service", PackageManager.GET_ATTRIBUTIONS);
+            mSupportGingaMethod = SUPPORT_TIS_GIGNA;
+        } catch (Exception e) {
+            Log.d(TAG, "gingaSupportMethod Exception : " + e);
+        }
+        try {
+            packageManager.getPackageInfo("com.mirakulo.tias", PackageManager.GET_ATTRIBUTIONS);
+            mSupportGingaMethod = SUPPORT_TIAS_GIGNA;
+        } catch (Exception e) {
+            Log.d(TAG, "gingaSupportMethod Exception : " + e);
+        }
+        Log.d(TAG, "SupportGingaMethod : " + mSupportGingaMethod);
+        return mSupportGingaMethod;
     }
 
     GingaWrapper mGingaWrapper;
@@ -10504,4 +10996,55 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 */
 
+    private TvInputInfo getTvInputInfo() {
+        int sourceList = SystemControlManager.getInstance()
+                .getPropertyInt("persist.vendor.tv.dtv.source_info", 0);
+        if (sourceList == 0) {
+            return mDefaultTvInputInfo;
+        } else {
+            int dvbSource = getCurrentDvbSource();
+            switch (dvbSource) {
+                case ParameterManager.SIGNAL_QPSK:
+                    return mSatelliteInputInfo;
+                case ParameterManager.SIGNAL_COFDM:
+                case ParameterManager.SIGNAL_ISDBT:
+                case ParameterManager.SIGNAL_DTMB:
+                case ParameterManager.SIGNAL_ATSC_T:
+                    return mAirInputInfo;
+                case ParameterManager.SIGNAL_QAM:
+                case ParameterManager.SIGNAL_ATSC_C:
+                    return mCableInputInfo;
+                case ParameterManager.SIGNAL_ANALOG:
+                    return mAtvInputInfo;
+            }
+        }
+        return mDefaultTvInputInfo;
+    }
+
+    private int getHardwareId(@NonNull TvInputInfo tvInputInfo) {
+        Bundle extras = tvInputInfo.getExtras();
+        if (extras != null) {
+            return extras.getInt("hwId");
+        }
+        return -1;
+    }
+
+    private TvInputHardwareInfo getHardwareInfo(@NonNull TvInputInfo tvInputInfo) {
+        int hwId = getHardwareId(tvInputInfo);
+        switch (hwId) {
+            case HARDWARE_MAIN_DEVICE_ID:
+                return mDefaultTvInputHardwareInfo;
+            case HARDWARE_AIR_DEVICE_ID:
+                return mAirTvInputHardwareInfo;
+            case HARDWARE_CABLE_DEVICE_ID:
+                return mCableTvInputHardwareInfo;
+            case HARDWARE_SATELLITE_DEVICE_ID:
+                return mSatelliteTvInputHardwareInfo;
+            case HARDWARE_ATV_DEVICE_ID:
+                return mAtvTvInputHardwareInfo;
+            case HARDWARE_PIP_DEVICE_ID:
+                return mPipTvInputHardwareInfo;
+        }
+        return mDefaultTvInputHardwareInfo;
+    }
 }

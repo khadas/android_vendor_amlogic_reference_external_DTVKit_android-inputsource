@@ -172,4 +172,7 @@
     <string name="tkgs_setup_channel_list_change">The channel list already up-to-date. Do you wish to continue with the download ?</string>
     <string name="string_select_edit_method">Please select an editing method</string>
 
+    <string name="atv">Analog</string>
+    <string name="antenna">Antenna</string>
+    <string name="pip">PIP</string>
 </resources>

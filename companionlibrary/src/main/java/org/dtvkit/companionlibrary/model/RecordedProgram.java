@@ -76,6 +76,7 @@ public class RecordedProgram {
     public static final String RECORD_SERVICE_URI = "serviceuri";
     public static final String RECORD_STORAGE_EXIST = "record_storage_exist";
     public static final String RECORD_SERVICE_TYPE = "record_service_type";
+    public static final String RECORD_LOCKED = "isLocked";
 
     private RecordedProgram() {
         this.mChannelId = INVALID_INT_VALUE;
@@ -267,7 +268,7 @@ public class RecordedProgram {
         } else {
             values.putNull(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS);
         }
-                if (mInternalProviderData != null && mInternalProviderData.length > 0) {
+        if (mInternalProviderData != null && mInternalProviderData.length > 0) {
             values.put(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA,
                     mInternalProviderData);
         } else {
@@ -276,7 +277,38 @@ public class RecordedProgram {
         return values;
     }
 
-    public static RecordedProgram fromJson(JSONObject object, int diskId, String mountPath, String inputId, long id) {
+    public ContentValues toUpdateContentValues() {
+        ContentValues values = new ContentValues();
+        if (mStartTimeUtcMillis > -1) {
+            values.put(TvContract.RecordedPrograms.COLUMN_START_TIME_UTC_MILLIS, mStartTimeUtcMillis);
+        }
+
+        if (mEndTimeUtcMillis > -1) {
+            values.put(TvContract.RecordedPrograms.COLUMN_END_TIME_UTC_MILLIS, mEndTimeUtcMillis);
+        }
+
+        if (mRecordingDurationMillis > -1) {
+            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DURATION_MILLIS,
+                    mRecordingDurationMillis);
+        }
+
+        if (!TextUtils.isEmpty(mRecordingDataUri)) {
+            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_URI, mRecordingDataUri);
+        }
+
+        if (mRecordingDataBytes > -1) {
+            values.put(TvContract.RecordedPrograms.COLUMN_RECORDING_DATA_BYTES, mRecordingDataBytes);
+        }
+
+        if (mInternalProviderData != null && mInternalProviderData.length > 0) {
+            values.put(TvContract.RecordedPrograms.COLUMN_INTERNAL_PROVIDER_DATA,
+                    mInternalProviderData);
+        }
+
+        return values;
+    }
+
+    public static RecordedProgram fromJson(JSONObject object, int diskId, String mountPath, String inputId, long id, boolean isLocked) {
         if (object.optLong("length") == 0) {
             Log.w(TAG, "skip invalid length," + object);
             return null;
@@ -290,6 +322,7 @@ public class RecordedProgram {
             data.put(RECORD_FILE_PATH, mountPath);
             data.put(RECORD_DISK_ID, diskId);
             data.put(RECORD_SERVICE_URI, object.optString(RECORD_SERVICE_URI));
+            data.put(RECORD_LOCKED, isLocked ? 1 : 0);
             data.put(RECORD_SERVICE_TYPE,
                     object.optBoolean("audio_only")
                             ? TvContract.Channels.SERVICE_TYPE_AUDIO

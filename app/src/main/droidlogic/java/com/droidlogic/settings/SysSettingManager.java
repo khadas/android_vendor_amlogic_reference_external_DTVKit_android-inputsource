@@ -416,18 +416,21 @@ public class SysSettingManager {
         }
     }
 
-    public void formatStorageByDiskId(String diskId) {
+    public boolean formatStorageByDiskId(String diskId) {
         StorageManager storageManager = mFileListManager.getStorageManager();
         if (storageManager != null && diskId != null) {
             try {
                 Method partitionPublic = StorageManager.class.getMethod("partitionPublic", String.class);
                 partitionPublic.invoke(storageManager, diskId);
+                return true;
             } catch (Exception e) {
                 Log.d(TAG, "formatStorageByDiskId format Exception = " + e.getMessage());
+                return false;
             }
         } else {
             Log.d(TAG, "formatStorageByDiskId null");
         }
+        return false;
     }
 
     public static String convertMediaPathToMountedPath(String mediaPath) {

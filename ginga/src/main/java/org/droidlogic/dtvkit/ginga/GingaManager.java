@@ -96,12 +96,17 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
             mContext = app.getApplicationContext();
         }
         assert(mContext != null);
-        //bindService();
+
         mVendorFacadeImpl = new VendorFacadeImpl(mContext, this);
         mGingaApplicationListCallback = new GingaApplicationListCallbackImpl(this);
         mContentResolver = mContext.getContentResolver();
         LocalBroadcastManager.getInstance(mContext).registerReceiver(mReceiver,
             new IntentFilter(EpgSyncJobService.ACTION_SYNC_STATUS_CHANGED));
+        if (null == mAstrotvService) {
+            if (false == bindService()) {
+                Log.e(TAG, "create ginga manager and bindService failed, need try bind when launch ginga");
+            }
+        }
     }
 
     public static GingaManager getInstance() {
@@ -414,10 +419,10 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
 
     @Override
     public List<Bundle> getGingaWebServicesRegistryList() {
-        if (!checkAndWaitService()) {
-            return null;
-        }
         List<Bundle> list = new ArrayList<>();
+        if (!checkAndWaitService()) {
+            return list;
+        }
         try {
             mGingaWebServicesClientList.clear();
             GingaWebServicesClientData[] servicesClientData = mAstrotvService.gingaWebServicesRegistry_getEntries();

@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.os.Bundle;
 import android.os.IBinder;
 import android.os.RemoteException;
 //import android.support.v4.content.LocalBroadcastManager;
@@ -26,8 +27,11 @@ import java.util.concurrent.CopyOnWriteArrayList;
  */
 public class DtvkitGlueClient {
     private static final String TAG = "DtvkitGlueClient";
+    private static final int INVALID_VALUE = -1;
     public static final int INDEX_FOR_MAIN = 0;
     public static final int INDEX_FOR_PIP = 1;
+    public static final int DIRECT_BUFFER_SIZE = 188;
+
     @SuppressLint("StaticFieldLeak")
     private static DtvkitGlueClient mSingleton;
     private final boolean DEBUG = Log.isLoggable(TAG, Log.DEBUG);
@@ -59,11 +63,29 @@ public class DtvkitGlueClient {
     private Context mContext;
     private IATFGlueWrapper mService;
     private PidFilterListener mPidListener;
+    private SectionFilterListener mSectionListener;
+    private PesFilterListener mPesListener;
     private final IATFGluePidFilterListener.Stub mIFilterListener = new IATFGluePidFilterListener.Stub() {
         public void onPidFilterResponse(byte[] array) throws RemoteException {
             if (mPidListener != null) {
                 ByteBuffer buffer = ByteBuffer.wrap(array);
                 mPidListener.onPidFilterData(buffer);
+            }
+        }
+    };
+    private final IATFGlueSectionFilterListener.Stub mISectionFilterListener = new IATFGlueSectionFilterListener.Stub() {
+        public void onSectionFilterResponse(int handle, byte[] data) throws RemoteException {
+            Log.d(TAG, "onSectionFilterResponse handle =" + handle);
+            if (mSectionListener != null) {
+                mSectionListener.onSectionFilterData(handle, data);
+            }
+        }
+    };
+    private final IATFGluePesFilterListener.Stub mIPesFilterListener = new IATFGluePesFilterListener.Stub() {
+        public void onPesFilterResponse(byte[] data, int pid) throws RemoteException {
+            Log.d(TAG, "onPesFilterResponse pid =" + pid);
+            if (mPesListener != null) {
+                mPesListener.onPesFilterData(data, pid);
             }
         }
     };
@@ -284,6 +306,78 @@ public class DtvkitGlueClient {
     }
 
     /**
+     * Sets section filter listener.
+     *
+     * @param listener the listener
+     */
+    public void setSectionFilterListener(SectionFilterListener listener) {
+        if (!checkAndWaitService()) {
+            return;
+        }
+        mSectionListener = listener;
+        try {
+            mService.setSectionFilterListener(mISectionFilterListener);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+    }
+
+    /**
+     * Sets PES filter listener.
+     *
+     * @param listener the listener
+     */
+    public void setPesFilterListener(PesFilterListener listener) {
+        if (!checkAndWaitService()) {
+            return;
+        }
+        mPesListener = listener;
+        try {
+            mService.setPesFilterListener(mIPesFilterListener);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+    }
+
+    /**
+     * create PES filter.
+     *
+     * @param pid the pes pid.
+     */
+    public int createPESFilter(int pid) {
+        int pesHandle = INVALID_VALUE;
+        Log.d(TAG, "createPesFilter pid : " + pid);
+        if (!checkAndWaitService()) {
+            return pesHandle;
+        }
+        try {
+            pesHandle = mService.createPESFilter(pid);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+        return pesHandle;
+    }
+
+    /**
+     * destroy PES filter.
+     *
+     * @param pid the pes pid.
+     */
+    public boolean destroyPESFilter(int pid) {
+        Log.d(TAG, "destroyPESFilter pid : " + pid);
+        boolean returnValue = false;
+        if (!checkAndWaitService()) {
+            return returnValue;
+        }
+        try {
+            returnValue = mService.destroyPESFilter(pid);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+        return returnValue;
+    }
+
+    /**
      * Enable pid listener.
      *
      * @param enable the enable
@@ -401,6 +495,9 @@ public class DtvkitGlueClient {
         }
     }
 
+    /**
+     * start sync channels to tv.db
+     */
     public void startSync(Intent intent) {
         if (!checkAndWaitService()) {
             return;
@@ -410,6 +507,36 @@ public class DtvkitGlueClient {
         } catch (RemoteException e) {
             Log.e(TAG, e.toString());
         }
+    }
+
+    /**
+     * channel edit for dtvkit stack
+     */
+    public boolean channelMgr(String cmd, String args) {
+        if (!checkAndWaitService()) {
+            return false;
+        }
+        try {
+            return mService.channelMgr(cmd, args);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+        return false;
+    }
+
+    /**
+     * system control command
+     */
+    public String systemControl(String cmd, String[] args) {
+        if (!checkAndWaitService()) {
+            return "";
+        }
+        try {
+            return mService.systemControl(cmd, args);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+        return "";
     }
 
     public void setSubtitleDefaultStatus( int enable) {
@@ -462,6 +589,44 @@ public class DtvkitGlueClient {
                 throw new Exception(result.getString("data"));
             }
         }
+    }
+
+    /**
+     * ginga setting function.
+     *
+     * @param action the ginga setting item
+     * @param data the ginga setting arguments
+     * @return the json object
+     */
+    public String gingaAction(String action, Bundle data) {
+        if (!checkAndWaitService()) {
+            return "";
+        }
+        try {
+            return mService.gingaAction(action, data);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+        return "";
+    }
+
+    /**
+     * hbbtv setting function.
+     *
+     * @param action the hbbtv setting item
+     * @param data the hbbtv setting arguments
+     * @return the bundle result
+     */
+    public Bundle hbbtvAction(String action, Bundle data) {
+        if (!checkAndWaitService()) {
+            return null;
+        }
+        try {
+            return mService.hbbtvAction(action, data);
+        } catch (RemoteException e) {
+            Log.e(TAG, e.toString());
+        }
+        return null;
     }
 
     private void bindService() {
@@ -522,6 +687,32 @@ public class DtvkitGlueClient {
          * @param data the data
          */
         void onPidFilterData(ByteBuffer data);
+    }
+
+    /**
+     * The interface Section filter listener.
+     */
+    public interface SectionFilterListener {
+        /**
+         * On pid filter data.
+         *
+         * @param handle the filter handle
+         * @param data[] the section data array
+         */
+        void onSectionFilterData(int handle, byte[] data);
+    }
+
+    /**
+     * The interface Pes filter listener.
+     */
+    public interface PesFilterListener {
+        /**
+         * On pid filter data.
+         *
+         * @param data[] the pes data array
+         * @param pid the pes pid
+         */
+        void onPesFilterData(byte[] data, int pid);
     }
 
     /**
