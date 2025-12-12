@@ -2880,6 +2880,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private boolean mIsMhepAppStarted = false;
         private AlertDialog mProDialog;
         private AtscEasHandler mEasHandler = null;
+        private boolean mNeedReTuneSubtitle = true;
 
         private final TuneInfo mTuneInfo = new TuneInfo();
         private final class TuneInfo {
@@ -3628,6 +3629,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     Log.w(TAG, "duplicate tune, last tune is " + (time - mLastTuneTime) +  "ms ago, abort!");
                     return;
                 }
+            } else {
+                mNeedReTuneSubtitle = true;
             }
             mLastTuneTime = SystemClock.uptimeMillis();
             Log.d(TAG, "onTuneByHandlerThreadHandle mLastTuneTime:" + mLastTuneTime);
@@ -3938,6 +3941,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                     }
                 }
+                mNeedReTuneSubtitle = trackId != null;
             }
         }
 
@@ -5049,7 +5053,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             //enable subtitle for:
                             //every live playing
                             //first playing state of timeshift and playback
-                            boolean retuneSubtitle = true;
+                            boolean retuneSubtitle = mNeedReTuneSubtitle;
                             boolean subtitleSwitch = (1 == CaptionTool.getInstance().getSubtitleDefaultStatus());
                             Log.d(TAG, "subtitleSwitch :" + subtitleSwitch);
 
@@ -5104,7 +5108,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 0, 0);
                                     mHandlerThreadHandle.sendMessage(msg);
                                 } else {
-                                    retuneSubtitle = playerGetSubtitlesOn();
+                                    retuneSubtitle &= playerGetSubtitlesOn();
                                 }
                                 startPosition = originalStartPosition = 0; // start position is always 0 when playing back recorded program
                                 currentPosition = playerGetElapsedAndTruncated(data)[0];
@@ -5130,8 +5134,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     int length = content.optInt("length");
                                     if (elapsed > 0 || length > 0) {
                                         //not the first time into timeshift
-                                        retuneSubtitle = playerGetSubtitlesOn();
-                                        Log.d("QINKAITEST", "Not the first playing state of timeshift, subtitle state:" + retuneSubtitle);
+                                        retuneSubtitle &= playerGetSubtitlesOn();
+                                        Log.d(TAG, "Not the first playing state of timeshift, subtitle state:" + retuneSubtitle);
                                     }
                                 }
                             } else {
