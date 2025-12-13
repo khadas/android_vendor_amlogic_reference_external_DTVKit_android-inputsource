@@ -36,6 +36,12 @@ using ::android::RefBase;
 #define PES_SETTING_CLASS "android/media/tv/tuner/filter/PesSettings"
 #define PES_EVENT_CLASS "android/media/tv/tuner/filter/PesEvent"
 
+#define DVR_SETTING_CLASS "android/media/tv/tuner/dvr/DvrSettings"
+
+#define TS_RECORD_EVENT_CLASS "android/media/tv/tuner/filter/TsRecordEvent"
+#define RECORD_SETTING_CLASS "android/media/tv/tuner/filter/RecordSettings"
+
+
 enum FILTER_MAIN_TYPE {
     MAIN_TYPE_UNDEFINED = 0,
     MAIN_TYPE_TS = 1,
@@ -66,11 +72,12 @@ enum FILTER_SUB_TYPE {
 };
 
 enum FILTER_STATUS {
-    STATUS_UNDEFINED = 0,
-    STATUS_DATA_READY = 1,
-    STATUS_LOW_WATER = 2,
-    STATUS_HIGH_WATER = 4,
-    STATUS_OVERFLOW = 8,
+    STATUS_UNDEFINED    = 0,
+    STATUS_DATA_READY   = 1,
+    STATUS_LOW_WATER    = 2,
+    STATUS_HIGH_WATER   = 4,
+    STATUS_OVERFLOW     = 8,
+    STATUS_NO_DATA      = 16,
 };
 
 enum VIDEO_STREAM_TYPE {
@@ -110,6 +117,14 @@ enum AUDIO_STREAM_TYPE {
     AUDIO_STREAM_TYPE_AAC_LATM,   // AAC with ADTS with LATM (Low-overhead MPEG-4 Audio Transport Multiplex).
     AUDIO_STREAM_TYPE_AAC_HE_ADTS,// High-Efficiency AAC (HE-AAC) with ADTS (Audio Data Transport Format).
     AUDIO_STREAM_TYPE_AAC_HE_LATM,// High-Efficiency AAC (HE-AAC) with LATM (Low-overhead MPEG-4 Audio Transport Multiplex).
+};
+
+enum DVR_DATA_FORMAT {
+    DATA_FORMAT_TS             = 0,
+    DATA_FORMAT_PES            = 1,
+    DATA_FORMAT_ES             = 2,
+    DATA_FORMAT_SHV_TLV        = 3,
+    DATA_FORMAT_UNDEFINED      = 4,
 };
 
 typedef struct {
@@ -159,14 +174,38 @@ typedef struct {
 }Pes_Setting;
 
 typedef struct {
+    int tsIndexType;
+    int scIndexType;
+    int scIndexMask;
+}Record_Setting;
+
+typedef struct {
     int type;
     int pid;
     union {
         Section_Setting section_setting;
         AV_Setting av_setting;
         Pes_Setting pes_setting;
+        Record_Setting record_setting;
     }setting;
 }TS_Filter_Configuration;
+
+typedef struct {
+    int status_mask;
+    int  data_format;
+    long low_threshold;
+    long high_threshold;
+    long packet_size;
+}Dvr_Setting;
+
+typedef struct {
+    int pid;
+    int ts_index_mask;
+    int sc_index_mask;
+    int first_mb_in_slice;
+    long data_length;
+    long pts;
+}Ts_Record_Event;
 
 /**
  * get Section TsFilterConfiguration jobject from TS_FILTER_CONFIGURATION structure
@@ -214,5 +253,43 @@ jobject filter_utils_getPesTsFilterConfiguration(JNIEnv *env, TS_Filter_Configur
 
 bool filter_utils_getPesEvent(JNIEnv *env, jobject pesEventObject, Pes_Event *pPesEvent);
 bool isPesEvent(JNIEnv *env, jobject pesEventObject);
+
+/**
+ * get DvrSetting jobject from Dvr_Setting structure
+ *
+ * @param dvrSettings java class DvrSetting map structure Dvr_Setting.
+ * @return DvrSetting jobject for DvrRecorder conifg or null.
+ */
+
+jobject filter_utils_getDvrSetting(JNIEnv *env, Dvr_Setting dvrSettings);
+
+/**
+ * get TsFilterConfiguration jobject from TS_Filter_Configuration structure
+ *
+ * @param tsFilterConfiguration java class TsFilterConfiguration map structure TS_Filter_Configuration.
+ * @return TsFilterConfiguration jobject or null.
+ */
+
+jobject filter_utils_getTsFilterConfiguration(JNIEnv *env, TS_Filter_Configuration tsFilterConfiguration);
+
+/**
+ * get record TsFilterConfiguration jobject from TS_Filter_Configuration structure
+ *
+ * @param tsFilterConfiguration java class TsFilterConfiguration map structure TS_Filter_Configuration.
+ * @return TsFilterConfiguration jobject or null.
+ */
+
+jobject filter_utils_getRecordTsFilterConfiguration(JNIEnv *env, TS_Filter_Configuration tsFilterConfiguration);
+
+/**
+ * change TsRecordEvent class to Ts_Record_Event struct
+ *
+ * @param tsRecordEvent java class TsRecordEvent map structure Ts_Record_Event.
+ * @param ptsEvent Ts_Record_Event.
+ */
+
+bool filter_utils_getTsRecordEvent(JNIEnv *env, jobject tsRecordEvent, Ts_Record_Event *ptsEvent);
+bool isTsRecordEvent(JNIEnv *env, jobject tsRecordEvent);
+
 #endif/*_FILTER_UTILS_*/
 

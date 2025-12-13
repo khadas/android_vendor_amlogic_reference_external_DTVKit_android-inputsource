@@ -59,6 +59,7 @@ public class FilterAdapter {
     }
 
     public Filter getFilter() {
+        Log.d(TAG, "getFilter : " + mFilter);
         return mFilter;
     }
 

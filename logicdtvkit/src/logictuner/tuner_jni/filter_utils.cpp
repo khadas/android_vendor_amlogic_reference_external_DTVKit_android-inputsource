@@ -32,11 +32,24 @@ struct pes_event_fields {
     jfieldID mpuSequenceNumber;
 };
 
+struct ts_record_event_fields {
+    jfieldID pid;
+    jfieldID tsindexmask;
+    jfieldID scindexmask;
+    jfieldID datalength;
+    jfieldID pts;
+    jfieldID firstmbinslice;
+};
+
 static section_event_fields gSectionEventFields;
 
 static pes_event_fields gPesEventFields;
 
+static ts_record_event_fields gTsRecordEventFields;
+
 static jclass gPesEventClass;
+
+static jclass gTsRecordEventClass;
 
 /*
 static jbyteArray getByteArrayData(JNIEnv *env, char *data) {
@@ -234,10 +247,28 @@ void filter_utils_init(JNIEnv *env) {
     }
     env->DeleteLocalRef(pesEventClass);
 
+    jclass tsRecordEventClass = env->FindClass(TS_RECORD_EVENT_CLASS);
+
+    if (NULL != tsRecordEventClass) {
+        gTsRecordEventClass = (jclass) env->NewGlobalRef(tsRecordEventClass);
+    }
+    env->DeleteLocalRef(tsRecordEventClass);
+
     if (NULL != gPesEventClass) {
         gPesEventFields.streamId = env->GetFieldID(gPesEventClass, "mStreamId", "I");
         gPesEventFields.dataLength = env->GetFieldID(gPesEventClass, "mDataLength", "I");
         gPesEventFields.mpuSequenceNumber = env->GetFieldID(gPesEventClass, "mMpuSequenceNumber", "I");
+    } else {
+        ALOGE("ERROR: PES Event find class error\n");
+    }
+
+    if (NULL != gTsRecordEventClass) {
+        gTsRecordEventFields.pid = env->GetFieldID(gTsRecordEventClass, "mPid", "I");
+        gTsRecordEventFields.tsindexmask = env->GetFieldID(gTsRecordEventClass, "mTsIndexMask", "I");
+        gTsRecordEventFields.scindexmask = env->GetFieldID(gTsRecordEventClass, "mScIndexMask", "I");
+        gTsRecordEventFields.datalength = env->GetFieldID(gTsRecordEventClass, "mDataLength", "J");
+        gTsRecordEventFields.pts = env->GetFieldID(gTsRecordEventClass, "mPts", "J");
+        gTsRecordEventFields.firstmbinslice = env->GetFieldID(gTsRecordEventClass, "mFirstMbInSlice", "I");
     } else {
         ALOGE("ERROR: PES Event find class error\n");
     }
@@ -308,5 +339,111 @@ bool isPesEvent(JNIEnv *env, jobject pesEventObject) {
         ALOGD("%s : is not PesEvent, doesn't handle", __FUNCTION__);
         return false;
     }
+    return true;
+}
+
+jobject filter_utils_getDvrSetting(JNIEnv *env, Dvr_Setting dvrSettings) {
+    ALOGE("Start:%s", __FUNCTION__);
+
+    if (NULL == env) {
+        ALOGD("%s : fail, env is null", __FUNCTION__);
+        return NULL;
+    }
+    //get DvrSetting object
+    jclass dvrSettingClass = env->FindClass(DVR_SETTING_CLASS);
+    jmethodID dvrSettingClassInit;
+    jobject dvrSettingObject;
+
+    dvrSettingClassInit = env->GetMethodID(dvrSettingClass, "<init>", "(IJJJI)V");
+    dvrSettingObject = env->NewObject(dvrSettingClass, dvrSettingClassInit, dvrSettings.status_mask,
+                                                  dvrSettings.low_threshold, dvrSettings.high_threshold,
+                                                  dvrSettings.packet_size, dvrSettings.data_format);
+    if (NULL == dvrSettingObject) {
+        ALOGD("%s : dvr setting allocate error", __FUNCTION__);
+        return NULL;
+    }
+
+    ALOGE("End:%s, %p", __FUNCTION__, dvrSettingObject);
+    return dvrSettingObject;
+}
+bool isTsRecordEvent(JNIEnv *env, jobject tsRecordEvent) {
+    if ((NULL == env) || (NULL == tsRecordEvent) || (NULL == gTsRecordEventClass)) {
+        ALOGE("input parameter error");
+        return false;
+    }
+
+    if (JNI_TRUE != env->IsInstanceOf(tsRecordEvent, gTsRecordEventClass)) {
+        ALOGD("%s : is not tsRecordEvent, doesn't handle", __FUNCTION__);
+        return false;
+    }
+    return true;
+}
+
+jobject filter_utils_getTsFilterConfiguration(JNIEnv *env, TS_Filter_Configuration tsFilterConfiguration) {
+    ALOGE("Start:%s", __FUNCTION__);
+
+    if (NULL == env) {
+        ALOGD("%s : fail, env is null", __FUNCTION__);
+        return NULL;
+    }
+    jclass tsFilterConfigurationClass = env->FindClass(TS_FILTER_CONFIGURATION_CLASS);
+    jmethodID tsFilterConfigurationInit = env->GetMethodID(tsFilterConfigurationClass, "<init>", "(Landroid/media/tv/tuner/filter/Settings;I)V");
+    jobject tsFilterConfigurationObject = env->NewObject(tsFilterConfigurationClass, tsFilterConfigurationInit, NULL, tsFilterConfiguration.pid);
+
+    ALOGE("End:%s, %p", __FUNCTION__, tsFilterConfigurationObject);
+    return tsFilterConfigurationObject;
+}
+
+jobject filter_utils_getRecordTsFilterConfiguration(JNIEnv *env, TS_Filter_Configuration tsFilterConfiguration) {
+    ALOGE("Start:%s", __FUNCTION__);
+
+    if (NULL == env) {
+        ALOGD("%s : fail, env is null", __FUNCTION__);
+        return NULL;
+    }
+    //get RecordSetting object
+    jclass recordSettingClass = env->FindClass(RECORD_SETTING_CLASS);
+    jmethodID recordSettingClassInit;
+    jobject recordSettingObject;
+    recordSettingClassInit = env->GetMethodID(recordSettingClass, "<init>", "(IIII)V");
+    recordSettingObject    = env->NewObject(recordSettingClass, recordSettingClassInit, tsFilterConfiguration.type,
+                                                      tsFilterConfiguration.setting.record_setting.tsIndexType,
+                                                      tsFilterConfiguration.setting.record_setting.scIndexType,
+                                                      tsFilterConfiguration.setting.record_setting.scIndexMask);
+
+    if (NULL == recordSettingObject) {
+        ALOGD("%s : av setting allocate error", __FUNCTION__);
+        return NULL;
+    }
+
+    //get record ts filter configuration object
+    jclass tsFilterConfigurationClass = env->FindClass(TS_FILTER_CONFIGURATION_CLASS);
+    jmethodID tsFilterConfigurationInit = env->GetMethodID(tsFilterConfigurationClass, "<init>", "(Landroid/media/tv/tuner/filter/Settings;I)V");
+    jobject tsFilterConfigurationObject = env->NewObject(tsFilterConfigurationClass, tsFilterConfigurationInit, recordSettingObject, tsFilterConfiguration.pid);
+    env->DeleteLocalRef(recordSettingObject);
+
+    ALOGE("End:%s, %p", __FUNCTION__, tsFilterConfigurationObject);
+    return tsFilterConfigurationObject;
+}
+
+bool filter_utils_getTsRecordEvent(JNIEnv *env, jobject tsRecordEvent, Ts_Record_Event *ptsEvent) {
+    ALOGE("Start:%s", __FUNCTION__);
+
+    if ((NULL == env) || (NULL == tsRecordEvent) || (NULL == ptsEvent)) {
+        ALOGE("input parameter error");
+        return false;
+    }
+
+    if (false == isTsRecordEvent(env, tsRecordEvent)) {
+        return false;
+    }
+
+    ptsEvent->pid = env->GetIntField(tsRecordEvent, gTsRecordEventFields.pid);
+    ptsEvent->ts_index_mask = env->GetIntField(tsRecordEvent, gTsRecordEventFields.tsindexmask);
+    ptsEvent->sc_index_mask = env->GetIntField(tsRecordEvent, gTsRecordEventFields.scindexmask);
+    ptsEvent->data_length = env->GetIntField(tsRecordEvent, gTsRecordEventFields.datalength);
+    ptsEvent->pts = env->GetIntField(tsRecordEvent, gTsRecordEventFields.pts);
+    ptsEvent->first_mb_in_slice = env->GetIntField(tsRecordEvent, gTsRecordEventFields.firstmbinslice);
+    ALOGE("End:%s", __FUNCTION__);
     return true;
 }

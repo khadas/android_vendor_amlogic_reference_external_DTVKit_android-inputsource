@@ -28,6 +28,7 @@
 #define FILTER_CLASS "droidlogic/dtvkit/tuner/FilterAdapter"
 #define LNB_CLASS "droidlogic/dtvkit/tuner/LnbAdapter"
 #define DESCRAMBLER_CLASS "droidlogic/dtvkit/tuner/DescramblerAdapter"
+#define DVR_RECORDER_CLASS "droidlogic/dtvkit/tuner/DvrRecorderAdapter"
 
 #define INVALID_VALUE  0xFFFF;
 #define ANDROID_SDK_R 30
@@ -151,7 +152,6 @@ enum TUNER_RESULT {
     RESULT_OUT_OF_MEMORY       = 5,
     RESULT_UNKNOWN_ERROR       = 6,
 };
-
 /*
 struct AMTuner : public RefBase {
     AMTuner(JNIEnv *env, jobject thiz);
@@ -380,7 +380,17 @@ jobject Am_tuner_openLnbByName(int tunerClientId, const std::string &name, long 
  *
  * @param descrambler the open descrambler instance.
  */
-jobject Am_tuner_openDescrambler(int tunerClientId) ;
+jobject Am_tuner_openDescrambler(int tunerClientId);
+
+/**
+ * Open a DVR (Digital Video Record) recorder instance.
+ *
+ * @param bufferSize the buffer size of the output in bytes.
+ * @param callbackContext the dvr recorder message callback(@link Am_dvr_recorder_status_listener).
+ * @return dvr recorder global ref.
+ */
+jobject Am_tuner_openDvrRecorder(int tunerClientId, long bufferSize, long callbackContext);
+
 /**
  * Connects Conditional Access Modules (CAM) through Common Interface (CI).
  *
@@ -622,6 +632,100 @@ int Am_descrambler_setKeyToken(jobject descrambler, const std::vector<char> keyT
 void Am_descrambler_close(jobject descrambler);
 
 /**
+ * Attaches a filter to DVR interface for recording.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @param filter the filter to be attached.
+ * @return result status of the operation.
+ */
+int Am_dvr_recorder_attachFilter(jobject dvrRecorder, jobject filter);
+
+/**
+ * Detaches a filter from DVR interface.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @param filter the filter to be detached.
+ * @return result status of the operation.
+ */
+int Am_dvr_recorder_detachFilter(jobject dvrRecorder, jobject filter);
+
+/**
+ * Configures the DVR.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @param dvrSetting the settings of the DVR interface.
+ * @return result status of the operation.
+ */
+int Am_dvr_recorder_configure(jobject dvrRecorder, jobject dvrSetting);
+
+/**
+ * Set record buffer status check time interval.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @param durationInMs specifies the duration of the delay in milliseconds.
+ * @return one of the following results:
+ */
+int Am_dvr_recorder_setRecordBufferStatusCheckIntervalHint(jobject dvrRecorder, long durationInMs);
+
+/**
+ * Starts DVR.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @return the number of bytes written.
+ */
+int Am_dvr_recorder_start(jobject dvrRecorder);
+
+/**
+ * Stops DVR.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @return the number of bytes written.
+ */
+int Am_dvr_recorder_stop(jobject dvrRecorder);
+
+/**
+ * Flushed DVR data.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @return the number of bytes written.
+ */
+int Am_dvr_recorder_flush(jobject dvrRecorder);
+
+/**
+ * Closes the DVR instance to release resources.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ */
+void Am_dvr_recorder_close(jobject dvrRecorder);
+
+/**
+ * Sets file descriptor to write data.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @param fd the file descriptor to write data.
+ */
+void Am_dvr_recorder_setFileDescriptor(jobject dvrRecorder, jobject fd);
+
+/**
+ * Writes recording data to file.
+ *
+ * @param dvrRecorder the open dvrRecorder instance.
+ * @param size the maximum number of bytes to write.
+ * @return the number of bytes written.
+ */
+jlong Am_dvr_recorder_writeToFile(jobject dvrRecorder, long size);
+
+/**
+ * Writes recording data to buffer.
+ *
+ * @param buffer the byte array stores the data from DVR.
+ * @param offset the index of the first byte in {@code buffer} to write the data from DVR.
+ * @param size the maximum number of bytes to write.
+ * @return the number of bytes written.
+ */
+jlong Am_dvr_recorder_writeToBuffer(jobject dvrRecorder, char* buffer, long offset, long size);
+
+/**
  * Tuner event callback function
  *
  * @param event the tuner status.
@@ -663,6 +767,14 @@ typedef void (*Am_lnb_callback) (jobject lnb, int tunerClientId, int eventType, 
  * @param lifecycleStatus 0 is tuner release, 1 is tuenr create.
  */
 typedef void (*Am_tuner_status_listener) (int tunerClientId, TUNER_LIFECYCLE_STATUS lifecycleStatus);
+
+/**
+ * Dvr Recorder status  listener
+ *
+ * @param dvrRecorder the open dvr recorder instance.
+ * @param tunerClientId the status change tuner clientId.
+ */
+typedef void (*Am_dvr_recorder_status_listener) (jobject dvrRecorder, int status);
 
 JNIEnv* Am_tuner_getJNIEnv(bool* needsDetach);
 void Am_tuner_detachJNIEnv();

@@ -42,12 +42,15 @@ static std::vector<int> gFrontendList;
 static jobject gWeakRefPatFilter = NULL;
 static jobject gWeakRefVideoFilter = NULL;
 static jobject gWeakRefAudioFilter = NULL;
+static jobject gRefDvrRecorder = NULL;
+static jobject gWeakRefRecordFilter = NULL;
+
 //static jni_asplayer_handle mHandle;
 static auto testFailLeave = [](bool attached){if (attached) Am_tuner_detachJNIEnv();};
 
 void tuner_test_checkTunerClient() {
     ALOGD("start:%s", __FUNCTION__);
-    gTunerClient = Am_tuner_getTunerClientIdByType(TUNER_TYPE_LIVE_0);
+    gTunerClient = Am_tuner_getTunerClientIdByType(TUNER_TYPE_DVR_RECORD);
     if (INVALID_TUNER_ID == gTunerClient) {
         ALOGD("%s : test fail", __FUNCTION__);
     }
@@ -595,6 +598,55 @@ void tuner_test_scan() {
     ALOGD("end:%s", __FUNCTION__);
 }
 
+void recordFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus, int filterId, int eventSize) {
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGD("%s : test fail, env is null", __FUNCTION__);
+        return;
+    }
+    ALOGD("filterStatus : %d", filterStatus);
+    if (NULL != filterEventArray) {
+        int eventSize = env->GetArrayLength(filterEventArray);
+        for (int index = 0; index < eventSize; index++) {
+            //1.check ts event
+            jobject filterEvent = env->GetObjectArrayElement(filterEventArray, index);
+
+            if (false == isTsRecordEvent(env, filterEvent)) {
+                ALOGD("is not ts record event so not handle");
+                return;
+            }
+            Ts_Record_Event stTsRecordEvent;
+            memset(&stTsRecordEvent, 0, sizeof(Ts_Record_Event));
+            filter_utils_getTsRecordEvent(env, filterEvent, &stTsRecordEvent);
+
+            ALOGD("pid :%d, ts_index_mask :%d, sc_index_mask :%d, data_length :%ld, pts : %ld", stTsRecordEvent.pid, stTsRecordEvent.ts_index_mask,
+                stTsRecordEvent.sc_index_mask, stTsRecordEvent.data_length, stTsRecordEvent.pts);
+
+            //3.read section data
+            char *buffer = new char[stTsRecordEvent.data_length];
+            long readSize = Am_dvr_recorder_writeToBuffer(gRefDvrRecorder, buffer, 0, stTsRecordEvent.data_length);
+            //Am_dvr_recorder_detachFilter(gRefDvrRecorder, gWeakRefPatFilter);
+           // Am_dvr_recorder_flush(gRefDvrRecorder);
+            //Am_dvr_recorder_stop(gRefDvrRecorder);
+            //Am_dvr_recorder_close(gRefDvrRecorder);
+            ALOGD("read ts data size :%d ", readSize);
+            if (readSize > stTsRecordEvent.data_length) {
+                ALOGD("%s : test fail, read data too long than real data size", __FUNCTION__);
+            } else {
+                //for (int i = 0; i < readSize; i++) {
+                //    ALOGD("0X%x ", buffer[i]);
+                //}
+            }
+            delete[] buffer;
+        }
+    }
+    if (attached) {
+        Am_tuner_detachJNIEnv();
+    }
+    ALOGD("end:%s", __FUNCTION__);
+}
+
 void patFilterCallback(jobject filter, jobjectArray filterEventArray, int filterStatus, int filterId, int eventSize) {
     ALOGD("start:%s", __FUNCTION__);
 
@@ -767,7 +819,53 @@ void filter_test_setType() {
     ALOGD("end:%s", __FUNCTION__);
 }
 
+void recorder_status_listener(jobject dvrRecorder, int status) {
+    ALOGD("start:%s, status %d", __FUNCTION__, status);
+    if (status == STATUS_DATA_READY) {
+        char data[BUFFER_SIZE_VIDEO_DEFAULT];
+        //Am_dvr_recorder_writeToBuffer(gRefDvrRecorder, data, 0, 1024);
+        //Am_dvr_recorder_detachFilter(gRefDvrRecorder, gWeakRefPatFilter);
+        //Am_dvr_recorder_flush(gRefDvrRecorder);
+        //Am_dvr_recorder_stop(gRefDvrRecorder);
+        //Am_dvr_recorder_close(gRefDvrRecorder);
+    }
+    ALOGD("end:%s gRefDvrRecorder : %p", __FUNCTION__, gRefDvrRecorder);
+}
+
+void test_dvr_recorder() {
+    Dvr_Setting stDvrSettings;
+    stDvrSettings.data_format = DATA_FORMAT_TS;
+    stDvrSettings.low_threshold = 250L;
+    stDvrSettings.high_threshold = 750L;
+    stDvrSettings.packet_size = 188L;
+    stDvrSettings.status_mask = 0;
+    tuner_test_checkTunerClient();
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    //Open and conifg dvr record
+    gRefDvrRecorder = Am_tuner_openDvrRecorder(gTunerClient, 10 * 1024 * 1024, (long)recorder_status_listener);
+    jobject DvrSettings = filter_utils_getDvrSetting(env, stDvrSettings);
+    Am_dvr_recorder_configure(gRefDvrRecorder, DvrSettings);
+    //tuner_test_openPatFilter();
+    //Open TS Filter and attach filter
+    gWeakRefRecordFilter = Am_tuner_openFilter(gTunerClient, MAIN_TYPE_TS, SUBTYPE_RECORD, 188 * 4096, (long)recordFilterCallback, 0);
+    TS_Filter_Configuration tsFilterConfiguration;
+    memset(&tsFilterConfiguration, 0, sizeof(TS_Filter_Configuration));
+    tsFilterConfiguration.pid = 0x2000;
+    tsFilterConfiguration.type = MAIN_TYPE_TS;
+    jobject tsFilterConfigurationObject = filter_utils_getRecordTsFilterConfiguration(env, tsFilterConfiguration);
+    int result = Am_filter_configure(gWeakRefRecordFilter, tsFilterConfigurationObject);
+    result = Am_filter_start(gWeakRefRecordFilter);
+    Am_dvr_recorder_attachFilter(gRefDvrRecorder, gWeakRefRecordFilter);
+
+   // Am_dvr_recorder_setRecordBufferStatusCheckIntervalHint(gRefDvrRecorder, 1000);
+    Am_dvr_recorder_start(gRefDvrRecorder);
+    ALOGD("end:%s gRefDvrRecorder : %p", __FUNCTION__, gRefDvrRecorder);
+}
+
 void tunerTest() {
+    ALOGD("start:%s", __FUNCTION__);
+
 /*
     tuner_test_checkTunerClient();
     tuner_test_getFrontendIds();
@@ -776,4 +874,6 @@ void tunerTest() {
     tuner_test_tune();
     //tuner_test_scan();
 */
+    test_dvr_recorder();
+    ALOGD("end:%s", __FUNCTION__);
 }

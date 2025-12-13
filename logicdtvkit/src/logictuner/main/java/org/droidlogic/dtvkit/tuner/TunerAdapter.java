@@ -3,6 +3,7 @@ package droidlogic.dtvkit.tuner;
 import android.media.tv.tuner.Tuner;
 import android.media.tv.tuner.DemuxCapabilities;
 import android.media.tv.tuner.Descrambler;
+import android.media.tv.tuner.dvr.DvrRecorder;
 import android.media.tv.tuner.filter.Filter;
 import android.media.tv.tuner.frontend.Atsc3PlpInfo;
 import android.media.tv.tuner.frontend.FrontendInfo;
@@ -52,6 +53,7 @@ public class TunerAdapter {
     private Tuner mTuner;
     private CallbackExecutor mFrontendExecutor;
     private CallbackExecutor mDemuxExecutor;
+    private CallbackExecutor mDvrRecorderExecutor;
     private NativeScanCallback mNativeScanCallback;
     private Surface mSurface;
     private Surface mPipSurface;
@@ -68,7 +70,7 @@ public class TunerAdapter {
     private native boolean nativeRelease(int tunerClientId);//to resolve multi-thread double release
     private native void nativeTunerEventCallback(int tunerClientId, int TuneEvent);
     private native void nativeTunerSetSurface(Surface surface);
-    private native void nativeTunerTestCase();//For JNI Testcase
+    public native void nativeTunerTestCase();//For JNI Testcase
     public native void nativeScanCallback(int tunerClientId, int scanMessageType, Object[] scanMessage);
 
     static {
@@ -134,6 +136,7 @@ public class TunerAdapter {
     private void initCallbackThread() {
         mFrontendExecutor = new CallbackExecutor("Frontend Callback");
         mDemuxExecutor = new CallbackExecutor("Demux Callback");
+        mDvrRecorderExecutor = new CallbackExecutor("DVR Recorder Callback");
     }
 
     private void releaseCallbackThread() {
@@ -144,6 +147,10 @@ public class TunerAdapter {
         if (null != mDemuxExecutor) {
             mDemuxExecutor.release();
             mDemuxExecutor = null;
+        }
+        if (null != mDvrRecorderExecutor) {
+            mDvrRecorderExecutor.release();
+            mDvrRecorderExecutor = null;
         }
     }
 
@@ -405,6 +412,15 @@ public class TunerAdapter {
         DescramblerAdapter descramblerAdapter = new DescramblerAdapter(descrambler);
         if (DEBUG) Log.d(TAG, "openDescrambler : " + descramblerAdapter + " mTunerClientId : " + mTunerClientId);
         return descramblerAdapter;
+    }
+
+    private DvrRecorderAdapter openDvrRecorder(long bufferSize, long nativeCallbackContext) {
+        DvrRecorderAdapter.RecordStatusCallback callback = new DvrRecorderAdapter.RecordStatusCallback();
+        DvrRecorder dvrRecorder = mTuner.openDvrRecorder(bufferSize, mDvrRecorderExecutor, callback);
+        DvrRecorderAdapter dvrRecorderAdapter = new DvrRecorderAdapter(dvrRecorder, mTunerClientId, nativeCallbackContext);
+        callback.setCallbackDvrRecorderAdapter(dvrRecorderAdapter);
+        if (DEBUG) Log.d(TAG, "openDvrRecorder : " + dvrRecorderAdapter + " mTunerClientId : " + mTunerClientId);
+        return dvrRecorderAdapter;
     }
 
     private static class TunerHelp{

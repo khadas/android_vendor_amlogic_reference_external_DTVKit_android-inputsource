@@ -52,6 +52,7 @@ struct tuner_fields {
     jmethodID connectFrontendToCiCam;
     jmethodID disconnectFrontendToCiCam;
     jmethodID openDescrambler;
+    jmethodID openDvrRecorder;
     jmethodID getTuner;
     jmethodID getCurrentFrontendHardwareInfo;
     jfieldID nativeTunerContext;
@@ -89,12 +90,29 @@ struct descrambler_fields {
     jmethodID close;
 };
 
+struct dvr_recorder_fields {
+    jmethodID attachFilter;
+    jmethodID detachFilter;
+    jmethodID configure;
+    jmethodID setRecordBufferStatusCheckIntervalHint;
+    jmethodID start;
+    jmethodID stop;
+    jmethodID flush;
+    jmethodID close;
+    jmethodID setFileDescriptor;
+    jmethodID writeToFile;
+    jmethodID writeToBuffer;
+    jfieldID  callbackContext;
+};
+
+
 static jobject gSurface;//For JTsPlayer Test
 static int gAndroidSDKVersion = 30;
 static tuner_fields gTunerFields;
 static filter_fields gFilterFields;
 static lnb_fields gLnbFields;
 static descrambler_fields gDescramblerFields;
+static dvr_recorder_fields gDvrRecorderFields;
 static JavaVM *gJavaVM = NULL;
 static std::map<jint, jobject> gTunerMap;
 static std::map<jint, jobject> gOriginalTunerMap;
@@ -930,6 +948,30 @@ jobject Am_tuner_openDescrambler(int tunerClientId) {
     return globalDescrambler;
 }
 
+jobject Am_tuner_openDvrRecorder(int tunerClientId, long bufferSize, long callbackContext) {
+    ALOGE("Start:%s:tuner id:%d, bufferSize: %d, callbackContext : 0x%lx", __FUNCTION__, tunerClientId, bufferSize, callbackContext);
+    jobject globalDvrRecorder = NULL;
+    bool attached = false;
+
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    jobject tuner = getTuner(tunerClientId);
+    if ((NULL == env) || (NULL == tuner)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return NULL;
+    }
+    jobject dvrRecorder = env->CallObjectMethod(tuner, gTunerFields.openDvrRecorder, (jlong)bufferSize, (jlong)callbackContext);
+    if (NULL != dvrRecorder) {
+        globalDvrRecorder = env->NewGlobalRef(dvrRecorder);
+    }
+    env->DeleteLocalRef(dvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End:%s:globalDvrRecorder:%p", __FUNCTION__, globalDvrRecorder);
+    return globalDvrRecorder;
+}
+
+
 jstring Am_tuner_getCurrentFrontendHardwareInfo(int tunerClientId) {
     ALOGD("Start:%s:tuner id:%d", __FUNCTION__, tunerClientId);
     jobject globalDescrambler = NULL;
@@ -1544,6 +1586,313 @@ void Am_descrambler_close(jobject descrambler) {
     return;
 }
 
+/*********************DvrRecorder Class map native method*****************************/
+
+int Am_dvr_recorder_attachFilter(jobject dvrRecorder, jobject filter) {
+    ALOGE("Start %s:, dvrRecorder : %p, filter : %p", __FUNCTION__, dvrRecorder, filter);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    jobject locaFilter(env->NewLocalRef(filter));
+    if (env->IsSameObject(localDvrRecorder, nullptr) || env->IsSameObject(locaFilter, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder or filter is nullptr", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jint result = env->CallIntMethod(localDvrRecorder, gDvrRecorderFields.attachFilter, locaFilter);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    env->DeleteLocalRef(locaFilter);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s : result: %d ", __FUNCTION__, result);
+    return result;
+}
+
+int Am_dvr_recorder_detachFilter(jobject dvrRecorder, jobject filter) {
+    ALOGE("Start %s:, dvrRecorder : %p, filter : %p", __FUNCTION__, dvrRecorder, filter);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr) || (nullptr == filter)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder or filter is nullptr", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jint result = env->CallIntMethod(localDvrRecorder, gDvrRecorderFields.detachFilter, filter);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s : result: %d ", __FUNCTION__, result);
+    return result;
+}
+
+int Am_dvr_recorder_configure(jobject dvrRecorder, jobject dvrSetting) {
+    ALOGE("Start %s:, dvrRecorder : %p, dvrSetting : %p", __FUNCTION__, dvrRecorder, dvrSetting);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr) || (nullptr == dvrSetting)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder or filter is nullptr", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jint result = env->CallIntMethod(localDvrRecorder, gDvrRecorderFields.configure, dvrSetting);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s : result: %d ", __FUNCTION__, result);
+    return result;
+}
+
+int Am_dvr_recorder_setRecordBufferStatusCheckIntervalHint(jobject dvrRecorder, long durationInMs) {
+    ALOGE("Start %s:, dvrRecorder : %p, durationInMs : %d", __FUNCTION__, dvrRecorder, durationInMs);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder is nullptr", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jint result = env->CallIntMethod(localDvrRecorder, gDvrRecorderFields.setRecordBufferStatusCheckIntervalHint, (jlong)durationInMs);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s : result: %d ", __FUNCTION__, result);
+    return result;
+}
+
+int Am_dvr_recorder_start(jobject dvrRecorder) {
+    ALOGE("Start %s:, dvrRecorder : %p", __FUNCTION__, dvrRecorder);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder is nullptr", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jint result = env->CallIntMethod(localDvrRecorder, gDvrRecorderFields.start);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s : result: %d ", __FUNCTION__, result);
+    return result;
+}
+
+int Am_dvr_recorder_stop(jobject dvrRecorder) {
+    ALOGE("Start %s:, dvrRecorder : %p", __FUNCTION__, dvrRecorder);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder is nullptr", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jint result = env->CallIntMethod(localDvrRecorder, gDvrRecorderFields.stop);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s : result: %d ", __FUNCTION__, result);
+    return result;
+}
+
+int Am_dvr_recorder_flush(jobject dvrRecorder) {
+    ALOGE("Start %s:, dvrRecorder : %p", __FUNCTION__, dvrRecorder);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder is nullptr", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jint result = env->CallIntMethod(localDvrRecorder, gDvrRecorderFields.flush);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s : result: %d ", __FUNCTION__, result);
+    return result;
+}
+
+void Am_dvr_recorder_close(jobject dvrRecorder) {
+    ALOGE("Start %s:, dvrRecorder : %p", __FUNCTION__, dvrRecorder);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder is nullptr", __FUNCTION__);
+        return;
+    }
+
+    env->CallVoidMethod(localDvrRecorder, gDvrRecorderFields.close);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    env->DeleteGlobalRef(dvrRecorder);
+    nativeClearException(env);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s", __FUNCTION__);
+    return;
+}
+
+void Am_dvr_recorder_setFileDescriptor(jobject dvrRecorder, jobject fd) {
+    ALOGE("Start %s:, dvrRecorder : %p, fd : %p", __FUNCTION__, dvrRecorder, fd);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr) || (nullptr == fd)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder or fd is nullptr", __FUNCTION__);
+        return;
+    }
+
+    env->CallVoidMethod(localDvrRecorder, gDvrRecorderFields.setFileDescriptor, fd);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s", __FUNCTION__);
+    return;
+}
+
+jlong Am_dvr_recorder_writeToFile(jobject dvrRecorder, long size) {
+    ALOGE("Start %s:, dvrRecorder : %p, size : 0x%lx", __FUNCTION__, dvrRecorder, size);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if (NULL == env) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return 0;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder or fd is nullptr", __FUNCTION__);
+        return 0;
+    }
+
+    jlong result = env->CallLongMethod(localDvrRecorder, gDvrRecorderFields.writeToFile, (jlong)size);
+
+    env->DeleteLocalRef(localDvrRecorder);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s, write size : 0x%lx", __FUNCTION__, result);
+    return result;
+}
+
+jlong Am_dvr_recorder_writeToBuffer(jobject dvrRecorder, char* buffer, long offset, long size) {
+    ALOGE("Start %s:, dvrRecorder : %p, offset : 0x%lx , size : 0x%lx", __FUNCTION__, dvrRecorder, offset, size);
+
+    bool attached = false;
+    JNIEnv *env = Am_tuner_getJNIEnv(&attached);
+    if ((NULL == env) || (NULL == buffer)) {
+        ALOGE("%s: input parameter error", __FUNCTION__);
+        return 0;
+    }
+    jobject localDvrRecorder(env->NewLocalRef(dvrRecorder));
+    if (env->IsSameObject(localDvrRecorder, nullptr)) {
+        ReleaseEnv(attached);
+        ALOGE("%s: input dvrRecorder or fd is nullptr", __FUNCTION__);
+        return 0;
+    }
+
+    jbyteArray readBuffer = env->NewByteArray(size);
+    if (NULL == readBuffer) {
+        ReleaseEnv(attached);
+        ALOGE("%s: create read buffer error", __FUNCTION__);
+        return INVALID_VALUE;
+    }
+
+    jlong readLength = env->CallLongMethod(localDvrRecorder, gDvrRecorderFields.writeToBuffer, readBuffer, 0, (jlong)size);
+
+    if (size != readLength) {
+        ALOGE("%s : readLength not equal size: %ld ", __FUNCTION__, readLength);
+    }
+
+    if (0 != readLength) {
+        env->GetByteArrayRegion(readBuffer, 0, readLength, (jbyte *)buffer);
+    }
+    /* test code for dump filter buffer data
+        char *test = new char[readLength+1];
+        if (0 != readLength) {
+            env->GetByteArrayRegion(readBuffer, 0, readLength, (jbyte *)test);
+            ALOGE("%s : test", __FUNCTION__);
+        }
+        for (int i = 0; i < readLength; i++) {
+            ALOGD("%s:, 0x%x", __FUNCTION__, test[i]);
+        }
+    */
+    env->DeleteLocalRef(localDvrRecorder);
+    env->DeleteLocalRef(readBuffer);
+    nativeClearException(env);
+    ReleaseEnv(attached);
+
+    ALOGE("End %s:,  read length : %ld", __FUNCTION__, readLength);
+    return readLength;
+}
+
 //For JTsPlayer test case
 jobject Am_tuner_getSurface() {
     return gSurface;
@@ -1583,6 +1932,7 @@ static void dtvkit_tuner_native_init (JNIEnv *env) {
         GET_METHOD_ID(gTunerFields.connectFrontendToCiCam, tunerClazz, "connectFrontendToCiCam", "(I)I");
         GET_METHOD_ID(gTunerFields.disconnectFrontendToCiCam, tunerClazz, "disconnectFrontendToCiCam", "(I)I");
         GET_METHOD_ID(gTunerFields.openDescrambler, tunerClazz, "openDescrambler", "()Ldroidlogic/dtvkit/tuner/DescramblerAdapter;");
+        GET_METHOD_ID(gTunerFields.openDvrRecorder, tunerClazz, "openDvrRecorder", "(JJ)Ldroidlogic/dtvkit/tuner/DvrRecorderAdapter;");
         GET_METHOD_ID(gTunerFields.getCurrentFrontendHardwareInfo, tunerClazz, "getCurrentFrontendHardwareInfo", "()Ljava/lang/String;");
         //GET_FIELD_ID(gTunerFields.nativeTunerContext, tunerClazz, "mNativeTunerContext", "J");
         GET_METHOD_ID(gTunerFields.getTuner, tunerClazz, "getTuenr", "()Landroid/media/tv/tuner/Tuner;");
@@ -1632,6 +1982,25 @@ static void dtvkit_tuner_native_init (JNIEnv *env) {
         GET_METHOD_ID(gDescramblerFields.close, descramblerClazz, "close", "()V");
     } else {
         ALOGE("ERROR: DescramblerAdapter find class error\n");
+    }
+
+    jclass dvrRecorderClazz;
+    FIND_CLASS(dvrRecorderClazz, DVR_RECORDER_CLASS);
+    if (NULL != dvrRecorderClazz) {
+        GET_METHOD_ID(gDvrRecorderFields.attachFilter, dvrRecorderClazz, "attachFilter", "(Ldroidlogic/dtvkit/tuner/FilterAdapter;)I");
+        GET_METHOD_ID(gDvrRecorderFields.detachFilter, dvrRecorderClazz, "detachFilter", "(Ldroidlogic/dtvkit/tuner/FilterAdapter;)I");
+        GET_METHOD_ID(gDvrRecorderFields.configure, dvrRecorderClazz, "configure", "(Landroid/media/tv/tuner/dvr/DvrSettings;)I");
+        GET_METHOD_ID(gDvrRecorderFields.setRecordBufferStatusCheckIntervalHint, dvrRecorderClazz, "setRecordBufferStatusCheckIntervalHint", "(J)I");
+        GET_METHOD_ID(gDvrRecorderFields.start, dvrRecorderClazz, "start", "()I");
+        GET_METHOD_ID(gDvrRecorderFields.stop, dvrRecorderClazz, "stop", "()I");
+        GET_METHOD_ID(gDvrRecorderFields.flush, dvrRecorderClazz, "flush", "()I");
+        GET_METHOD_ID(gDvrRecorderFields.close, dvrRecorderClazz, "close", "()V");
+        GET_METHOD_ID(gDvrRecorderFields.setFileDescriptor, dvrRecorderClazz, "setFileDescriptor", "(Landroid/os/ParcelFileDescriptor;)V");
+        GET_METHOD_ID(gDvrRecorderFields.writeToFile, dvrRecorderClazz, "write", "(J)J");
+        GET_METHOD_ID(gDvrRecorderFields.writeToBuffer, dvrRecorderClazz, "write", "([BJJ)J");
+        GET_FIELD_ID(gDvrRecorderFields.callbackContext, dvrRecorderClazz, "mNativeCallbackContext", "J");
+    } else {
+        ALOGE("ERROR: DvrRecorderAdapter find class error\n");
     }
 
 //    ALOGD(":%s, test for JniASPlayer_registerJNI START", __FUNCTION__);
@@ -1763,6 +2132,19 @@ static void dtvkit_lnb_native_callback(JNIEnv *env, jobject lnb, jint tunerClien
     ALOGD("end:%s", __FUNCTION__);
 }
 
+/*********DvrRecorderAdapter Native***************/
+static void dtvkit_dvr_recorder_native_callback(JNIEnv *env, jobject dvrRecorder, jint status) {
+    long callbackContext = (long)env->GetLongField(dvrRecorder, gDvrRecorderFields.callbackContext);
+
+    if (0 != callbackContext) {
+        Am_dvr_recorder_status_listener dvrRecorderCallback = (Am_dvr_recorder_status_listener)callbackContext;
+        dvrRecorderCallback(dvrRecorder, status);
+    } else {
+        ALOGD("not register callback");
+    }
+    ALOGD("end:%s", __FUNCTION__);
+}
+
 extern void tunerTest();
 static void dtvkit_tuner_native_testcase(JNIEnv *env) {
     tunerTest();
@@ -1784,6 +2166,10 @@ static JNINativeMethod gFilterMethods[] = {
 
 static JNINativeMethod gLnbMethods[] = {
     {"nativeLnbCallback", "(II[B)V",  (void *)dtvkit_lnb_native_callback},
+};
+
+static JNINativeMethod gDvrRecorderMethods[] = {
+    {"nativeRecordStatusCallback", "(I)V",  (void *)dtvkit_dvr_recorder_native_callback},
 };
 
 static bool register_droidlogic_dtvkit_tuner(JNIEnv *env)
@@ -1826,6 +2212,14 @@ static bool register_droidlogic_dtvkit_tuner(JNIEnv *env)
         ALOGE("RegisterNatives filter method failed for %s\n", LNB_CLASS);
         return false;
     }
+
+    jclass recordClass;
+    FIND_CLASS(recordClass, DVR_RECORDER_CLASS);
+    if (JNI_OK != env->RegisterNatives(recordClass, gDvrRecorderMethods, NELEM(gDvrRecorderMethods))) {
+        ALOGE("RegisterNatives filter method failed for %s\n", DVR_RECORDER_CLASS);
+        return false;
+    }
+
     return true;
 }
 
