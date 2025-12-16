@@ -174,8 +174,11 @@ public class DtvkitOverlayView extends FrameLayout {
             HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, false);
         }
         else {
-            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_VIDEO, false);
+            //HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_VIDEO, false);
             HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, false);
+            HbbTvOverlayView.getInstance(getContext()).notifyMediaStatusUpdate(HbbTvOverlayView.MEDIA_SESSION_DEFAULT,
+                                                                               HbbTvOverlayView.MEDIA_STATUS_START,
+                                                                               HbbTvOverlayView.MEDIA_ERROR_LOCK);
         }
 
         setComponentVisibility(COMPONENT_SUBTITLE, false);
@@ -195,9 +198,11 @@ public class DtvkitOverlayView extends FrameLayout {
             HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, true);
         }
         else {
-            HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_VIDEO, true);
+            //HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_VIDEO, true);
             HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_HBBTV, true);
-            //HbbTvOverlayView.getInstance(getContext()).setViewVisibility(HbbTvOverlayView.VIEW_TYPE_OPAPP, true);
+            HbbTvOverlayView.getInstance(getContext()).notifyMediaStatusUpdate(HbbTvOverlayView.MEDIA_SESSION_DEFAULT,
+                                                                               HbbTvOverlayView.MEDIA_STATUS_PLAYING,
+                                                                               HbbTvOverlayView.MEDIA_ERROR_NONE);
         }
 
         setComponentVisibility(COMPONENT_SUBTITLE, true);
