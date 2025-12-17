@@ -123,16 +123,42 @@ public class DtvkitFvp {
         return result;
     }
 
-    public JSONArray getChannelEnhancedInfo () {
-        JSONArray channelEnhancedArray = null;
+    public JSONArray getChannelEnhancedInfo() {
+        JSONArray resultArray = new JSONArray();
         try {
             JSONObject obj = DtvkitGlueClient.getInstance().request("Fvp.FvpGetServiceInfo", new JSONArray());
-            channelEnhancedArray = obj.getJSONArray("data");
-            Log.d(TAG, "Fvp service list number =" + channelEnhancedArray.length());
+
+            JSONArray dataArray = obj.optJSONArray("data");
+            if (dataArray == null) {
+                Log.w(TAG, "FvpGetServiceInfo returned null data");
+                return resultArray;
+            }
+
+            Log.d(TAG, "Fvp service list total number = " + dataArray.length());
+
+            for (int i = 0; i < dataArray.length(); i++) {
+                JSONObject service = dataArray.optJSONObject(i);
+                if (service == null) {
+                    continue;
+                }
+
+                String serviceType = service.optString("service_type", "");
+                if ("LINEAR".equalsIgnoreCase(serviceType)) {
+                    resultArray.put(service);
+                } else {
+                    // debug log for skipping non-linear services
+                    // Log.d(TAG, "Skip non-linear service, service_type="
+                    //         + serviceType
+                    //         + ", sid=" + service.optInt("Sid"));
+                }
+            }
+
+            Log.d(TAG, "Filtered LINEAR service count = " + resultArray.length());
+
         } catch (Exception e) {
-            Log.e(TAG, "getChannels Exception = " + e.getMessage());
+            Log.e(TAG, "getChannelEnhancedInfo Exception = " + e.getMessage(), e);
         }
-        return channelEnhancedArray;
+        return resultArray;
     }
 
     public JSONArray getIpChannelEnhancedInfo () {
