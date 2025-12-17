@@ -189,10 +189,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private String mInputId;
 
     private TvMTSSetting mTvMTSSetting;
-    private static String JAR_PATH = "/vendor/framework/com.amlogic.hbbtvclient.jar:" +
-                                     "/vendor/framework/org.orbtv.dvbiclient.jar:" +
-                                     "/vendor/framework/com.amlogic.hbbtv.opapp.jar:" +
-                                     "/vendor/framework/org.orbtv.orblibrary.jar";
 
     private enum SessionState {
         NONE, TUNED, RELEASING, RELEASED
@@ -626,7 +622,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     public void onCreate() {
         super.onCreate();
         Log.i(TAG, "onCreate");
-        JarWrapperFactory.getInstance().init(JAR_PATH, getApplicationContext());
         mHandlerThread = new HandlerThread("DtvkitInputWorker");
         mHandlerThread.start();
         mRrt5DataBaseManager = new Rrt5DataBaseManager(getApplicationContext());
