@@ -102,6 +102,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     private final static int MSG_FINISH = 5;
     private final static int MSG_RELEASE= 6;
     private final static int MSG_START_BY_AUTOMATIC_MODE = 7;
+    private final static int MSG_UPDATE_MSG_STATUS = 8;
 
     private long clickLastTime = 0;
     private JSONArray mChannelFreqTable = null;
@@ -320,6 +321,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                         prepareSearchFinished(msg.arg1 == 1);
                         break;
                     }
+                    case MSG_UPDATE_MSG_STATUS:
                     case MSG_ON_SIGNAL: {
                         dealOnSignal((Map<String, Object>)msg.obj);
                         break;
@@ -954,27 +956,37 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     }
 
     private void sendOnSignal(final Map<String, Object> map) {
-        if (mThreadHandler != null) {
-            String signal = (String) map.get("signal");
-            if (TextUtils.equals("DvbtStatusChanged", signal)
-                || TextUtils.equals("DvbcStatusChanged", signal)
-                || TextUtils.equals("UpdateMsgStatus", signal)) {
-                mThreadHandler.removeMessages(MSG_ON_SIGNAL);
-                Message mess = mThreadHandler.obtainMessage(MSG_ON_SIGNAL, 0, 0, map);
-                boolean info = mThreadHandler.sendMessageDelayed(mess, 0);
-                Log.d(TAG, "sendMessage MSG_ON_SIGNAL " + info);
-            }
+        if (mThreadHandler == null) return;
+
+        String signal = (String) map.get("signal");
+        int what;
+
+        if (TextUtils.equals(signal, "DvbtStatusChanged") || TextUtils.equals(signal, "DvbcStatusChanged")) {
+            what = MSG_ON_SIGNAL;
+        } else if (TextUtils.equals(signal, "UpdateMsgStatus")) {
+            what = MSG_UPDATE_MSG_STATUS;
+        } else {
+            return;
         }
+
+        mThreadHandler.removeMessages(what);
+        Message mess = mThreadHandler.obtainMessage(what, 0, 0, map);
+        boolean info = mThreadHandler.sendMessageDelayed(mess, 0);
+
+        Log.d(TAG, "sendMessage " + signal + " what=" + what + " result=" + info);
     }
 
     private void dealOnSignal(final Map<String, Object> map) {
-        Log.d(TAG, "dealOnSignal map = " + map);
         if (map == null) {
             Log.d(TAG, "dealOnSignal null map");
             return;
         }
+
         String signal = (String) map.get("signal");
         JSONObject data = (JSONObject) map.get("data");
+
+        if (signal == null) return;
+
         int strengthStatus = mParameterManager.getStrengthStatus();
         int qualityStatus = mParameterManager.getQualityStatus();
         int found = 0;
@@ -985,21 +997,35 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         } else {
             found = getFoundServiceNumberOnSearch();
         }
-        if (signal != null && ((mIsDvbt && signal.equals("DvbtStatusChanged")) || (!mIsDvbt && signal.equals("DvbcStatusChanged")))) {
+
+        if ((mIsDvbt && signal.equals("DvbtStatusChanged")) || (!mIsDvbt && signal.equals("DvbcStatusChanged"))) {
             int progress = getSearchProcess(data);
             Log.d(TAG, "onSignal progress = " + progress);
+
             setSearchProgress(progress);
             setSearchStatus(String.format(Locale.ENGLISH, "Searching (%d%%)", progress), "");
-            setStrengthAndQualityStatus(String.format(Locale.ENGLISH, "Strength: %d%%", strengthStatus), String.format(Locale.ENGLISH, "Quality: %d%%", qualityStatus), String.format(Locale.ENGLISH, "Channel: %d", found));
+            setStrengthAndQualityStatus(
+                    String.format(Locale.ENGLISH, "Strength: %d%%", strengthStatus),
+                    String.format(Locale.ENGLISH, "Quality: %d%%", qualityStatus),
+                    String.format(Locale.ENGLISH, "Channel: %d", found)
+            );
+
             if (progress >= 100) {
-                //onSearchFinished();
                 sendFinishSearch(false);
             }
-        } else if (signal != null && ((mIsDvbt && signal.equals("UpdateMsgStatus")) || (!mIsDvbt && signal.equals("UpdateMsgStatus")))) {
-            Log.d(TAG, "UpdateMsgStatus: StrengthStatus = " + strengthStatus + "%, qualityStatus = " + qualityStatus + "%");
-            setStrengthAndQualityStatus(String.format(Locale.getDefault(), "Strength: %d%%", strengthStatus), String.format(Locale.getDefault(), "Quality: %d%%", qualityStatus), null /* don't update channel */);
+            return;
+        }
+
+        if ("UpdateMsgStatus".equals(signal)) {
+            Log.d(TAG, String.format(Locale.getDefault(), "UpdateMsgStatus: StrengthStatus=%d%%, qualityStatus=%d%%", strengthStatus, qualityStatus));
+            setStrengthAndQualityStatus(
+                    String.format(Locale.getDefault(), "Strength: %d%%", strengthStatus),
+                    String.format(Locale.getDefault(), "Quality: %d%%", qualityStatus),
+                    null
+            );
         }
     }
+
 
     private void sendFinish() {
         if (mThreadHandler != null) {
