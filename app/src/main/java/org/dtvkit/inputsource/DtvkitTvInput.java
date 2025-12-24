@@ -282,7 +282,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private TunerAdapter mMainTuner = null;
     private final Object mMainTunerResourceLock = new Object();
     private Rrt5DataBaseManager mRrt5DataBaseManager = null;
-    private volatile boolean mHbbtvInited = false;
+    private static boolean mHbbtvInited = false; // keep alive
     private GingaManager mGingaManager = null;
     private volatile int mSupportGingaMethod = NOT_SUPPORT_GINGA;
 
