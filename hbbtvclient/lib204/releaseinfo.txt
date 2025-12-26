@@ -1,44 +1,63 @@
-DTVKit/CERT hbbtv-client
-commit b3f8d8c5ea6d4d5f9ea5c9fc18ff5f89be48aff3
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Thu Nov 6 07:03:36 2025 +0000
+DTVKit/CERT hbbtv-client 204
+commit ac6b9d8636048c6bea81b8f890fd0e08595a0a1e
+Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+Date:   Tue Dec 23 08:56:22 2025 +0000
 
-    hbbtv--client: fix crash [1/1]
+    hbbtv-client: add quiet flow in setChannel [1/1]
     
-    PD#SWPL-237207
+    PD#SWPL-243970
     
     Problem:
-    null Pointer Exception
+    missing quiet value
     
     Solution:
-    add instance null check
+    add flow
     
     Verify:
-    T6W
+    anthem
     
-    Change-Id: Iab994e765fdade2911695baa36c55ddc5582be19
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
-DTVKit/CERT hbbtv-orb
-commit 4255a29bdc716da9ea40148931bcaaa5a951da51
-Author: suxiang.hao <suxiang.hao@amlogic.com>
-Date:   Thu Oct 23 10:03:28 2025 +0000
+    Change-Id: If2f4c21d532a98fd47ba9ac15b3bd630f592aa71
+    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+DTVKit/CERT hbbtv-orb 204
+commit 0e7a06b430cc6c1748696e70d0aca02d3f828b04
+Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+Date:   Tue Dec 23 08:53:26 2025 +0000
 
-    Freely: OpApp create [1/1]
+    hbbtv-orb: add quiet flow in setChannel [1/1]
     
-    PD#TV-177932
-    PD#TV-174797
+    PD#SWPL-243970
     
     Problem:
-    opapp_1 create opapp_2 fail
+    missing quiet value
     
     Solution:
-    fix it
+    add flow
     
     Verify:
-    T6D
+    anthem
     
-    Change-Id: Ia256da3e3b38d0d9ee33119e36d9c1c8bd3753b0
-    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
+    Change-Id: I86e5fc10f07b86ff21d5dd228b3006c902390587
+    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+DTVKit/CERT hbbtv-wrapper 204
+commit 25c405816a52719723df6a5f5cf3ffdc63704e05
+Author: liangjun.wang <liangjun.wang@amlogic.com>
+Date:   Tue Dec 16 08:32:18 2025 +0000
+
+    CERT: wrapper add lock interface [1/1]
+    
+    PD#TV-189696
+    
+    Problem:
+    The program is locked and a prompt box is added.
+    
+    Solution:
+    change follow
+    
+    Verify:
+    T5D
+    
+    Change-Id: Ic473e950292954cd413faec6a214ef22ff444957
+    Signed-off-by: liangjun.wang <liangjun.wang@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -60,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 3a6955445d55db0459b98799272cde66375090e3
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Thu Nov 6 03:14:30 2025 +0000
+commit e6adc5df23ea393b8ad6136fe7c7bdfb7327f1e9
+Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+Date:   Tue Dec 23 08:54:49 2025 +0000
 
-    opapp: check useragent is correct [1/2]
+    OpApp: add quiet flow in setChannel [1/1]
     
-    PD#TV-183698
+    PD#SWPL-243970
     
     Problem:
-    When discovery, check if the UA is correct.
+    missing quiet value
     
     Solution:
-    add checkuseragentcallback
+    add flow
     
     Verify:
-    T6D
+    anthem
     
-    Change-Id: I27f768d83824d3d239aea6d74be97f27a38500e5
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I3cc6a9219df64578977f2a12d572a8b4c2070011
+    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
