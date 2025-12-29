@@ -6142,7 +6142,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         //barker channel
         protected static final int MSG_CHECK_BAEKER_CHANNEL = 90;
 
-        protected static final int MSG_CHECK_RESOLUTION_PERIOD = 1000;//MS
+        protected static final int MSG_CHECK_RESOLUTION_PERIOD = 300;//MS
         protected static final int MSG_CHECK_VIDEO_CODEC_PERIOD = 500;//MS
         protected static final int MSG_UPDATE_TRACK_INFO_DELAY = 2000;//MS
         protected static final int MSG_CHECK_PARENTAL_CONTROL_PERIOD = 2000;//MS
@@ -6896,12 +6896,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 result = !TextUtils.isEmpty(realtimeVideoFormat);
                 if (result) {
-                    Bundle formatBundle = new Bundle();
-                    formatBundle.putString(ConstantManager.PI_FORMAT_KEY, realtimeVideoFormat);
-                    notifySessionEvent(ConstantManager.EVENT_STREAM_PI_FORMAT, formatBundle);
-                    Log.d(TAG, "checkRealTimeResolution notify realtimeVideoFormat = "
-                            + realtimeVideoFormat + ", videoSize width = " + videoSize[0]
-                            + ", height = " + videoSize[1]);
                     if (TextUtils.isEmpty(mTunedChannel.getVideoFormat())) {
                         String videoFormat = "VIDEO_FORMAT_" + realtimeVideoFormat;
                         mTunedChannel.setVideoFormat(videoFormat);
@@ -6911,6 +6905,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         cv.put(TvContract.Channels.COLUMN_VIDEO_RESOLUTION, TvContract.Channels.getVideoResolution(videoFormat));
                         mContext.getContentResolver().update(uri, cv, null);
                     }
+                    Bundle formatBundle = new Bundle();
+                    formatBundle.putString(ConstantManager.PI_FORMAT_KEY, realtimeVideoFormat);
+                    notifySessionEvent(ConstantManager.EVENT_STREAM_PI_FORMAT, formatBundle);
+                    Log.d(TAG, "checkRealTimeResolution notify realtimeVideoFormat = "
+                            + realtimeVideoFormat + ", videoSize width = " + videoSize[0]
+                            + ", height = " + videoSize[1]);
                 }
             }
             return result;

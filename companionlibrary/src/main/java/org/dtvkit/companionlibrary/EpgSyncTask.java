@@ -7,13 +7,9 @@ import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KE
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_FROM;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_NEED_UPDATE_CHANNEL;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_REASON;
-import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_CHANNEL;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE;
-import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.ERROR_DATABASE_INSERT;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.ERROR_EPG_SYNC_CANCELED;
-import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.ERROR_INPUT_ID_NULL;
-import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.ERROR_NO_PROGRAMS;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_BY_OTHER;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_BY_SCAN;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_ERROR;
@@ -22,22 +18,19 @@ import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_REAS
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_STARTED;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_STATUS;
 
-import static java.util.concurrent.TimeUnit.MILLISECONDS;
-
 import android.content.ContentProviderClient;
 import android.content.ContentProviderOperation;
+import android.content.ContentResolver;
+import android.content.ContentUris;
 import android.content.Intent;
-import android.content.OperationApplicationException;
 import android.media.tv.TvContract;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.PersistableBundle;
-import android.os.RemoteException;
-import android.support.annotation.NonNull;
+import android.os.SystemProperties;
 import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
-import java.util.HashMap;
 
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.model.Channel;
@@ -45,6 +38,7 @@ import com.droidlogic.dtvkit.companionlibrary.model.Program;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Set;
@@ -159,7 +153,7 @@ public class EpgSyncTask {
         }
 
         @Override
-        public Thread newThread(@NonNull final Runnable runnable) {
+        public Thread newThread(final Runnable runnable) {
             final Thread thread = mDefaultThreadFactory.newThread(runnable);
             thread.setName(mPrefix + mCount.getAndIncrement());
             return thread;
@@ -195,7 +189,7 @@ public class EpgSyncTask {
                     return "ERROR_EPG_SYNC_CANCELED";
                 }
             }
-
+            Log.i(TAG, "EventTask started " + this);
             String sector = " OR " + TvContract.Channels.COLUMN_TYPE + " =? ";
             StringBuilder selection = new StringBuilder(TvContract.Channels.COLUMN_TYPE + " =? ");
             String[] selectionArgs = null;
@@ -224,10 +218,11 @@ public class EpgSyncTask {
 
                 /* Check whether the job has been canceled */
                 if (isCanceled()) {
+                    Log.w(TAG, "EventTask canceled " + this);
                     return "ERROR_EPG_SYNC_CANCELED";
                 }
                 /* Get the programs */
-                List<Program> programs = mMainService.getAllProgramsForChannel(channelUri,  channelList.get(i));
+                List<Program> programs = mMainService.getAllProgramsForChannel(channelUri, channelList.get(i));
                 if (!programs.isEmpty()) {
                     /* Set channel ids if not set */
                     for (int index = 0; index < programs.size(); index++) {
@@ -243,6 +238,7 @@ public class EpgSyncTask {
 
                 /* Double check whether the job has been canceled */
                 if (isCanceled()) {
+                    Log.w(TAG, "EventTask canceled " + this);
                     return "ERROR_EPG_SYNC_CANCELED";
                 }
                 int ret = updatePrograms(channelUri, programs);
@@ -250,7 +246,7 @@ public class EpgSyncTask {
                     Thread.sleep(10);
                 } catch (InterruptedException ignored) {}
             }
-            Log.i(TAG, "EventTask costTime=" + (System.currentTimeMillis() - startSystemMills) + "ms");
+            Log.i(TAG, "EventTask End costTime=" + (System.currentTimeMillis() - startSystemMills) + "ms" + ", " + this);
             return "OK";
         }
 
@@ -272,172 +268,81 @@ public class EpgSyncTask {
         public int updatePrograms(Uri channelUri, List<Program> newPrograms) {
             final int fetchedProgramsCount = newPrograms.size();
             // If newPrograms is empty, only old program data will be deleted
+            long channelId = ContentUris.parseId(channelUri);
             if (fetchedProgramsCount == 0) {
-                //Log.d(TAG, "No new programs, deleting old programs for channel: " + channelUri);
-                List<Program> oldPrograms = TvContractUtils.getPrograms(mMainService.getContentResolver(), channelUri);
-                ArrayList<ContentProviderOperation> deleteOps = new ArrayList<>();
-                // Traverse the existing program list and delete it
-                for (Program oldProgram : oldPrograms) {
-                    //Log.d(TAG, "Deleting old program: " + oldProgram);
-                    deleteOps.add(ContentProviderOperation.newDelete(TvContract.buildProgramUri(oldProgram.getId()))
-                    .build());
-                }
-                // Perform deletion operation
-                if (!deleteOps.isEmpty()) {
-                    try {
-                        mMainService.getContentResolver().applyBatch(TvContract.AUTHORITY, deleteOps);
-                        //Log.d(TAG, "Successfully deleted old programs.");
-                    } catch (RemoteException | OperationApplicationException e) {
-                        Log.e(TAG, "Failed to delete old programs.", e);
-                        return ERROR_DATABASE_INSERT;
-                    }
-                }
-                deleteOps.clear();
+                ContentResolver resolver = mMainService.getContentResolver();
+                int rows = resolver.delete(
+                        TvContract.Programs.CONTENT_URI,
+                        TvContract.Programs.COLUMN_CHANNEL_ID + "=?",
+                        new String[] { String.valueOf(channelId) });
                 return 0;
-             }
-            /*if (fetchedProgramsCount == 0) {
-                return ERROR_NO_PROGRAMS;
-            }*/
-            List<Program> oldPrograms = TvContractUtils.getPrograms(mMainService.getContentResolver(), channelUri);
-            Program firstNewProgram = newPrograms.get(0);
-            int oldProgramsIndex = 0;
-            int newProgramsIndex = 0;
-
-            // Skip the past programs. They will be automatically removed by the system.
-            for (Program program : oldPrograms) {
-                if (/*program.getEndTimeUtcMillis() < System.currentTimeMillis() ||*/
-                        program.getEndTimeUtcMillis() >= firstNewProgram.getStartTimeUtcMillis()) {
-                    break;
-                } else {
-                    oldProgramsIndex++;
-                }
             }
-
+            List<Program> oldPrograms = TvContractUtils.getPrograms(mMainService.getContentResolver(), channelUri);
             HashMap<Integer, Program> oldEventIdMap = new HashMap<>();
             for (Program program : oldPrograms) {
-                if (DEBUG) Log.i(TAG, "updatePrograms oldEventIdMap.getEventId() = " + program.getEventId());
                 oldEventIdMap.put(program.getEventId(), program);
             }
-            // Compare the new programs with old programs one by one and update/delete the old one
-            // or insert new program if there is no matching program in the database.
             ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+            int stable = 0;
+            int update = 0;
+            int insert = 0;
+            int delete = 0;
             long currentStreamTime = mMainService.getDTVRealTime();
-            while (newProgramsIndex < fetchedProgramsCount) {
-                Program oldProgram = oldProgramsIndex < oldPrograms.size() ? oldPrograms.get(oldProgramsIndex) : null;
-                Program newProgram = newPrograms.get(newProgramsIndex);
-                boolean addNewProgram = false;
-                if (oldProgram != null) {
-                    if (oldProgram.equals(newProgram)) {
-                        // Exact match. No need to update. Move on to the next programs.
-                        if (DEBUG) Log.e(TAG, "updatePrograms equals");
-                        oldEventIdMap.remove(oldProgram.getEventId());
-                        oldPrograms.remove(oldProgramsIndex);
-                        newProgramsIndex++;
-                    } else if (mMainService.shouldUpdateProgramMetadata(oldProgram, newProgram)) {
-                        // Partial match. Update the old program with the new one.
-                        // NOTE: Use 'update' in this case instead of 'insert' and 'delete'. There
-                        // could be application specific settings which belong to the old program.
-                        if (DEBUG) Log.v(TAG, "updatePrograms shouldUpdateProgramMetadata");
+            for (Program newProgram: newPrograms) {
+                int eventId = newProgram.getEventId();
+                if (oldEventIdMap.containsKey(eventId)) {
+                    Program oldProgram = oldEventIdMap.get(eventId);
+                    if (newProgram.equals(oldProgram)) {
+                        stable++;
+                    } else {
+                        update++;
                         ops.add(ContentProviderOperation.newUpdate(
                                         TvContract.buildProgramUri(oldProgram.getId()))
                                 .withValues(newProgram.toContentValues())
                                 .build());
-                        oldEventIdMap.remove(oldProgram.getEventId());
-                        oldPrograms.remove(oldProgramsIndex);//No need to oldProgramsIndex++
-                        newProgramsIndex++;
-                    } else if (oldProgram.getEndTimeUtcMillis()
-                            < newProgram.getEndTimeUtcMillis()) {
-                        if (DEBUG) Log.v(TAG, "updatePrograms old end time < new end time");
-                        // No match. Remove the old program first to see if the next program in
-                        // {@code oldPrograms} partially matches the new program.
-                        ops.add(ContentProviderOperation.newDelete(
-                                        TvContract.buildProgramUri(oldProgram.getId()))
-                                .build());
-                        oldEventIdMap.remove(oldProgram.getEventId());
-                        oldPrograms.remove(oldProgramsIndex);//No need to oldProgramsIndex++
-                    } else if ((oldProgram.getStartTimeUtcMillis() >= newProgram.getEndTimeUtcMillis()) &&
-                        (newProgram.getEndTimeUtcMillis() > currentStreamTime)) {
-                        //Log.d(TAG, "currentStreamTime is : " + currentStreamTime);
-                        if (!mMainService.shouldUpdateProgramMetadata(oldProgram, newProgram)) {
-                            ops.add(ContentProviderOperation
-                                .newInsert(TvContract.Programs.CONTENT_URI)
-                                .withValues(newProgram.toContentValues())
-                                .build());
-                            oldEventIdMap.remove(oldProgram.getEventId());
-                            oldPrograms.remove(oldProgramsIndex);
-                            newProgramsIndex++;
-                        }
-                    } else {
-                        // No match. The new program does not match any of the old programs. Insert
-                        // it as a new program.
-                        if (DEBUG) Log.v(TAG, "updatePrograms No match");
-                        addNewProgram = true;
-                        newProgramsIndex++;
                     }
+                    oldEventIdMap.remove(eventId);
                 } else {
-                    // No old programs. Just insert new programs.
-                    if (DEBUG) Log.v(TAG, "updatePrograms No old programs");
-                    addNewProgram = true;
-                    newProgramsIndex++;
-                }
-                if (addNewProgram) {
-                    ops.add(ContentProviderOperation
-                            .newInsert(TvContract.Programs.CONTENT_URI)
+                    insert++;
+                    ops.add(ContentProviderOperation.newInsert(
+                                    TvContract.Programs.CONTENT_URI)
                             .withValues(newProgram.toContentValues())
                             .build());
                 }
-
-                 if (DEBUG) Log.i(TAG, "updatePrograms newProgram.getEventId() = " + newProgram.getEventId());
-                 if (oldEventIdMap.containsKey(newProgram.getEventId())) {
-                    oldProgram = oldEventIdMap.get(newProgram.getEventId());
+            }
+            // delete not expired old programs that are not in newPrograms,
+            for (Program oldProgram : oldEventIdMap.values()) {
+                if (oldProgram.getEndTimeUtcMillis() > currentStreamTime) {
+                    delete++;
                     ops.add(ContentProviderOperation.newDelete(
                                     TvContract.buildProgramUri(oldProgram.getId()))
                             .build());
-
-                    if (DEBUG) Log.i(TAG, "updatePrograms newDelete oldProgram" + ops.size());
-                    oldEventIdMap.remove(oldProgram.getEventId());
-                    oldPrograms.remove(oldProgram);
-                }
-                if (DEBUG) Log.i(TAG, "updatePrograms applyBatch ops " + ops.size() + ", newProgramsIndex = " + newProgramsIndex);
-                // Throttle the batch operation not to cause TransactionTooLargeException.
-                if (ops.size() > BATCH_OPERATION_COUNT || newProgramsIndex >= fetchedProgramsCount) {
-                    if (DEBUG) Log.i(TAG, "updatePrograms number " + ops.size());
-                    try {
-                        mMainService.getContentResolver().applyBatch(TvContract.AUTHORITY, ops);
-                    } catch (RemoteException | OperationApplicationException e) {
-                        Log.e(TAG, "Failed to insert programs.", e);
-                        return ERROR_DATABASE_INSERT;
-                    }
-                    ops.clear();
+                } else if (SystemProperties.getInt("ro.vendor.platform.is.gtv_tv_ref", 0) == 0) {
+                    // VTP:5829565, need show old epg,
+                    // TODO:HbbTv can filter current & future epg itself?
+                    delete++;
+                    ops.add(ContentProviderOperation.newDelete(
+                                    TvContract.buildProgramUri(oldProgram.getId()))
+                            .build());
                 }
             }
-
-            //for hbbtv test case when EIT change not have schedule，need delete schedule event
-            if (oldProgramsIndex < oldPrograms.size()) {
-                Program firstOldProgram = oldPrograms.get(oldProgramsIndex);
-                //Program firstNewProgram = newPrograms.get(0);
-                Program lastNewProgram = newPrograms.get(fetchedProgramsCount -1);
-                Log.i(TAG, "firstOldProgram ：" + firstOldProgram.toString() + " lastNewProgram : " + lastNewProgram.toString());
-                if ((firstOldProgram.getStartTimeUtcMillis() > lastNewProgram.getEndTimeUtcMillis()) ||
-                        ((firstOldProgram.getEndTimeUtcMillis() > lastNewProgram.getStartTimeUtcMillis()) && (firstOldProgram.getTitle() != null))) {
-                    ArrayList<ContentProviderOperation> deleteOldOps = new ArrayList<>();
-                    Log.i(TAG, "match condition, some program will be deleted  ");
-                    for (int i = oldProgramsIndex; i < oldPrograms.size(); i++) {
-                        Program program = oldPrograms.get(i);
-                        if (DEBUG) Log.i(TAG, "delete old program : " + program.toString());
-                        deleteOldOps.add(ContentProviderOperation.newDelete(TvContract.buildProgramUri(program.getId()))
-                                .build());
-                        if ((BATCH_OPERATION_COUNT < deleteOldOps.size()) || ((oldPrograms.size() - 1) == i)) {
-                            Log.i(TAG, "delete old schedule number " + deleteOldOps.size());
-                            try {
-                                mMainService.getContentResolver().applyBatch(TvContract.AUTHORITY, deleteOldOps);
-                            } catch (RemoteException | OperationApplicationException e) {
-                                Log.e(TAG, "Failed to insert programs.", e);
-                                return ERROR_DATABASE_INSERT;
-                            }
-                                deleteOldOps.clear();
-                            }
-                        }
+            Log.i(TAG, "updatePrograms stable = "
+                    + stable + ", update = "
+                    + update + ", insert = "
+                    + insert + ", delete = "
+                    + delete + ", for channelId = " + channelId);
+            for (int i = 0; i < ops.size(); i += BATCH_OPERATION_COUNT) {
+                int toIndex =
+                        Math.min((i + BATCH_OPERATION_COUNT), ops.size());
+                ArrayList<ContentProviderOperation> batchOps =
+                        new ArrayList<>(ops.subList(i, toIndex));
+                if (DEBUG) {
+                    Log.d(TAG, "updatePrograms from fromIndex " + i + " to " + toIndex);
+                }
+                try {
+                    mMainService.getContentResolver().applyBatch(TvContract.AUTHORITY, batchOps);
+                } catch (Exception e) {
+                    Log.e(TAG, "updatePrograms Failed = " + e.getMessage());
                 }
             }
             return 0;

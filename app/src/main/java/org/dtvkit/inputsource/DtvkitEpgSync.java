@@ -41,6 +41,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 public class DtvkitEpgSync extends EpgSyncJobService {
     private static final String TAG = "EpgSyncJobService";
@@ -783,8 +784,10 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 } else {
                     contentRatings = (parental_rating == 0 ? null : parseParentalRatings(parental_rating, event.getString("name"), channel.getType().startsWith("TYPE_ISDB")));
                 }
-                if (contentRatings != null) {
-                    Log.d(TAG, "contentRatings is :" + Arrays.toString(contentRatings));
+                if (contentRatings != null && contentRatings.length > 0) {
+                    Log.d(TAG, "contentRatings is :" + Arrays.stream(contentRatings)
+                            .map(TvContentRating::flattenToString)
+                            .collect(Collectors.joining(", ")));
                 }
 
                 pro = new Program.Builder()
@@ -1104,47 +1107,49 @@ public class DtvkitEpgSync extends EpgSyncJobService {
 
     private TvContentRating[] parseAtscRatings(JSONArray rating) {
         ArrayList<TvContentRating> RatingList = new ArrayList<TvContentRating>();
-         mRrt5DataBaseManager = new Rrt5DataBaseManager(this);
-         Log.d(TAG, "parseAtscRatings, rating is :" + rating);
-         JSONArray regionArray = rating;
-         int ArraySize = regionArray.length();
-         TvContentRating r = null;
-         for (int i = 0; i < regionArray.length(); i++) {
-             JSONObject g = regionArray.optJSONObject(i);
-             if (g == null)
-                 continue;
-             int region = g.optInt("rr_id", -1);
-             String ratingSystem = g.optString("rating_system", null);
-             int dimId = g.optInt("dimension_id", -1);
-             int ratings = g.optInt("rating", -1);
-             if (region >= 5) {
-                 if (dimId == -1 || ratings == -1)
-                     continue;
-                 if (mRrt5DataBaseManager != null) {
-                     if (mRrt5DataBaseManager.getDimsNameById(dimId) == null) {
-                          JSONObject rrt5obj = mRrt5DataBaseManager.getRrt5Event();
-                          RrtEvent rrtEvent = mRrt5DataBaseManager.parseRrt5signal(rrt5obj);
-                     }
-                     ratingSystem = mRrt5DataBaseManager.getDimsNameById(dimId);
-                     r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
-                     //Log.d(TAG, "region5, r is : " + r);
-                 }
-                 if (r != null)
-                     RatingList.add(r);
-             } else {
-                 if (dimId == -1 || ratings == -1)
-                     continue;
-                 if (mRrt5DataBaseManager != null)
-                     r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
-                     //Log.d(TAG, "none region5, r is : " + r);
-                 if (r != null)
-                     RatingList.add(r);
-                     //Log.d(TAG, "none region5, RatingList is : " + RatingList);
-             }
-         }
-         TvContentRating[] ratings_all = RatingList.toArray(new TvContentRating[0]);
-         //Log.d(TAG, "parseAtscRatings, ratings_all is :" + Arrays.toString(ratings_all));
-         return ratings_all;
+        mRrt5DataBaseManager = new Rrt5DataBaseManager(this);
+        if (rating != null && rating.length() > 0) {
+            Log.d(TAG, "parseAtscRatings, rating is :" + rating);
+        }
+        JSONArray regionArray = rating;
+        int ArraySize = regionArray.length();
+        TvContentRating r = null;
+        for (int i = 0; i < regionArray.length(); i++) {
+            JSONObject g = regionArray.optJSONObject(i);
+            if (g == null)
+                continue;
+            int region = g.optInt("rr_id", -1);
+            String ratingSystem = g.optString("rating_system", null);
+            int dimId = g.optInt("dimension_id", -1);
+            int ratings = g.optInt("rating", -1);
+            if (region >= 5) {
+                if (dimId == -1 || ratings == -1)
+                    continue;
+                if (mRrt5DataBaseManager != null) {
+                    if (mRrt5DataBaseManager.getDimsNameById(dimId) == null) {
+                         JSONObject rrt5obj = mRrt5DataBaseManager.getRrt5Event();
+                         RrtEvent rrtEvent = mRrt5DataBaseManager.parseRrt5signal(rrt5obj);
+                    }
+                    ratingSystem = mRrt5DataBaseManager.getDimsNameById(dimId);
+                    r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
+                    //Log.d(TAG, "region5, r is : " + r);
+                }
+                if (r != null)
+                    RatingList.add(r);
+            } else {
+                if (dimId == -1 || ratings == -1)
+                    continue;
+                if (mRrt5DataBaseManager != null)
+                    r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
+                    //Log.d(TAG, "none region5, r is : " + r);
+                if (r != null)
+                    RatingList.add(r);
+                    //Log.d(TAG, "none region5, RatingList is : " + RatingList);
+            }
+        }
+        TvContentRating[] ratings_all = RatingList.toArray(new TvContentRating[0]);
+        //Log.d(TAG, "parseAtscRatings, ratings_all is :" + Arrays.toString(ratings_all));
+        return ratings_all;
      }
 
     private TvContentRating[] parseParentalRatings(int parentalRating, String title, boolean isISDBType)

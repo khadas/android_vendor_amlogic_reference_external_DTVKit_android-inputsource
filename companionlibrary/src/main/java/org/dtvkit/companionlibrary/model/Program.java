@@ -32,6 +32,7 @@ import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * A convenience class to create and insert program information into the database.
@@ -56,14 +57,14 @@ public final class Program implements Comparable<Program> {
     private String mEpisodeNumber;
     private long mStartTimeUtcMillis;
     private long mEndTimeUtcMillis;
-    private String mDescription;
-    private String mLongDescription;
+    private String mDescription = "";
+    private String mLongDescription = "";
     private int mVideoWidth;
     private int mVideoHeight;
     private String mPosterArtUri;
     private String mThumbnailUri;
-    private String[] mBroadcastGenres;
-    private String[] mCanonicalGenres;
+    private String[] mBroadcastGenres = new String[0];
+    private String[] mCanonicalGenres = new String[0];
     private TvContentRating[] mContentRatings;
     private byte[] mInternalProviderData;
     private String mAudioLanguages;
@@ -297,11 +298,19 @@ public final class Program implements Comparable<Program> {
                 && mVideoHeight == program.mVideoHeight
                 && Objects.equals(mPosterArtUri, program.mPosterArtUri)
                 && Objects.equals(mThumbnailUri, program.mThumbnailUri)
-                && Arrays.equals(mInternalProviderData, program.mInternalProviderData)
-                && Arrays.equals(mContentRatings, program.mContentRatings)
+                && Objects.equals(toRatings(mContentRatings), toRatings(program.mContentRatings))
                 && Arrays.equals(mCanonicalGenres, program.mCanonicalGenres)
                 && Objects.equals(mSeasonNumber, program.mSeasonNumber)
                 && Objects.equals(mEpisodeNumber, program.mEpisodeNumber);
+    }
+
+    private String toRatings(TvContentRating[] ratings) {
+        if (ratings == null || ratings.length == 0) {
+            return "";
+        }
+        return Arrays.stream(ratings)
+                .map(TvContentRating::flattenToString)
+                .collect(Collectors.joining(", "));
     }
 
     /**
@@ -317,21 +326,21 @@ public final class Program implements Comparable<Program> {
     public String toString() {
         return "Program{"
                 + "id=" + mId
-                + "packageName=" + mPackageName
                 + ", channelId=" + mChannelId
-                + ", title=" + mTitle
-                + ", episodeTitle=" + mEpisodeTitle
-                + ", seasonNumber=" + mSeasonNumber
-                + ", episodeNumber=" + mEpisodeNumber
                 + ", startTimeUtcSec=" + mStartTimeUtcMillis
                 + ", endTimeUtcSec=" + mEndTimeUtcMillis
+                + ", title=" + mTitle
+                + ", episodeTitle=" + mEpisodeTitle
+                + ", description=" + mDescription
+                + ", longDescription=" + mLongDescription
                 + ", videoWidth=" + mVideoWidth
                 + ", videoHeight=" + mVideoHeight
-                + ", contentRatings=" + Arrays.toString(mContentRatings)
                 + ", posterArtUri=" + mPosterArtUri
                 + ", thumbnailUri=" + mThumbnailUri
-                + ", contentRatings=" + Arrays.toString(mContentRatings)
+                + ", contentRatings=" + toRatings(mContentRatings)
                 + ", genres=" + Arrays.toString(mCanonicalGenres)
+                + ", seasonNumber=" + mSeasonNumber
+                + ", episodeNumber=" + mEpisodeNumber
                 + "}";
     }
 
