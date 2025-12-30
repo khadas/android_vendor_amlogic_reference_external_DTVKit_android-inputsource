@@ -1,43 +1,43 @@
 DTVKit/CERT hbbtv-client 204
-commit ac6b9d8636048c6bea81b8f890fd0e08595a0a1e
-Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
-Date:   Tue Dec 23 08:56:22 2025 +0000
+commit 71e4bfe09f41a0698c61b6a1fc41b240b7190d86
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Mon Dec 29 07:12:57 2025 +0000
 
-    hbbtv-client: add quiet flow in setChannel [1/1]
+    hbbtv--client: freely key terminate hbbtv [1/2]
     
-    PD#SWPL-243970
+    PD#TV-187736
     
     Problem:
-    missing quiet value
+    freely key terminate hbbtv
     
     Solution:
-    add flow
+    restart hbbtv
     
     Verify:
-    anthem
+    T6D
     
-    Change-Id: If2f4c21d532a98fd47ba9ac15b3bd630f592aa71
-    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+    Change-Id: Icea2423147cf23002e43ef248f9517d06c8869ea
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 0e7a06b430cc6c1748696e70d0aca02d3f828b04
-Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
-Date:   Tue Dec 23 08:53:26 2025 +0000
+commit 2453c2620b259923a11a975dcd144e4e6697d7a7
+Author: YeFeiWang <yefei.wang@amlogic.com>
+Date:   Mon Dec 29 10:59:59 2025 +0800
 
-    hbbtv-orb: add quiet flow in setChannel [1/1]
+    HbbTV: switch to main content,the cue event display Advert event [1/1]
     
-    PD#SWPL-243970
+    PD#TV-192703
     
     Problem:
-    missing quiet value
+    switch to main content,the cue event display Advert event
     
     Solution:
-    add flow
+    run cue exit function
     
     Verify:
-    anthem
+    T6D
     
-    Change-Id: I86e5fc10f07b86ff21d5dd228b3006c902390587
-    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+    Change-Id: I5e4c4de3607d2d4a20f387ed898a6072d071c73e
+    Signed-off-by: YeFeiWang <yefei.wang@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit 25c405816a52719723df6a5f5cf3ffdc63704e05
 Author: liangjun.wang <liangjun.wang@amlogic.com>
@@ -79,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit e6adc5df23ea393b8ad6136fe7c7bdfb7327f1e9
-Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
-Date:   Tue Dec 23 08:54:49 2025 +0000
+commit e21e1ac0a8a3cf5fa0034073f8917cca3ea2be21
+Author: liyang.huang <liyang.huang@amlogic.com>
+Date:   Mon Dec 29 17:37:41 2025 +0800
 
-    OpApp: add quiet flow in setChannel [1/1]
+    opapp: systemDns should be prioritised [1/1]
     
-    PD#SWPL-243970
+    PD#TV-192985
     
     Problem:
-    missing quiet value
+    Package environment DNS lookup error
     
     Solution:
-    add flow
+    systemDns should be prioritised
     
     Verify:
-    anthem
+    T5D
     
-    Change-Id: I3cc6a9219df64578977f2a12d572a8b4c2070011
-    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+    Change-Id: I362e59ce4446fde194154d7ca7f1d525bcd001dc
+    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
