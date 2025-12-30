@@ -133,11 +133,13 @@ public class EpgSyncTask {
                 if (TextUtils.isEmpty(inputId)) {
                     Log.i(TAG, "InputId is null, skip sync epg");
                 }
-                if (mEventTask != null) {
-                    Log.i(TAG, "cancel EventTask " + mEventTask.cancel(true));
+                ProgramUpdateUriList.updateList(mMainService.getEpgUpdateUriList());
+                if (mEventTask == null || mEventTask.isDone()) {
+                    mEventTask = new FutureTask<>(new EventCallable(persistableBundle));
+                    EPG_EXECUTOR.execute(mEventTask);
+                } else {
+                    Log.i(TAG, "mEventTask is running, update ProgramUpdateUriList only");
                 }
-                mEventTask = new FutureTask<>(new EventCallable(persistableBundle));
-                EPG_EXECUTOR.execute(mEventTask);
             }
         }
     }
@@ -170,51 +172,30 @@ public class EpgSyncTask {
         @Override
         public String call() {
             String mInputId = mBundle.getString(BUNDLE_KEY_INPUT_ID);
-            String syncSignalType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE, null);
-            boolean syncCurrent = !TextUtils.equals("full", syncSignalType);
-            long currentChannelId = mBundle.getLong(BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID, -1);
-            int frequency = mBundle.getInt(BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, -1);
 
             if (isCanceled()) {
                 return "ERROR_EPG_SYNC_CANCELED";
             }
-            if (syncCurrent) {
-                if (!TextUtils.isEmpty(syncSignalType) && !mMainService.checkSignalTypesMatch(syncSignalType)) {
-                    //dvb source changed, should cancel this job
-                    return "ERROR_EPG_SYNC_CANCELED";
-                }
-                if (!TextUtils.isEmpty(EpgSyncJobService.getChannelTypeFilter())
-                        && !mMainService.checkSignalTypesMatch(EpgSyncJobService.getChannelTypeFilter())) {
-                    //dvb source changed, should cancel this job
-                    return "ERROR_EPG_SYNC_CANCELED";
-                }
-            }
-            Log.i(TAG, "EventTask started " + this);
-            String sector = " OR " + TvContract.Channels.COLUMN_TYPE + " =? ";
-            StringBuilder selection = new StringBuilder(TvContract.Channels.COLUMN_TYPE + " =? ");
-            String[] selectionArgs = null;
-            if (syncCurrent) {
-                selectionArgs = TvContractUtils.searchSignalTypeToSelectionArgs(syncSignalType);
-                if (selectionArgs != null) {
-                    int length = selectionArgs.length - 1;
-                    while (length > 0) {
-                        selection.append(sector);
-                        length--;
-                    }
-                }
-            }
-            LinkedList<Channel> channelList = TvContractUtils.buildChannelMap(
-                    mMainService.getContentResolver(), mInputId, frequency,
-                    selection.toString(), selectionArgs, currentChannelId);
-            if (channelList == null) {
+
+            if (!ProgramUpdateUriList.hasUriInQueue()) {
                 return "ERROR_NO_CHANNELS";
             }
+
+            Log.i(TAG, "EventTask started " + this);
             long startSystemMills = System.currentTimeMillis();
-            for (int i = 0; i < channelList.size(); ++i) {
+            String dvbUri = ProgramUpdateUriList.getNextSyncUri();
+            while (dvbUri != null) {
                 if (DEBUG) {
-                    Log.d(TAG, "Update channel " + channelList.get(i).toString());
+                    Log.d(TAG, "Update program of channel " + dvbUri);
                 }
-                Uri channelUri = TvContract.buildChannelUri(channelList.get(i).getId());
+                Channel channel = TvContractUtils.getChannelWithDvbUri(mMainService.getApplicationContext().getContentResolver(), mInputId, dvbUri);
+                if (channel == null) {
+                    Log.w(TAG, "No channel for " + dvbUri);
+                    ProgramUpdateUriList.markHandled(dvbUri);
+                    dvbUri = ProgramUpdateUriList.getNextSyncUri();
+                    continue;
+                }
+                Uri channelUri = TvContract.buildChannelUri(channel.getId());
 
                 /* Check whether the job has been canceled */
                 if (isCanceled()) {
@@ -222,15 +203,15 @@ public class EpgSyncTask {
                     return "ERROR_EPG_SYNC_CANCELED";
                 }
                 /* Get the programs */
-                List<Program> programs = mMainService.getAllProgramsForChannel(channelUri, channelList.get(i));
+                List<Program> programs = mMainService.getAllProgramsForChannel(channelUri,  channel);
                 if (!programs.isEmpty()) {
                     /* Set channel ids if not set */
                     for (int index = 0; index < programs.size(); index++) {
                         if (programs.get(index).getChannelId() == -1) {
                             programs.set(index,
                                     new Program.Builder(programs.get(index))
-                                            .setChannelId(channelList.get(i).getId())
-                                            .setSignalType(TvContractUtils.dvbSourceToInt(channelList.get(i).getType()))
+                                            .setChannelId(channel.getId())
+                                            .setSignalType(TvContractUtils.dvbSourceToInt(channel.getType()))
                                             .build());
                         }
                     }
@@ -245,6 +226,9 @@ public class EpgSyncTask {
                 try {
                     Thread.sleep(10);
                 } catch (InterruptedException ignored) {}
+
+                ProgramUpdateUriList.markHandled(dvbUri);
+                dvbUri = ProgramUpdateUriList.getNextSyncUri();
             }
             Log.i(TAG, "EventTask End costTime=" + (System.currentTimeMillis() - startSystemMills) + "ms" + ", " + this);
             return "OK";
@@ -389,10 +373,10 @@ public class EpgSyncTask {
             }
             Log.i(TAG, "Send SYNC_FINISHED broadcast");
             LocalBroadcastManager.getInstance(mMainService.getApplicationContext()).sendBroadcast(intent);
-            String signallType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE);
-            if (reason == 0 && !"ATV".equals(signallType)) {
-                getEventList();
-            }
+            //String signallType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE);
+            //if (reason == 0 && !"ATV".equals(signallType)) {
+            //    getEventList();
+            //}
         }
 
         private boolean isCancelled() {

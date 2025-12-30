@@ -33,6 +33,8 @@ import com.droidlogic.dtvkit.companionlibrary.model.Program;
 
 import org.dtvkit.companionlibrary.EpgSyncTask;
 
+import org.json.JSONArray;
+
 import java.util.List;
 
 public abstract class EpgSyncJobService extends Service {
@@ -156,6 +158,7 @@ public abstract class EpgSyncJobService extends Service {
 
     public abstract List<EventPeriod> getListOfUpdatedEventPeriods();
     public abstract long getDTVRealTime();
+    public abstract JSONArray getEpgUpdateUriList();
     public abstract String getTvInputId();
     public abstract String getTvInputId(int dvbSource);
 

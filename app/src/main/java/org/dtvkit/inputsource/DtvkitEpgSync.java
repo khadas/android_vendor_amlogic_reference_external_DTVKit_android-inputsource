@@ -903,6 +903,16 @@ public class DtvkitEpgSync extends EpgSyncJobService {
     }
 
     @Override
+    public JSONArray getEpgUpdateUriList() {
+        JSONArray ret = null;
+        try {
+            JSONObject r =DtvkitGlueClient.getInstance().request("Dvb.getEventUpdateList", new JSONArray());
+            ret = r.getJSONArray("data");
+        } catch (Exception ignore) {}
+        return ret;
+    }
+
+    @Override
     public @NonNull String getTvInputId() {
         return getTvInputIdFromTunerSource(getCurrentDvbSource());
     }
