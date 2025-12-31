@@ -8366,6 +8366,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private void playerStop() {
+        playerSetMute(true);
         playerStop(INDEX_FOR_MAIN, 2); // stop FCC on index 0
         playerStop(INDEX_FOR_MAIN, 1); // stop main on index 0
     }
