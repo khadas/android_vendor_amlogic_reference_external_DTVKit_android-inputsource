@@ -25,6 +25,7 @@ public class HbbTvOverlayView extends FrameLayout {
     public static final int MEDIA_ERROR_LOCK = 3;
     public static final int MEDIA_ERROR_INSUFFICIENT_RESOURCES = 11;
     public static final int MEDIA_ERROR_UNIDENTIFIED = 100;
+    public static final int NO_PARENT_VIEW = -1;
 
     private static HbbTvOverlayView mInstance;
     HbbTvManagerWrapper mHbbTvManager = null;
@@ -60,25 +61,33 @@ public class HbbTvOverlayView extends FrameLayout {
         mHbbTvView = hbbTvManager.getHbbTvView();
         mOpAppMainView = hbbTvManager.getOpAppMainView();
 
-        if (mOpAppVideoView != null) {
-            addView(mOpAppVideoView);
-            Log.d(TAG, "Added video view");
+        if (null != mOpAppVideoView) {
+            if (NO_PARENT_VIEW == indexOfChild(mOpAppVideoView)) {
+                addView(mOpAppVideoView);
+            } else {
+                Log.d(TAG,"OpAppVideoView has add not need add again");
+            }
         } else {
-            Log.d(TAG, "No video view to add");
+            Log.d(TAG,"not need add video view");
+        }
+        if (null != mHbbTvView) {
+            if (NO_PARENT_VIEW == indexOfChild(mHbbTvView)) {
+                addView(mHbbTvView);
+            } else {
+                Log.d(TAG,"hbbtv view has add not need add again");
+            }
+        } else {
+            Log.d(TAG,"not need add hbbtv view");
         }
 
-        if (mHbbTvView != null) {
-            addView(mHbbTvView);
-            Log.d(TAG, "Added HbbTV view");
+        if (null != mOpAppMainView) {
+            if (NO_PARENT_VIEW == indexOfChild(mOpAppMainView)) {
+                addView(mOpAppMainView);
+            } else {
+                Log.d(TAG,"opapp main view has add not need add again");
+            }
         } else {
-            Log.d(TAG, "No HbbTV view to add");
-        }
-
-        if (mOpAppMainView != null) {
-            addView(mOpAppMainView);
-            Log.d(TAG, "Added op app main view");
-        } else {
-            Log.d(TAG, "No op app main view to add");
+            Log.d(TAG,"not need add opapp main view");
         }
 
         mHbbTvManager = hbbTvManager;

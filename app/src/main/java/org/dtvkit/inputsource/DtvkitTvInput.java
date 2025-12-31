@@ -2951,6 +2951,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private boolean hasTunedToBarkerChannel = false;
         private Channel mPreviousChannel = null;
         private boolean mNeedReTuneSubtitle = true;
+        private String mCurrentBiAppUrl = null;
 
         private final TuneInfo mTuneInfo = new TuneInfo();
         private final class TuneInfo {
@@ -3599,6 +3600,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     setHbbTvCallTisFunctionRealiseByCallBack();
                     setHbbTvUiSettingManagerByCallback();
                     mView.addHbbTvView(mHbbTvManager);
+                    if (mCurrentBiAppUrl != null) {
+                        Log.d(TAG,"terminate Bi application");
+                        mHbbTvManager.releaseHbbTvApplication(mCurrentBiAppUrl);
+                    }
                     HbbTvManagerWrapper.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManagerWrapper.HbbTvApplicationStartCallBack() {
                         public void onHbbtvApplicationStart(boolean applicationStatus) {
                             Log.d(TAG,"onHbbtvApplicationStart");
@@ -4695,6 +4700,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     Log.d(TAG, "not need load opapp after hbbtv init");
                 }
             } else if ((TextUtils.equals("com.amazon.tv.livetv.LAUNCH_HBBTV_BI", action)) && null != data) {
+                mCurrentBiAppUrl = data.getString("url");
+                Log.d(TAG,"mCurrentBiAppUrl = " + mCurrentBiAppUrl);
                 if (false == sendInitHbbtvDelayMessage(data, MSG_HBBTV_LAUNCH_BI)) {
                     sendBroadcastIndependentAppLoadMessage(data, 0);
                 } else {
