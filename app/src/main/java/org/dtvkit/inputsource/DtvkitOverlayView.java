@@ -182,7 +182,6 @@ public class DtvkitOverlayView extends FrameLayout {
         setComponentVisibility(COMPONENT_MHEG, false);
         setComponentVisibility(COMPONENT_CI_MENU, false);
         setComponentVisibility(COMPONENT_CC_SUBTITLE, false);
-        setComponentVisibility(COMPONENT_CAS_OSD, false);
         setComponentVisibility(COMPONENT_EWBS_ALARM, false);
         setComponentVisibility(COMPONENT_EAS, false);
         setComponentVisibility(COMPONENT_RELATIVE_LAYOUT, false);
@@ -205,7 +204,6 @@ public class DtvkitOverlayView extends FrameLayout {
         setComponentVisibility(COMPONENT_MHEG, true);
         setComponentVisibility(COMPONENT_CI_MENU, true);
         setComponentVisibility(COMPONENT_CC_SUBTITLE, true);
-        setComponentVisibility(COMPONENT_CAS_OSD, true);
         setComponentVisibility(COMPONENT_EWBS_ALARM, true);
         setComponentVisibility(COMPONENT_EAS, true);
         setComponentVisibility(COMPONENT_RELATIVE_LAYOUT, true);
@@ -278,7 +276,7 @@ public class DtvkitOverlayView extends FrameLayout {
                 setComponentVisibility(COMPONENT_MHEG, visible);
                 setComponentVisibility(COMPONENT_CI_MENU, visible);
                 setComponentVisibility(COMPONENT_CC_SUBTITLE, visible);
-                setComponentVisibility(COMPONENT_CAS_OSD, visible);
+                // setComponentVisibility(COMPONENT_CAS_OSD, visible);
                 setComponentVisibility(COMPONENT_EWBS_ALARM, visible);
                 setComponentVisibility(COMPONENT_EAS, visible);
                 setComponentVisibility(COMPONENT_RELATIVE_LAYOUT, visible);
@@ -619,27 +617,27 @@ public class DtvkitOverlayView extends FrameLayout {
 
     //Need double check Key handle
     public boolean handleKeyDown(int keyCode, KeyEvent event, boolean mhegAppStarted) {
-        boolean result;
+        int result;
         if (ciOverlayView != null && ciOverlayView.handleKeyDown(keyCode, event)) {
             mhegTookKey = false;
-            result = true;
+            result = 1;
         } else if (!(checkMhegKeyLimit(event)) && mhegAppStarted && mhegKeypress(keyCode)) {
             mhegTookKey = true;
-            result = true;
+            result = 2;
             lastMhegKey = event;
         } else if (mCasOsm != null && mCasOsm.getVisibility() == View.VISIBLE && ((mCasOsmDisplayMode & 0x1) == 0)) {
             clearCasView();
-            result = true;
+            result = 3;
         } else if (HbbTvOverlayView.getInstance(getContext()).handleKeyDown(keyCode, event)) {
-            result = true;
+            result = 4;
             mhegTookKey = false;
             Log.d(TAG, "hbbtv manager the handle key down result = " + result);
         } else {
             mhegTookKey = false;
-            result = false;
+            result = 0;
         }
         if (DEBUG) Log.d(TAG, "handleKeyDown: keyCode + " + keyCode + "|result = " + result);
-        return result;
+        return result != 0;
     }
 
     public boolean handleKeyUp(int keyCode, KeyEvent event) {
