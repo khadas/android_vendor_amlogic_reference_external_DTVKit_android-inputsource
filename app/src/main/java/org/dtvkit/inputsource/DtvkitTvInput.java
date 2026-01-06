@@ -6500,7 +6500,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "Ginga create and launch end");
                     } break;
                     case MSG_HBBTV_OPAPP_OPEN: {
-                        if (true == mHbbtvInited) {
+                        if (true == mHbbtvInited && mView != null) {
                             Bundle data = msg.getData();
                             int appId = data.getInt("app_id");
                             int orgId = data.getInt("org_id");
@@ -6519,7 +6519,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                         } else {
                             Bundle data = msg.getData();
-                            sendOpAppLoadMessage(data, 500);
+                            sendOpAppLoadMessage(data, 250);
                             Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN need load opapp after hbbtv initfinish");
                         }
                     } break;
@@ -7926,9 +7926,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     Log.d(TAG,"do tune init hbbtv");
                     initHbbtvResource();
                     mHbbtvInited = true;
-                    if (mHbbTvManager != null) {
-                        mHbbTvManager.setTuneChannelUri(null);
-                    }
                     if (MSG_HBBTV_OPAPP_OPEN == messageType) {
                         sendOpAppLoadMessage(data, 1000);
                     } else if (MSG_HBBTV_LAUNCH_BI == messageType) {
@@ -7939,9 +7936,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return true;
             } else {
                 Log.d(TAG, "hbbtv not need init");
-                if (mHbbTvManager != null) {
-                    mHbbTvManager.setTuneChannelUri(null);
-                }
                 if (MSG_HBBTV_LAUNCH_BI == messageType) {
                     sendBroadcastIndependentAppLoadMessage(data, 0);
                 }

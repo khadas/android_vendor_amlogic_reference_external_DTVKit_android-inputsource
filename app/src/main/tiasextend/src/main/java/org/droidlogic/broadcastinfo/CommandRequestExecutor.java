@@ -15,6 +15,7 @@ import com.amlogic.wrapper.HbbTvManagerWrapper;
 import com.amlogic.wrapper.JarWrapperFactory;
 import com.droidlogic.broadcastinfo.BroadcastRequestExecutor;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import com.droidlogic.fragment.ParameterManager;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -77,7 +78,9 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
                 }
                 break;
             case "Hbbtv.Application_Start":
-                enableHbbtv();
+                if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
+                    enableHbbtv();
+                }
                 break;
             case "Hbbtv.Set_Application_Visibility":
                 setHbbtvVisibility(args, name);
