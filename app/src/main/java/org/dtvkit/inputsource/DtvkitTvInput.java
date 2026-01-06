@@ -2834,7 +2834,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         InternalProviderData internalProviderData = newChannel.getInternalProviderData();
                         String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, newChannel.getType(),
                                 newChannel.getOriginalNetworkId(), newChannel.getTransportStreamId(), newChannel.getServiceId(),
-                                newChannel.getDisplayNumber(), newChannel.getScrambled());
+                                newChannel.getScrambled());
                         int channelOutMode = TvContractUtils.getAtvAudioOutModePrefs(getApplicationContext(), uniqueStr);
                         setATVMtsMode(channelOutMode);
                     }
@@ -4040,7 +4040,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
                         String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, mTunedChannel.getType(),
                                 mTunedChannel.getOriginalNetworkId(), mTunedChannel.getTransportStreamId(), mTunedChannel.getServiceId(),
-                                mTunedChannel.getDisplayNumber(), mTunedChannel.getScrambled());
+                                mTunedChannel.getScrambled());
                         TvContractUtils.setAtvAudioOutModePrefs(getApplicationContext(), uniqueStr, modeValue & 0xFF);
                     }
                     return;
@@ -6144,7 +6144,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
                         String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, mTunedChannel.getType(),
                                 mTunedChannel.getOriginalNetworkId(), mTunedChannel.getTransportStreamId(), mTunedChannel.getServiceId(),
-                                mTunedChannel.getDisplayNumber(), mTunedChannel.getScrambled());
+                                mTunedChannel.getScrambled());
                         int channelOutMode = TvContractUtils.getAtvAudioOutModePrefs(getApplicationContext(), uniqueStr);
                         TvMTSSetting.MTSMode mtsMode = mTvMTSSetting.getAtvMTSMode();
                         if (channelOutMode > 0 && channelOutMode != mtsMode.getOut().getValue()) {

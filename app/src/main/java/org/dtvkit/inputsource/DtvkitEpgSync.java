@@ -1,13 +1,13 @@
 package com.droidlogic.dtvkit.inputsource;
 
 import android.content.SharedPreferences;
-import android.media.tv.TvContract;
 import android.media.tv.TvContentRating;
+import android.media.tv.TvContract;
 import android.net.Uri;
 import android.preference.PreferenceManager;
+import android.text.TextUtils;
 import android.util.ArrayMap;
 import android.util.Log;
-import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 
@@ -18,16 +18,15 @@ import com.droidlogic.dtvkit.companionlibrary.model.EventPeriod;
 import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
 import com.droidlogic.dtvkit.companionlibrary.model.Program;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
-import org.droidlogic.dtvkit.DtvkitGlueClient;
-
 import com.droidlogic.dtvkit.inputsource.parental.ContentRatingsParser;
 import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
-import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
 import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
-import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.fragment.ParameterManager;
+import com.droidlogic.settings.PropSettingManager;
 
+import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -42,7 +41,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -212,6 +210,32 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         return channels;
     }
 
+    private void parseUserConfig(JSONObject service, InternalProviderData data)
+            throws JSONException {
+        String userConfig = service.optString("user_config");
+        if (!TextUtils.isEmpty(userConfig)) {
+            try {
+                Log.i(TAG, "parseUserConfig userConfig : " + userConfig + " for " + service.optString("name"));
+                JSONObject configObj = new JSONObject(userConfig);
+                if (configObj.has(Channel.KEY_SET_SKIPPED)) {
+                    data.put(Channel.KEY_SET_SKIPPED, configObj.optBoolean(Channel.KEY_SET_SKIPPED));
+                    data.put(Channel.KEY_SET_HIDDEN, configObj.optBoolean(Channel.KEY_SET_SKIPPED) ? "1" : "0");
+                }
+                if (configObj.has(Channel.KEY_SET_FAV_GROUPS)) {
+                    data.put(Channel.KEY_SET_FAV_GROUPS, configObj.optInt(Channel.KEY_SET_FAV_GROUPS));
+                }
+                if (configObj.has(Channel.KEY_SET_DELETE)) {
+                    data.put(Channel.KEY_SET_DELETE, configObj.optBoolean(Channel.KEY_SET_DELETE));
+                }
+                if (configObj.has(Channel.KEY_SET_LOCKED)) {
+                    data.put(Channel.KEY_SET_LOCKED, configObj.optBoolean(Channel.KEY_SET_LOCKED));
+                }
+            } catch (JSONException e) {
+                Log.e(TAG, "parseUserConfig Exception = " + e.getMessage());
+            }
+        }
+    }
+
     private List<Channel> getAtvChannels(int source) {
         List<Channel> channels = new ArrayList<>();
         Log.i(TAG, "Get atvChannels for db sync");
@@ -258,8 +282,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 feMap.put("vfmt", service.getInt("VFmt"));
                 feMap.put("freq", service.getInt("Freq"));
                 data.put("unikey", service.getInt("Unikey"));
-                data.put("skipped", service.optBoolean("skipped"));
-                data.put("fav_groups", service.optInt("groups"));
+                parseUserConfig(service, data);
                 feMap.put("mode", 0);
                 feMap.put("soundsys", -1);
                 data.put("fe", feMap.toString());
@@ -268,7 +291,6 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("srcId", -1);
                 data.put("access", 0);
                 data.put("hidden", false);
-                data.put("set_hidden", 0);
                 data.put("hideGuide", 0);
                 data.put("audio_pids", null);
                 data.put("AUDIO_FORMATS", null);
@@ -419,16 +441,15 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("transponder_info", transponder.toString());
                 data.put("video_pid", service.getInt("video_pid"));
                 data.put("video_codec", service.getString("video_codec"));
-                data.put("is_data", service.getBoolean("is_data"));
+                data.put(Channel.KEY_IS_DATA_SERVICE, service.getBoolean("is_data"));
                 data.put(Channel.KEY_CHANNEL_SIGNAL_TYPE, service.getString("sig_name"));
                 data.put("scrambled", service.optBoolean("scrambled")?1:0);//to match with droidlogic_tv.jar
                 data.put("is_hdtv", service.optBoolean("is_hdtv")?1:0);
                 data.put("modulation", parseModulationInt(service.optString("mod")));
                 data.put("fec", service.optString("fec"));
-                data.put("skipped", service.optBoolean("skipped"));
-                data.put("fav_groups", service.optInt("groups"));
                 data.put("guard_interval", service.optString("guard_interval"));
                 data.put("code_rate", service.optString("code_rate"));
+                parseUserConfig(service, data);
                 if (ciTest && (i % 4 != 0)) {
                     int countFlag = i % 4;
                     data.put("ci_number", countFlag);
@@ -599,12 +620,10 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 data.put("dvbUri", uri);
                 data.put("hidden", hidden);
                 data.put("frequency", freq);
-                data.put("is_data", service.getBoolean("is_data"));
+                data.put(Channel.KEY_IS_DATA_SERVICE, service.getBoolean("is_data"));
                 data.put(Channel.KEY_CHANNEL_SIGNAL_TYPE, signal);
                 data.put("scrambled", service.getBoolean("scrambled")?1:0);//to match with droidlogic_tv.jar
-
-                data.put("skipped", service.optBoolean("skipped"));
-                data.put("fav_groups", service.optInt("groups"));
+                parseUserConfig(service, data);
                 //data.put("video_pid", service.getInt("video_pid"));
                 data.put(Channel.KEY_VIDEO_CODEC, service.getString("video_codec"));
                 data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);

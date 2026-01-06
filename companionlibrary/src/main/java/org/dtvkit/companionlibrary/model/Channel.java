@@ -79,10 +79,11 @@ public final class Channel {
     public static final String KEY_SET_DELETE = "deleted";
     public static final String KEY_SET_LOCKED = "locked";
     public static final String KEY_SET_SKIPPED = "skipped";
+    public static final String KEY_SET_HIDDEN = "set_hidden"; // just used for compatible AML Launcher
     public static final String KEY_RAW_DISPLAYNAME = "raw_displayname";
     public static final String KEY_SET_DISPLAYNAME = "set_displayname";
     public static final String KEY_RAW_DISPLAYNUMBER = "raw_displaynumber";
-    public static final String KEY_SET_DISPLAY_POS = "set_display_pos"; // index when set
+    public static final String KEY_SET_DISPLAYNUMBER = "set_display_number";
     public static final String KEY_VIDEO_CODEC = "video_codec";
     public static final String KEY_CHANNEL_SIGNAL_TYPE = "channel_signal_type";
     public static final String KEY_FREQUENCY = "frequency";
@@ -284,10 +285,10 @@ public final class Channel {
                     return new InternalProviderData(mInternalProviderData);
                 }
             } catch (InternalProviderData.ParseException e) {
-                return null;
+                return new InternalProviderData();
             }
         }
-        return null;
+        return new InternalProviderData();
     }
 
     /**

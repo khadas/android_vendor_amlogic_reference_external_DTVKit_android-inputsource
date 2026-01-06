@@ -9,9 +9,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Message;
-import android.os.Parcelable;
 import android.os.PowerManager;
-
 import android.os.RemoteCallbackList;
 import android.os.RemoteException;
 import android.support.v4.content.LocalBroadcastManager;
@@ -26,20 +24,22 @@ import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.inputsource.DtvKitScheduleManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.fragment.ParameterManager;
-import com.droidlogic.settings.SysSettingManager;
 import com.droidlogic.settings.PropSettingManager;
+import com.droidlogic.settings.SysSettingManager;
+
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.droidlogic.dtvkit.DtvkitHelper;
 import org.droidlogic.dtvkit.ginga.GingaManager;
 import org.droidlogic.dtvkit.ginga.GingaSettingInteractive;
 import org.droidlogic.dtvkit.ginga.TIASGingaSetting;
-
+import org.dtvkit.inputsource.utils.ChannelMgr;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
 import java.util.List;
+
 
 public class DtvkitSettingService extends Service {
     private static final String TAG = "DtvkitSettingService";
@@ -58,6 +58,7 @@ public class DtvkitSettingService extends Service {
     protected GingaSettingInteractive mGingaSettingInteractive;
     public static final String SYS_TESTMODE_ENABLE = "persist.vendor.sys.testmode.enable";
     private PowerManager.WakeLock mRecordingWakeLock;
+    private ChannelMgr mChannelMgr;
 
     @Override
     public void onCreate() {
@@ -371,13 +372,15 @@ public class DtvkitSettingService extends Service {
 
         @Override
         public String request(String resource, String arguments) {
+            if (resource.startsWith("Ext.")) {
+                return requestExt(resource, arguments);
+            }
             JSONObject obj = null;
             try {
                 JSONArray args = new JSONArray(arguments);
                 obj = DtvkitGlueClient.getInstance().request(resource, args);
             } catch (Exception e) {
-                Log.e(TAG, e.getMessage());
-                return "";
+                Log.e(TAG, "request:" + e.getMessage());
             }
             if (obj != null) {
                 return obj.toString();
@@ -442,6 +445,26 @@ public class DtvkitSettingService extends Service {
             mHbbTvUISetting.setAvailabilityOfDistinctiveIdentifierEnabled(enabled);
         }
 
+        private String requestExt(String resource, String args) {
+            if (resource.startsWith("Ext.ChanMgr.")) {
+                if (mChannelMgr == null) {
+                    mChannelMgr = new ChannelMgr(getApplicationContext());
+                }
+                mChannelMgr.channelMgr(resource.substring(12), args);
+            }
+            return getExtResult(null);
+        }
+
+        private String getExtResult(Object ret) {
+            JSONObject o = new JSONObject();
+            try {
+                o.put("accepted", true);
+                if (ret != null) {
+                    o.put("ret", ret);
+                }
+            } catch (Exception ignore) {}
+            return o.toString();
+        }
     }
 
     private void updatingGuide() {

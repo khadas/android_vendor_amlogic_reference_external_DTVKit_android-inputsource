@@ -52,6 +52,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
@@ -80,10 +81,11 @@ public class TvContractUtils {
     private static final Map<String, String> ATV_EXTRA_SETTINGS_DEFAULT;
 
     static {
+        // tmp for ATsc/ISdb source
         CHANNEL_SETTINGS_DEFAULT = new HashMap<>();
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_FAV_GROUPS, 0);
-        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_SKIPPED, false);
-
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DISPLAYNUMBER, "0");
+        CHANNEL_SETTINGS_DEFAULT.put(Channel.KEY_SET_DISPLAYNAME, "");
+        // for source with atv
         ATV_EXTRA_SETTINGS_DEFAULT = new HashMap<>();
         ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_AUDIO_OUT_MODE, "-1");
     }
@@ -236,10 +238,10 @@ public class TvContractUtils {
                     }
 
                     //frequency = Integer.parseInt((String) internalProviderData.get(Channel.KEY_FREQUENCY));
-                    String setDisplayPos = (String) internalProviderData.get(Channel.KEY_SET_DISPLAY_POS);
+                    String rawDisplayNumber = (String) internalProviderData.get(Channel.KEY_RAW_DISPLAYNUMBER);
                     String rawDisplayName = (String) internalProviderData.get(Channel.KEY_RAW_DISPLAYNAME);
-                    if (!TextUtils.isEmpty(setDisplayPos)) {
-                        internalProviderData.put(Channel.KEY_SET_DISPLAY_POS, setDisplayPos);
+                    if (!TextUtils.equals(rawDisplayNumber, displayNumber)) {
+                        internalProviderData.put(Channel.KEY_SET_DISPLAYNUMBER, displayNumber);
                     }
                     if (!TextUtils.equals(rawDisplayName, displayName)) {
                         internalProviderData.put(Channel.KEY_SET_DISPLAYNAME, displayName);
@@ -253,7 +255,7 @@ public class TvContractUtils {
                 }
                 int scrambled = cursor.getInt(10);
                 String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                        originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled);
+                        originalNetworkId, transportStreamId, serviceId, scrambled);
                 channelMap.add(new Pair<>(uniqueStr, rowId));
 
                 // cache private data
@@ -340,12 +342,22 @@ public class TvContractUtils {
             InternalProviderData internalProviderData;
             internalProviderData = channel.getInternalProviderData();
             String uniqueStr = getUniqueStrForChannel(internalProviderData, channelType,
-                    originalNetworkId, transportStreamId, serviceId, displayNumber, scrambled);
+                    originalNetworkId, transportStreamId, serviceId, scrambled);
             Long rowId = null;
             if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO.equals(searchMode)) {
                 // need to remove all old channels
             } else {
-                if (newChannelSeq < oldDbCount) {
+                if (!signalType.contains("DVB")) {
+                    // just update, no need to consider order list
+                    Iterator<Pair<String, Long>> iterator = channelMap.iterator();
+                    while (iterator.hasNext()) {
+                        Pair<String, Long> pair = iterator.next();
+                        if (uniqueStr.equals(pair.first)) {
+                            rowId = pair.second;
+                            iterator.remove();
+                        }
+                    }
+                } else if (newChannelSeq < oldDbCount) {
                     // only get first of channelMap is OK, because it is ordered list
                     String oldUniqueStr = channelMap.get(0).first;
                     if (DEBUG) {
@@ -401,6 +413,21 @@ public class TvContractUtils {
                         if (oldHex != null && TextUtils.equals(oldHex, newHex)) {
                             numberToStable++;
                             continue;
+                        }
+                    }
+                    // when dtvkit support rename, we can remove it
+                    if (!signalType.contains("DVB")) {
+                        if (singleUserSettings != null) {
+                            if (singleUserSettings.containsKey(Channel.KEY_SET_DISPLAYNAME)) {
+                                values.remove(Channels.COLUMN_DISPLAY_NAME);
+                                Log.w(TAG, "updateChannels not update display name: "
+                                        + singleUserSettings.get(Channel.KEY_SET_DISPLAYNAME));
+                            }
+                            if (singleUserSettings.containsKey(Channel.KEY_SET_DISPLAYNUMBER)) {
+                                values.remove(Channels.COLUMN_DISPLAY_NUMBER);
+                                Log.w(TAG, "updateChannels not update display number: "
+                                        + singleUserSettings.get(Channel.KEY_SET_DISPLAYNUMBER));
+                            }
                         }
                     }
                 } catch (Exception ignored) {
@@ -576,7 +603,7 @@ public class TvContractUtils {
 
     public static String getUniqueStrForChannel(InternalProviderData internalProviderData,
         String channelType, int originalNetworkId, int transportStreamId,
-        int serviceId, String displayNumber, int scrambled) {
+        int serviceId, int scrambled) {
         boolean isATv = Channels.TYPE_PAL.equals(channelType)
                 || Channels.TYPE_NTSC.equals(channelType)
                 || Channels.TYPE_SECAM.equals(channelType);
@@ -584,7 +611,6 @@ public class TvContractUtils {
                 + "-" + originalNetworkId
                 + "-" + transportStreamId
                 + "-" + serviceId
-                + "_" + displayNumber
                 + "_" + scrambled);
         int tuneFreq = 0;
         String ciNumber = null;

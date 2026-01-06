@@ -59,6 +59,7 @@ import org.droidlogic.dtvkit.ginga.TIASGingaSetting;
 import org.dtvkit.inputsource.audio.AdExtraSettings;
 import org.dtvkit.inputsource.caption.CaptionTool;
 
+import org.dtvkit.inputsource.utils.ChannelMgr;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -82,6 +83,7 @@ public class GlueWrapperService extends Service {
     private int mLastOadDownloadErrorStatus;
     private GingaSettingInteractive mGingaSettingInteractive;
     protected HbbTvUISettingWrapper mHbbTvUISetting;
+    private ChannelMgr mChannelMgr;
 
     private final DtvkitGlueClient.SignalHandler mMainSignalHandler = (signal, data) -> {
         //Log.d(TAG,"signal:"+signal+",json:"+data.toString());
@@ -292,112 +294,6 @@ public class GlueWrapperService extends Service {
             mBroadCastReceiverList.finishBroadcast();
         }
     };
-
-    private boolean swapChannelInDB(long  a1, long b1) {
-        Channel first = TvContractUtils.getChannelById(getContentResolver(), a1);
-        Channel second = TvContractUtils.getChannelById(getContentResolver(), b1);
-        if (first == null || second == null) {
-            return false;
-        }
-        String firstNumber = first.getDisplayNumber();
-        String secondNumber = second.getDisplayNumber();
-        ContentValues cv1 = first.toContentValues();
-        cv1.remove(TvContract.Channels._ID);
-        cv1.put(TvContract.Channels.COLUMN_DISPLAY_NUMBER, secondNumber);
-        ContentValues cv2 = second.toContentValues();
-        cv2.remove(TvContract.Channels._ID);
-        cv2.put(TvContract.Channels.COLUMN_DISPLAY_NUMBER, firstNumber);
-        ArrayList<ContentProviderOperation> updateOps = new ArrayList<>();
-        Uri firstUri = ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, a1);
-        Uri secondUri = ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, b1);
-        updateOps.add(ContentProviderOperation.newUpdate(firstUri)
-                .withValues(cv2)
-                .build());
-        updateOps.add(ContentProviderOperation.newUpdate(secondUri)
-                .withValues(cv1)
-                .build());
-        // update programs
-        List<Program> oldAPrograms = TvContractUtils.getPrograms(getApplicationContext().getContentResolver(), firstUri);
-        ContentValues valuesA = new ContentValues();
-        valuesA.put(TvContract.Programs.COLUMN_CHANNEL_ID, b1);
-        for (Program program: oldAPrograms) {
-            updateOps.add(ContentProviderOperation.newUpdate(
-                        TvContract.buildProgramUri(program.getId()))
-                    .withValues(valuesA)
-                    .build());
-        }
-        List<Program> oldBPrograms = TvContractUtils.getPrograms(getApplicationContext().getContentResolver(), secondUri);
-        ContentValues valuesB = new ContentValues();
-        valuesB.put(TvContract.Programs.COLUMN_CHANNEL_ID, a1);
-        for (Program program: oldBPrograms) {
-            updateOps.add(ContentProviderOperation.newUpdate(
-                        TvContract.buildProgramUri(program.getId()))
-                    .withValues(valuesB)
-                    .build());
-        }
-        TvContractUtils.syncToDb(updateOps, getApplicationContext());
-        return true;
-    }
-
-    private void editChannelInDB(JSONArray array) {
-        ArrayList<ContentProviderOperation> updateOps = new ArrayList<>();
-        for (int i = 0; i < array.length(); i++) {
-            try {
-                JSONObject obj = new JSONObject(array.get(i).toString());
-                int _id = obj.getInt("idx");
-                Channel one = TvContractUtils.getChannelById(getContentResolver(), _id);
-                if (one != null) {
-                    InternalProviderData data = one.getInternalProviderData();
-                    boolean dataChanged = false;
-                    ContentValues cv = one.toContentValues();
-                    if (obj.has("locked")) {
-                        cv.put(TvContract.Channels.COLUMN_LOCKED, obj.optBoolean("locked") ? "1" : "0");
-                        if (data != null) {
-                            data.put(Channel.KEY_SET_LOCKED, obj.optBoolean("locked"));
-                            dataChanged = true;
-                        }
-                        //updateLockedChannelsStatus(one,
-                        //        obj.optBoolean("locked"));
-                    }
-                    if (obj.has("skipped")) {
-                        if (data != null) {
-                            data.put(Channel.KEY_SET_SKIPPED, obj.optBoolean("skipped"));
-                            dataChanged = true;
-                        }
-                    }
-                    if (obj.has("name")) {
-                        cv.put(TvContract.Channels.COLUMN_DISPLAY_NAME, obj.optString("name"));
-                        if (data != null) {
-                            data.put(Channel.KEY_SET_DISPLAYNAME, obj.optString("name"));
-                            dataChanged = true;
-                        }
-                    }
-                    if (obj.has("fav_groups")) {
-                        if (data != null) {
-                            data.put(Channel.KEY_SET_FAV_GROUPS, obj.optInt("fav_groups"));
-                            dataChanged = true;
-                        }
-                    }
-                    if (obj.has("deleted")) {
-                        if (data != null) {
-                            data.put(Channel.KEY_SET_DELETE, obj.optBoolean("deleted") ? "1" : "0");
-                            dataChanged = true;
-                        }
-                    }
-                    if (dataChanged) {
-                        byte[] dataByte = data.toString().getBytes();
-                        cv.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_DATA, dataByte);
-                    }
-                    updateOps.add(ContentProviderOperation.newUpdate(
-                                    ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, _id))
-                            .withValues(cv).build());
-                }
-            } catch (JSONException e) {
-                Log.e(TAG, "error:" + e.getMessage());
-            }
-        }
-        TvContractUtils.syncToDb(updateOps, getApplicationContext());
-    }
 
     private class GlueWrapperSetting extends IATFGlueWrapper.Stub {
         @Override
@@ -666,66 +562,10 @@ public class GlueWrapperService extends Service {
 
         @Override
         public synchronized boolean channelMgr(String cmd, String arguments) {
-            Log.d(TAG, "channelMgr:"+ cmd + "," + arguments);
-            try {
-                if ("editChannel".equals(cmd)) {
-                    JSONArray args = new JSONArray(arguments);
-                    if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
-                        DtvkitGlueClient.getInstance().request("ChanMgr." + cmd, args);
-                    }
-                    editChannelInDB(args);
-                } else if ("swapChannel".equals(cmd)) {
-                    JSONArray args = new JSONArray(arguments);
-                    if (args.length() != 4) {
-                        Log.e(TAG, "invalid length:" + args.length());
-                        return false;
-                    }
-                    DtvkitGlueClient.getInstance().request("ChanMgr." + cmd, args);
-                    swapChannelInDB(args.optLong(2), args.optLong(3));
-                } else if ("moveChannel".equals(cmd)
-                        || "resortChannels".equals(cmd)) {
-                    JSONArray args = new JSONArray(arguments);
-                    int source = 0;
-                    try {
-                        source = args.getInt(0);
-                        if ("moveChannel".equals(cmd)) {
-                            args.remove(0);
-                        }
-                    } catch (JSONException e) {
-                        Log.w(TAG, "error:" + e.getMessage());
-                    }
-                    DtvkitGlueClient.getInstance().request("ChanMgr." + cmd, args);
-                    Intent it = new Intent();
-                    it.putExtra("inputId", EpgSyncJobService.DTVKIT_INPUTID);
-                    it.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, cmd);
-                    Bundle parameters = new Bundle();
-                    if (0 == source) {
-                        parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_HYBRID_MODE, 2);
-                    } else if (ParameterManager.SIGNAL_ANALOG == source) {
-                        parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_HYBRID_MODE, 1);
-                    } else {
-                        parameters.putInt(EpgSyncJobService.BUNDLE_KEY_SYNC_HYBRID_MODE, 0);
-                    }
-                    it.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_PARAMETERS, parameters);
-                    ComponentName component = new ComponentName(GlueWrapperService.this, DtvkitEpgSync.class);
-                    it.setComponent(component);
-                    startService(it);
-                } else if ("removeChannels".equals(cmd)) {
-                    JSONArray args = new JSONArray(arguments);
-                    DtvkitGlueClient.getInstance().request("ChanMgr." + cmd, args);
-                    getApplicationContext().getContentResolver().delete(
-                            TvContract.Programs.CONTENT_URI, null, null);
-                    getApplicationContext().getContentResolver().delete(
-                            TvContract.Channels.CONTENT_URI, null, null);
-                } else {
-                    Log.e(TAG, "un-support cmd:" + cmd + ", " + arguments);
-                    return false;
-                }
-            } catch (Exception e) {
-                Log.e(TAG, "error:" + e.getMessage());
-                return false;
+            if (mChannelMgr == null) {
+                mChannelMgr = new ChannelMgr(getApplicationContext());
             }
-            return true;
+            return mChannelMgr.channelMgr(cmd, arguments);
         }
 
         @Override
