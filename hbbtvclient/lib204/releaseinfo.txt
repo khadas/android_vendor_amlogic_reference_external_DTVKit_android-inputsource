@@ -1,63 +1,63 @@
 DTVKit/CERT hbbtv-client 204
-commit 71e4bfe09f41a0698c61b6a1fc41b240b7190d86
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Mon Dec 29 07:12:57 2025 +0000
+commit 328e06e85ed7aa4ea735ce52f6b9c80d7cf77efc
+Author: junchao yuan <junchao.yuan@amlogic.com>
+Date:   Mon Jan 5 14:41:08 2026 +0800
 
-    hbbtv--client: freely key terminate hbbtv [1/2]
+    hbbtv: fixed taco test 9A.14 fail [1/1]
     
-    PD#TV-187736
+    PD#TV-193686
     
     Problem:
-    freely key terminate hbbtv
+    taco test 9A.14 fail
     
     Solution:
-    restart hbbtv
+    fixed taco test 9A.14 fail
     
     Verify:
-    T6D
+    t6d
     
-    Change-Id: Icea2423147cf23002e43ef248f9517d06c8869ea
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I420cac866e5a491947b890a7622d76753a3c1a5b
+    Signed-off-by: junchao yuan <junchao.yuan@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 2453c2620b259923a11a975dcd144e4e6697d7a7
-Author: YeFeiWang <yefei.wang@amlogic.com>
-Date:   Mon Dec 29 10:59:59 2025 +0800
+commit 9d145e3b1bfddbafacb1cdf3c9c19f1f8d3cd5fc
+Author: junchao yuan <junchao.yuan@amlogic.com>
+Date:   Tue Jan 6 19:09:17 2026 +0800
 
-    HbbTV: switch to main content,the cue event display Advert event [1/1]
+    orb: fixed repeat dispatch playstatechange event [1/1]
     
-    PD#TV-192703
+    PD#TV-193686
     
     Problem:
-    switch to main content,the cue event display Advert event
+    repeat dispatch playstatechange event
     
     Solution:
-    run cue exit function
+    fixed repeat dispatch playstatechange event
     
     Verify:
-    T6D
+    t6d
     
-    Change-Id: I5e4c4de3607d2d4a20f387ed898a6072d071c73e
-    Signed-off-by: YeFeiWang <yefei.wang@amlogic.com>
+    Change-Id: Iae8ea86724e0e872e9e4b5151595f64fd087f125
+    Signed-off-by: junchao yuan <junchao.yuan@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit 25c405816a52719723df6a5f5cf3ffdc63704e05
-Author: liangjun.wang <liangjun.wang@amlogic.com>
-Date:   Tue Dec 16 08:32:18 2025 +0000
+commit 118b483c49f34f086ec82c0f5a46c6267d205dd0
+Author: yuyao.huang <yuyao.huang@amlogic.com>
+Date:   Tue Jan 6 15:41:10 2026 +0800
 
-    CERT: wrapper add lock interface [1/1]
+    OPAPP: add notify UI show/hide api [2/2]
     
-    PD#TV-189696
+    PD#TV-192217
     
     Problem:
-    The program is locked and a prompt box is added.
+    Live TV doesn't notify ui show msg to TIS
     
     Solution:
-    change follow
+    receive msg from LiveTV and transmit to HbbTV
     
     Verify:
-    T5D
+    Anthem
     
-    Change-Id: Ic473e950292954cd413faec6a214ef22ff444957
-    Signed-off-by: liangjun.wang <liangjun.wang@amlogic.com>
+    Change-Id: I184ba8246442a56fc2b58e3f23604ce5c4797094
+    Signed-off-by: yuyao.huang <yuyao.huang@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -79,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit e21e1ac0a8a3cf5fa0034073f8917cca3ea2be21
-Author: liyang.huang <liyang.huang@amlogic.com>
-Date:   Mon Dec 29 17:37:41 2025 +0800
+commit 5d709fd5f8db0b97dd41748cd464cdfd8eca7162
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Wed Jan 7 06:08:23 2026 +0000
 
-    opapp: systemDns should be prioritised [1/1]
+    hbbtv--opapp: 3D key guide key [1/1]
     
-    PD#TV-192985
+    PD#TV-192255
     
     Problem:
-    Package environment DNS lookup error
+    guide key
     
     Solution:
-    systemDns should be prioritised
+    3D key to guide key
     
     Verify:
-    T5D
+    T6D
     
-    Change-Id: I362e59ce4446fde194154d7ca7f1d525bcd001dc
-    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
+    Change-Id: I45c4bf577773252d52e6947d483612d31833fb60
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
