@@ -4711,6 +4711,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 sendStopBroadcastIndependentAppMessage();
             } else if ((TextUtils.equals("set_hbbtv_visibility", action)) && null != data) {
                 sendSetHbbtvVisibilityMessage(data);
+            } else if ((TextUtils.equals("action.guide.info.menu.visibility.changed", action)) && null != data) {
+                String view = data.getString("extra_target_view");
+                String isSHow = data.getString("extra_visibility_action");
+                mHbbTvManager.notifySystemUIShown(TextUtils.equals("show", isSHow) ? true : false);
             }
         }
 
