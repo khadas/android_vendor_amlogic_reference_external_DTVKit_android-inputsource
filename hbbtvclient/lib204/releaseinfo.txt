@@ -1,43 +1,43 @@
 DTVKit/CERT hbbtv-client 204
-commit 328e06e85ed7aa4ea735ce52f6b9c80d7cf77efc
-Author: junchao yuan <junchao.yuan@amlogic.com>
-Date:   Mon Jan 5 14:41:08 2026 +0800
+commit d8b2541cbbff5c5883e71f7f972b6e48f06a84bd
+Author: Haiting Feng <haiting.feng@amlogic.com>
+Date:   Sun Jan 4 06:51:49 2026 +0000
 
-    hbbtv: fixed taco test 9A.14 fail [1/1]
+    hbbtv-orb-client: uninstallation add destroyApplication [3/3]
     
-    PD#TV-193686
+    PD#TV-185636
     
     Problem:
-    taco test 9A.14 fail
+    [Freely]uninstall freely and go to livetv still can launch Freely
     
     Solution:
-    fixed taco test 9A.14 fail
+    uninstallation add destroyApplication
     
     Verify:
-    t6d
+    Anthem_u
     
-    Change-Id: I420cac866e5a491947b890a7622d76753a3c1a5b
-    Signed-off-by: junchao yuan <junchao.yuan@amlogic.com>
+    Change-Id: Ic54c263bb3c1526661ed85ec5291771719ae0072
+    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 9d145e3b1bfddbafacb1cdf3c9c19f1f8d3cd5fc
-Author: junchao yuan <junchao.yuan@amlogic.com>
-Date:   Tue Jan 6 19:09:17 2026 +0800
+commit c125e93e5789fae50133add4391967bcd227cdbb
+Author: YeFeiWang <yefei.wang@amlogic.com>
+Date:   Sun Jan 4 19:00:31 2026 +0800
 
-    orb: fixed repeat dispatch playstatechange event [1/1]
+    HbbTV: Press pause/resume icon on the progress bar no response [1/1]
     
-    PD#TV-193686
+    PD#TV-184253
     
     Problem:
-    repeat dispatch playstatechange event
+    Press pause/resume icon on the progress bar no response
     
     Solution:
-    fixed repeat dispatch playstatechange event
+    do not add the same event in addEventListener
     
     Verify:
-    t6d
+    T6D
     
-    Change-Id: Iae8ea86724e0e872e9e4b5151595f64fd087f125
-    Signed-off-by: junchao yuan <junchao.yuan@amlogic.com>
+    Change-Id: I608d66634ed87e8c377bf22419f5d79993ad2774
+    Signed-off-by: YeFeiWang <yefei.wang@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit 118b483c49f34f086ec82c0f5a46c6267d205dd0
 Author: yuyao.huang <yuyao.huang@amlogic.com>
@@ -79,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 5d709fd5f8db0b97dd41748cd464cdfd8eca7162
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Wed Jan 7 06:08:23 2026 +0000
+commit 3fe11865b6be77dab3e7921824df11574cc1bad3
+Author: Haiting Feng <haiting.feng@amlogic.com>
+Date:   Tue Dec 30 08:31:23 2025 +0000
 
-    hbbtv--opapp: 3D key guide key [1/1]
+    opapp: uninstallation add destroyApplication [2/3]
     
-    PD#TV-192255
+    PD#TV-185636
     
     Problem:
-    guide key
+    [Freely]uninstall freely and go to livetv still can launch Freely
     
     Solution:
-    3D key to guide key
+    uninstallation add destroyApplication
     
     Verify:
-    T6D
+    Anthem_u
     
-    Change-Id: I45c4bf577773252d52e6947d483612d31833fb60
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I06cf92b2c2a798274a43ca6a9ea2389f3530de2d
+    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
