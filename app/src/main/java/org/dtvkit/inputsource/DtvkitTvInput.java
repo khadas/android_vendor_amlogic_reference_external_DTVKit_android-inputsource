@@ -6876,10 +6876,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
                         }
                     case MSG_CAPTION_SWITCH_SUBTITLE_ENABLED:
-                        if (msg.arg1 == 1) {
-                            mView.showCcOverLay();
-                        } else {
-                            mView.hideCcOverLay();
+                        if (mView != null) {
+                            if (msg.arg1 == 1) {
+                                mView.showCcOverLay();
+                            } else {
+                                mView.hideCcOverLay();
+                            }
                         }
                         break;
                     default:
