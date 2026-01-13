@@ -35,7 +35,7 @@ public class AdExtraSettings {
 
     public void startInit(@NonNull Context context) {
         int adVol = DataProviderManager.getIntValue(context, DataManager.TV_KEY_AD_VOLUME, 100);
-        int adMixLevel = DataProviderManager.getIntValue(context, DataManager.TV_KEY_AD_MIX, 0);
+        int adMixLevel = DataProviderManager.getIntValue(context, DataManager.TV_KEY_AD_MIX, 50);
         boolean adSpeakerState = DataProviderManager.getBooleanValue(context, KEY_AD_SPEAKER_STATE, true);
         boolean adHpState = DataProviderManager.getBooleanValue(context, KEY_AD_HEADPHONE_STATE, true);
         boolean fadePan = DataProviderManager.getBooleanValue(context, KEY_AD_FADE_PAN_STATE, true);

@@ -8261,7 +8261,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             args.put(subtitleIndex);
             invokeStr = "Player.setSubtitleStream";
         } else {
-            args.put(on);
+            if (FeatureUtil.isReferencePlusTv() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ISDB) {
+                int subtitleIndex = CaptionTool.getInstance().getSavedDtvCcChannel();
+                if (on || subtitleIndex >= 0) {
+                    args.put(subtitleIndex);
+                    invokeStr = "Player.setSubtitleStream";
+                } else {
+                    args.put(false);
+                }
+            } else {
+                args.put(on);
+            }
         }
         try {
             Log.i(TAG, invokeStr + " " + args);
