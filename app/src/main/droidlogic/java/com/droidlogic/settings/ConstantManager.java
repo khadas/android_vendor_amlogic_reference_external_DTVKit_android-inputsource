@@ -20,6 +20,7 @@ public class ConstantManager {
     private static final boolean DEBUG = true;
 
     public static final String PI_FORMAT_KEY = "pi_format";
+    public static final String PI_FRAME_RATE_KEY = "pi_frame_rate";
     public static final String KEY_AUDIO_CODES_DES = "audio_codes";
     public static final String KEY_TRACK_PID = "pid";
     public static final String KEY_INFO = "info";

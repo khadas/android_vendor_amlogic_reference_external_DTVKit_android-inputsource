@@ -3305,4 +3305,15 @@ public class ParameterManager {
             return false;
         }
     }
+
+    public JSONObject getOthersParentalRating() {
+        JSONObject resultObj = null;
+        try {
+            JSONArray array = new JSONArray();
+            resultObj = DtvkitGlueClient.getInstance().request("Dtv.getOthersParentalRating", array);
+        } catch (Exception e) {
+            Log.e(TAG, "getOthersParentalRating = " + e.getMessage());
+        }
+        return resultObj;
+    }
 }

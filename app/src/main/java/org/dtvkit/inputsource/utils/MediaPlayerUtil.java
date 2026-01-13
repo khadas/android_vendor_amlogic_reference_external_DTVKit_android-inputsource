@@ -67,7 +67,7 @@ public class MediaPlayerUtil {
             return;
         }
         try {
-            AssetFileDescriptor afd = mContext.getResources().openRawResourceFd(R.raw.ews);
+            AssetFileDescriptor afd = mContext.getResources().openRawResourceFd(R.raw.ewbs);
             prepare(afd);
             afd.close();
         } catch (IOException e) {

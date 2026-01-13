@@ -237,6 +237,7 @@ public class ContentRatingAtscManager {
                 rrt5_event_args.put(currentrating[1]);
                 rrt5_event_args.put(currentrating[2]);
                 rrt5_event_args.put(true);
+                rrt5_event_args.put(currentrating[3]);
                 DtvkitGlueClient.getInstance().request("Atsc.setParentalControlDRRT", rrt5_event_args);
             }
             // Set the lock value of the unchecked rating to false and update it to dtvkit.
@@ -246,6 +247,7 @@ public class ContentRatingAtscManager {
                 rrt5_unlock_event_args.put(rating[1]);
                 rrt5_unlock_event_args.put(rating[2]);
                 rrt5_unlock_event_args.put(false);
+                rrt5_unlock_event_args.put(rating[3]);
                 DtvkitGlueClient.getInstance().request("Atsc.setParentalControlDRRT", rrt5_unlock_event_args);
             }
             previousRrt5Rating = new ArrayList<>(currentRrt5Rating);

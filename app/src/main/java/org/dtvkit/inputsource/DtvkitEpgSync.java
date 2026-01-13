@@ -37,9 +37,12 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
@@ -1132,15 +1135,18 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             String ratingSystem = g.optString("rating_system", null);
             int dimId = g.optInt("dimension_id", -1);
             int ratings = g.optInt("rating", -1);
+            int major_cn = g.optInt("major_cn", -1);
             if (region >= 5) {
                 if (dimId == -1 || ratings == -1)
                     continue;
                 if (mRrt5DataBaseManager != null) {
                     if (mRrt5DataBaseManager.getDimsNameById(dimId) == null) {
-                         JSONObject rrt5obj = mRrt5DataBaseManager.getRrt5Event();
-                         RrtEvent rrtEvent = mRrt5DataBaseManager.parseRrt5signal(rrt5obj);
+                        JSONObject rrt5obj = mRrt5DataBaseManager.getRrt5Event();
+                        RrtEvent rrtEvent = mRrt5DataBaseManager.parseRrt5signal(rrt5obj);
                     }
-                    ratingSystem = mRrt5DataBaseManager.getDimsNameById(dimId);
+                    ratingSystem = (major_cn == -1)
+                            ? mRrt5DataBaseManager.getDimsNameById(dimId)
+                            : mRrt5DataBaseManager.getDimsName(major_cn, dimId);
                     r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
                     //Log.d(TAG, "region5, r is : " + r);
                 }
@@ -1151,10 +1157,10 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     continue;
                 if (mRrt5DataBaseManager != null)
                     r = ContentRatingAtscManager.createRating(region, ratingSystem, ratings, mRrt5DataBaseManager);
-                    //Log.d(TAG, "none region5, r is : " + r);
+                //Log.d(TAG, "none region5, r is : " + r);
                 if (r != null)
                     RatingList.add(r);
-                    //Log.d(TAG, "none region5, RatingList is : " + RatingList);
+                //Log.d(TAG, "none region5, RatingList is : " + RatingList);
             }
         }
         TvContentRating[] ratings_all = RatingList.toArray(new TvContentRating[0]);
@@ -1162,30 +1168,52 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         return ratings_all;
      }
 
-    private TvContentRating[] parseParentalRatings(int parentalRating, String title, boolean isISDBType)
-    {
+    private TvContentRating[] parseParentalRatings(int parentalRating, String title, boolean isISDBType) {
         TvContentRating[] ratings_array = new TvContentRating[1];
         String ratingDomain = ContentRatingsParser.DOMAIN_SYSTEM_RATINGS;
         if (isISDBType) {
             int parentalRatingContentIndex = parentalRating / 16;
             int parentalRatingAge = parentalRating % 16;
-            String[] ISDB_RatingAge = {"ISDB_L", "ISDB_10", "ISDB_12", "ISDB_14", "ISDB_16", "ISDB_18"};
-            String[] BR_RatingAge = {"BR_TV_L", "BR_TV_10", "BR_TV_12", "BR_TV_14", "BR_TV_16", "BR_TV_18"};
-            boolean isBR = "bra".equals(ParameterManager.getIso3NameByCountryCode(ParameterManager.getCurrentCountryCode()));
-            String ratingSystemDefinition = isBR ? "BR_TV" : "ISDB";
-            String ratingName = null;
-            if (parentalRatingAge > 0 && parentalRatingAge <= 6) {
-                ratingName = isBR ? BR_RatingAge[parentalRatingAge - 1] : ISDB_RatingAge[parentalRatingAge - 1];
-            }
-            TvContentRating rating;
-            if (!TextUtils.isEmpty(ratingName)) {
-                rating = TvContentRating.createRating(ratingDomain, ratingSystemDefinition, ratingName, TvContractUtils.getBRSubRatings(parentalRatingContentIndex));
+            Map<String, String[]> ratingMap = new HashMap<>();
+            ratingMap.put("ISDB", new String[]{"ISDB_L", "ISDB_10", "ISDB_12", "ISDB_14", "ISDB_16", "ISDB_18"});
+            ratingMap.put("BR_TV", new String[]{"BR_TV_L", "BR_TV_10", "BR_TV_12", "BR_TV_14", "BR_TV_16", "BR_TV_18"});
+            ratingMap.put("PH_TV", new String[]{"PH_TV_GA", "PH_TV_PG10", "PH_TV_PG12", "PH_TV_PG14", "PH_TV_PG16", "PH_TV_PG18"});
+            ratingMap.put("AR_TV", new String[]{"AR_TV_ATP", "AR_TV_SAM_13", "AR_TV_SAM_16", "AR_TV_SAM_18", "AR_TV_SAM_18"});
+            String iso3 = ParameterManager.getIso3NameByCountryCode(ParameterManager.getCurrentCountryCode());
+
+            String ratingSystemDefinition;
+            String[] ratingAgeArray;
+            if ("phl".equalsIgnoreCase(iso3)) {
+                ratingSystemDefinition = "PH_TV";
+            } else if (Arrays.asList("arg", "pry", "ury").contains(iso3.toLowerCase())) {
+                ratingSystemDefinition = "AR_TV";
+            } else if ("jpn".equalsIgnoreCase(iso3)) {
+                ratingSystemDefinition = "ISDB";
             } else {
-                rating = null;
+                ratingSystemDefinition = "BR_TV";
             }
+            ratingAgeArray = ratingMap.get(ratingSystemDefinition);
+
+            String ratingName = null;
+            if (parentalRatingAge > 0 && parentalRatingAge <= ratingAgeArray.length) {
+                ratingName = ratingAgeArray[parentalRatingAge - 1];
+            }
+
+            TvContentRating rating = null;
+            if (!TextUtils.isEmpty(ratingName)) {
+                rating = TvContentRating.createRating(
+                        ratingDomain,
+                        ratingSystemDefinition,
+                        ratingName,
+                        TvContractUtils.getSubRatings(ratingSystemDefinition, parentalRatingContentIndex)
+                );
+            }
+
             if (rating != null) {
                 ratings_array[0] = rating;
-                Log.d(TAG, "parse ratings add rating:" + rating.flattenToString() + ", title = " + title + " ,parentalRating = " + parentalRating);
+                Log.d(TAG, "parse ratings add rating:" + rating.flattenToString()
+                        + ", title=" + title
+                        + ", parentalRating=" + parentalRating);
             } else {
                 ratings_array = null;
             }

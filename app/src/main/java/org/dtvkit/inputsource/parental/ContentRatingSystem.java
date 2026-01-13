@@ -142,7 +142,7 @@ public class ContentRatingSystem {
             if (rating.getAgeHint() <= age) {
                 if (bestMatch <= rating.getAgeHint()) {
                     bestMatch = rating.getAgeHint();
-                    name = rating.getTitle();
+                    name = rating.getName();
                 }
             }
         }

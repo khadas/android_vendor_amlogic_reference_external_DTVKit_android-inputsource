@@ -1274,17 +1274,17 @@ public class TvContractUtils {
         editor.apply();
     }
 
-    public static String[] getBRSubRatings(int parentalRatingContentIndex) {
-        String[] ISDB_RatingContent = {"BR_TV_D", "BR_TV_S", "BR_TV_V"}; // D=0, S=1, V=2
+    public static String[] getSubRatings(String ratingSystemPrefix, int parentalRatingContentIndex) {
+        String[] CONTENT_SUFFIX = {"D", "S", "V"};
         int[][] INDEX_MAP = {
                 {},         // 0 -> null
-                {0},        // 1 -> "Drugs" -> BR_TV_D
-                {2},        // 2 -> "Violence" -> BR_TV_V
-                {2, 0},     // 3 -> "Violence & Drugs" -> BR_TV_V, BR_TV_D
-                {1},        // 4 -> "Sex" -> BR_TV_S
-                {1, 0},     // 5 -> "Sex & Drugs" -> BR_TV_S, BR_TV_D
-                {2, 1},     // 6 -> "Violence & Sex" -> BR_TV_V, BR_TV_S
-                {2, 1, 0}   // 7 -> "Violence & Sex & Drugs" -> BR_TV_V, BR_TV_S, BR_TV_D
+                {0},        // 1 -> Drugs
+                {2},        // 2 -> Violence
+                {2, 0},     // 3 -> Violence & Drugs
+                {1},        // 4 -> Sex
+                {1, 0},     // 5 -> Sex & Drugs
+                {2, 1},     // 6 -> Violence & Sex
+                {2, 1, 0}   // 7 -> Violence & Sex & Drugs
         };
         if (parentalRatingContentIndex < 0 || parentalRatingContentIndex >= INDEX_MAP.length) {
             return new String[0];
@@ -1292,7 +1292,7 @@ public class TvContractUtils {
         int[] mapping = INDEX_MAP[parentalRatingContentIndex];
         String[] result = new String[mapping.length];
         for (int i = 0; i < mapping.length; i++) {
-            result[i] = ISDB_RatingContent[mapping[i]];
+            result[i] = ratingSystemPrefix + "_" + CONTENT_SUFFIX[mapping[i]];
         }
         return result;
     }

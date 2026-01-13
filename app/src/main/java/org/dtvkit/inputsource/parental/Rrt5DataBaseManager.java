@@ -58,8 +58,9 @@ public class Rrt5DataBaseManager {
 
     //receive rrtEvent
     private final List<RrtEvent> mRrtEvent = new ArrayList<>();
+    private final Map<Integer, Map<Integer, String>> majorCnToDimsMap = new HashMap<>();
     private final Map<String, Integer> dimsNameToIdMap = new HashMap<>();
-    private final Map<String, Integer> abbrevValueToIdMap = new HashMap<>();
+    private final Map<Integer, Map<String, Integer>> abbrevValueToIdMap = new HashMap<>();
     private final Map<String, Integer> rrNameToIdMap = new HashMap<>();
 
     private String mAuthority = "com.droidlogic.database";
@@ -153,7 +154,7 @@ public class Rrt5DataBaseManager {
                         RrtEvent.Rrt rrt = new RrtEvent.Rrt();
                         rrt.rrId = rrtObj.getInt("rr_id");
                         rrt.rrName = rrtObj.getString("rr_name");
-                        rrt.majorCn = rrtObj.getString("major_cn");
+                        rrt.majorCn = rrtObj.getInt("major_cn");
                         rrt.dimsNum = rrtObj.getInt("dims_num");
                         //rrNames.add(rrt.rrName);
                         rrNameToIdMap.put(rrt.rrName, rrt.rrId);
@@ -167,6 +168,9 @@ public class Rrt5DataBaseManager {
                             dimension.gradScale = dimensionObj.getInt("grad_scale");
                             dimension.valuesNum = dimensionObj.getInt("values_num");
                             dimsNameToIdMap.put(dimension.dimsName, dimension.dimsId);
+                            majorCnToDimsMap
+                                    .computeIfAbsent(rrt.majorCn, k -> new HashMap<>())
+                                    .put(dimension.dimsId, dimension.dimsName);
                             //dimsNames.add(dimension.dimsName);
                             JSONArray ratingValuesArray = dimensionObj.getJSONArray("rating_value");
                             dimension.ratingValues = new ArrayList<>();
@@ -177,7 +181,9 @@ public class Rrt5DataBaseManager {
                                 ratingValue.ratingLock = ratingValueObj.getBoolean("rating_lock");
                                 ratingValue.ratingValue = ratingValueObj.getString("rating_value");
                                 ratingValue.rvId = ratingValueObj.getInt("rv_id");
-                                abbrevValueToIdMap.put(ratingValue.abbrevValue, ratingValue.rvId);
+                                abbrevValueToIdMap
+                                        .computeIfAbsent(dimension.dimsId, dimsKey  -> new HashMap<>())
+                                        .put(ratingValue.abbrevValue, ratingValue.rvId);
                                 //abbrevValues.add(ratingValue.abbrevValue);
                                 //rvIds.add(ratingValue.rvId);
                                 dimension.ratingValues.add(ratingValue);
@@ -207,8 +213,37 @@ public class Rrt5DataBaseManager {
     }
 
     public int getRvIdByAbbrevValue(String abbrevValue) {
-        Integer rvId = abbrevValueToIdMap.get(abbrevValue);
-        return (rvId != null) ? rvId : -1;
+        if (abbrevValue == null) return -1;
+
+        for (Map<String, Integer> innerMap : abbrevValueToIdMap.values()) {
+            Integer rvId = innerMap.get(abbrevValue);
+            if (rvId != null) {
+                return rvId;
+            }
+        }
+        return -1;
+    }
+
+    public int getRvIdByAbbrevValue(int dimsId, String abbrevValue) {
+        if (abbrevValue == null) return -1;
+
+        Map<String, Integer> innerMap = abbrevValueToIdMap.get(dimsId);
+        if (innerMap != null) {
+            for (Map.Entry<String, Integer> entry : innerMap.entrySet()) {
+                if (entry.getKey().equals(abbrevValue)) {
+                    return entry.getValue();
+                }
+            }
+        }
+
+        for (Map<String, Integer> map : abbrevValueToIdMap.values()) {
+            for (Map.Entry<String, Integer> entry : map.entrySet()) {
+                if (entry.getKey().equals(abbrevValue)) {
+                    return entry.getValue();
+                }
+            }
+        }
+        return -1;
     }
 
     public int getRrIdByName(String rrNames) {
@@ -221,9 +256,12 @@ public class Rrt5DataBaseManager {
     }*/
 
     public String getAbbrevValueByRvId(Integer rvId) {
-        for (Map.Entry<String, Integer> entry : abbrevValueToIdMap.entrySet()) {
-            if (entry.getValue().equals(rvId)) {
-                return entry.getKey();
+        if (rvId == null) return null;
+        for (Map<String, Integer> innerMap : abbrevValueToIdMap.values()) {
+            for (Map.Entry<String, Integer> entry : innerMap.entrySet()) {
+                if (entry.getValue().equals(rvId)) {
+                    return entry.getKey();
+                }
             }
         }
         return null;
@@ -236,6 +274,20 @@ public class Rrt5DataBaseManager {
             }
         }
         return null;
+    }
+
+    public String getDimsName(int majorCn, int dimsId) {
+        Map<Integer, String> dimsMap = majorCnToDimsMap.get(majorCn);
+        if (dimsMap == null) return null;
+        return dimsMap.get(dimsId);
+    }
+
+    public int getmajorCnbyDimsId(int dimsId) {
+        return majorCnToDimsMap.entrySet().stream()
+                .filter(e -> e.getValue().containsKey(dimsId))
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(-1);
     }
 
     public void releaseResource() {
@@ -273,7 +325,8 @@ public class Rrt5DataBaseManager {
         int rrId = 0;
         int dimsId = 0;
         int rvId = 0;
-        int[] resultArray = new int[3];
+        int major_cn = -1;
+        int[] resultArray = new int[4];
 
         String ratingSystem = rating.getRatingSystem();
         String mainRating = rating.getMainRating();
@@ -290,10 +343,12 @@ public class Rrt5DataBaseManager {
                 } while (cursor.moveToNext());
             }
             dimsId = getDimsIdByName(ratingSystem);
-            rvId = getRvIdByAbbrevValue(mainRating);
+            rvId = getRvIdByAbbrevValue(dimsId, mainRating);
+            major_cn = getmajorCnbyDimsId(dimsId);
             resultArray[0] = rrId;
             resultArray[1] = dimsId;
             resultArray[2] = rvId;
+            resultArray[3] = major_cn;
         } catch (Exception e) {
             e.printStackTrace();
         } finally {
@@ -424,9 +479,7 @@ public class Rrt5DataBaseManager {
                 rrt.printRrtInfo();
                 for (RrtEvent.Rrt.Dimension dimension : rrt.dimensions) {
                     for (RrtEvent.Rrt.Dimension.RatingValue ratingValue : dimension.ratingValues) {
-                        if (ratingValue.abbrevValue != null && !ratingValue.abbrevValue.isEmpty() &&
-                            ratingValue.ratingValue != null && !ratingValue.ratingValue.isEmpty()) {
-                            //Log.d(TAG, "ratingValue.abbrevValue is :" + ratingValue.abbrevValue + "ratingValue.ratingValue is :" + ratingValue.ratingValue);
+                        if (ratingValue.abbrevValue != null && !ratingValue.abbrevValue.isEmpty()) {
                             ContentValues values = new ContentValues();
                             values.put(COLUMN_MAJOR_NUMBER, selectNumbe);
                             values.put(COLUMN_ORIGINAL_NETWORK_ID, 0);
@@ -446,7 +499,10 @@ public class Rrt5DataBaseManager {
                 }
             }
         }
-        Log.d(TAG, "ops = " + ops);
+        Log.d(TAG, "ops size = " + ops.size());
+        for (int i = 0; i < ops.size(); i++) {
+            Log.d(TAG, "ops[" + i + "] = " + ops.get(i));
+        }
 
         try {
             mContentResolver.applyBatch(mAuthority, ops);
@@ -542,8 +598,7 @@ public class Rrt5DataBaseManager {
                             //valueIndex = 0;
                         }
                         for (RrtEvent.Rrt.Dimension.RatingValue ratingValue : dimensionItem.ratingValues) {
-                            if (ratingValue.abbrevValue != null && !ratingValue.abbrevValue.isEmpty() &&
-                                ratingValue.ratingValue != null && !ratingValue.ratingValue.isEmpty()) {
+                            if (ratingValue.abbrevValue != null && !ratingValue.abbrevValue.isEmpty()) {
                                 Rating r = new Rating();
                                 r.rating = ratingValue.abbrevValue;
                                 r.desc = ratingValue.ratingValue;

@@ -2437,15 +2437,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             } else if (signal.equals("pvr start failed")) {
                 //schedule and background record, if not create main session so need handle this message in record session
-                if (null == getMainTunerSession()) {
-                    Log.i(TAG, "not have main session, stop record by RecordClient");
-                    Bundle recordBundle = new Bundle();
-                    recordBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_DO_PVR_LIMITED);
-                    recordBundle.putString("do_pvr_limited", data.optString("do_pvr_limited", ""));
-                    recordBundle.putInt("do_pvr_limited", data.optInt("errcode", 0));
-                    notifySessionEvent(ConstantManager.ACTION_CI_PLUS_INFO, recordBundle);
-                    Log.d(TAG, "notifySessionEvent action = " + "ci_plus_info" + ", data = " + recordBundle);
-                }
+                Bundle recordBundle = new Bundle();
+                recordBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_DO_PVR_LIMITED);
+                notifySessionEvent(ConstantManager.ACTION_CI_PLUS_INFO, recordBundle);
             }
         };
 
@@ -4311,6 +4305,41 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
+        private void upsertChannelRatingFromPmtAndCc() {
+            JSONObject ratingObject = mParameterManager.getOthersParentalRating();
+            if (ratingObject != null) {
+                boolean accepted = ratingObject.optBoolean("accepted", false);
+                Object dataObj = ratingObject.opt("data");
+                if (accepted && dataObj instanceof JSONObject) {
+                    JSONObject data = (JSONObject) dataObj;
+                    int ratingValue = data.optInt("value", -1);
+                    String ratingSystem = data.optString("rating_system", null);
+                    int regionId = data.optInt("region", -1);
+                    TvContentRating locked_rating =
+                            ContentRatingAtscManager.createRating(regionId, ratingSystem, ratingValue, mRrt5DataBaseManager);
+                    if (locked_rating != null && mTunedChannel != null) {
+                        String rating_info = locked_rating.flattenToString();
+                        try {
+                            InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
+                            Object savedRating_info = internalProviderData.get("content_ratings");
+                            Log.d(TAG, "original_rating_info:" + savedRating_info);
+                            if (!String.valueOf(savedRating_info).equals(rating_info)) {
+                                internalProviderData.put("content_ratings", rating_info);
+                                Channel channel = new Channel.Builder(mTunedChannel)
+                                        .setInternalProviderData(internalProviderData)
+                                        .build();
+                                Uri uri = TvContract.buildChannelUri(channel.getId());
+                                mContentResolver.update(uri, channel.toContentValues(), null, null);
+                                mTunedChannel = channel;
+                            }
+                        } catch (Exception e) {
+                            Log.d(TAG, "upsertChannelRatingFromPmtAndCc: " + e.getMessage());
+                        }
+                    }
+                }
+            }
+        }
+
         @Override
         public void onUnblockContent(TvContentRating unblockedRating) {
             super.onUnblockContent(unblockedRating);
@@ -5419,16 +5448,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     updateAtvRatingData(locked_rating);
                                     notifyContentBlocked(locked_rating);
                                 } else {
-                                    notifyContentBlocked(TvContentRating.createRating(
-                                            "com.android.tv", "ATV", "DVB_4"));
+                                    notifyContentBlocked(TvContentRating.UNRATED);
                                 }
                             } else if (isAtsc) {
                                 int rating = data.optInt("value", 0);
                                 int region = data.optInt("region", 0);
                                 int dimensionId = data.optInt("dimension", 0);
+                                int major_cn = data.optInt("major_cn", -1);
                                 String rating_system = null;
                                 if (region >= 5) {
-                                    rating_system = mRrt5DataBaseManager.getDimsNameById(dimensionId);
+                                    rating_system = (major_cn == -1)
+                                            ? mRrt5DataBaseManager.getDimsNameById(dimensionId)
+                                            : mRrt5DataBaseManager.getDimsName(major_cn, dimensionId);
                                 } else {
                                     rating_system = data.optString("rating_system", "US_TV");
                                 }
@@ -5438,28 +5469,31 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (locked_rating != null) {
                                     notifyContentBlocked(locked_rating);
                                 } else {
-                                    notifyContentBlocked(
-                                        TvContentRating.unflattenFromString("com.android.tv/US_TV/TV_NR"));
+                                    notifyContentBlocked(TvContentRating.UNRATED);
                                 }
                             } else if (isIsdb) {
                                 int ratingAge = data.optInt("rating", 0);
-                                String Rating = String.format(Locale.UK, "ISDB_%d", ratingAge);
-                                String ratedName = "ISDB_L";
-                                if (system != null && ratingAge > 0) {
-                                    ratedName = system.getRatedNameByAge(ratingAge);
-                                    if (TextUtils.isDigitsOnly(ratedName)) {
-                                        ratedName = Rating;
-                                    }
-                                }
                                 Object content = data.opt("content");
                                 int contentValue = content instanceof Integer ? (int) content : 0;
-                                TvContentRating rating = null;
-                                if (!TextUtils.isEmpty(ratedName)) {
-                                    rating = TvContentRating.createRating("com.android.tv", mCurrentRatingSystem, ratedName, TvContractUtils.getBRSubRatings(contentValue));
+                                if (ratingAge <= 0 && contentValue == 0) {
+                                    notifyContentBlocked(TvContentRating.UNRATED);
+                                    return;
                                 }
-                                if (rating != null) {
-                                    notifyContentBlocked(rating);
+                                String ratedName = "ISDB_L";
+                                if (system != null) {
+                                    String nameFromSystem = system.getRatedNameByAge(ratingAge);
+                                    if (!TextUtils.isEmpty(nameFromSystem)
+                                            && !TextUtils.isDigitsOnly(nameFromSystem)) {
+                                        ratedName = nameFromSystem;
+                                    }
                                 }
+                                TvContentRating rating = TvContentRating.createRating(
+                                        "com.android.tv",
+                                        mCurrentRatingSystem,
+                                        ratedName,
+                                        TvContractUtils.getSubRatings(mCurrentRatingSystem, contentValue)
+                                );
+                                notifyContentBlocked(rating);
                             } else {
                                 int ratingAge = data.optInt("rating", 4);
                                 String Rating = String.format(Locale.UK, "DVB_%d", ratingAge);
@@ -5687,6 +5721,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else if (signal.equals("DvbUpdatedEventNow")) {
                     Log.i(TAG, "DvbUpdatedEventNow");
                     checkAndUpdateLcn();
+                    sendMsgChannelRatingUpdate();
                     int dvbSource = getCurrentDvbSource();
                     EpgSyncJobService.setChannelTypeFilter(TvContractUtils.dvbSourceToChannelTypeString(dvbSource));
                     Intent intent = new Intent(outService, DtvkitEpgSync.class);
@@ -5894,6 +5929,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         if (mTunedChannel != null) {
                             Log.i(TAG,"mTunedChannel is not null");
                             mRrt5DataBaseManager.SynchronizedUpdateRrt(mTunedChannel.getMajorChannelNumber(), rrtEvent);
+                            updateParentalControl();
                         }
                     } catch (Exception e) {
                         Log.i(TAG,"rrt5Eevnt error");
@@ -6145,6 +6181,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_UPDATE_AD_PARAMETER = 25;
         protected static final int MSG_DATA_SERVICE_EVENT = 26;
         protected static final int MSG_CHECK_VIDEO_CODEC = 27;
+        protected static final int MSG_UPDATE_CHANNEL_RATING = 28;
 
         //timeshift
         protected static final int MSG_TIMESHIFT_PLAY = 30;
@@ -6614,6 +6651,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             handleBarkerStop();
                         }
                         break;
+                    case MSG_UPDATE_CHANNEL_RATING:
+                        upsertChannelRatingFromPmtAndCc();
+                        break;
                     default:
                         Log.d(TAG, "mHandlerThreadHandle initWorkThread default");
                         break;
@@ -6707,6 +6747,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "sendUpdateTrackMsg state:" + playerState);
         }
 
+        private void sendMsgChannelRatingUpdate() {
+            if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ATSC) {
+                mHandlerThreadHandle.removeMessages(MSG_UPDATE_CHANNEL_RATING);
+                mHandlerThreadHandle.sendEmptyMessage(MSG_UPDATE_CHANNEL_RATING);
+            }
+        }
+
         private void updateAtvRatingData(TvContentRating rating) {
             if (rating == null || mTunedChannel == null) {
                 return;
@@ -6716,7 +6763,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
             try {
                 InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
-                Object savedRating_info =internalProviderData.get("content_ratings");
+                Object savedRating_info = internalProviderData.get("content_ratings");
                 Log.d(TAG, "original_rating_info:" + savedRating_info);
                 if (!String.valueOf(savedRating_info).equals(rating_info)) {
                     internalProviderData.put("content_ratings", rating_info);
@@ -6940,7 +6987,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 String realtimeVideoFormat = null;//mSysSettingManager.getVideoFormatFromSys();
                 if (videoSize[0] > 0 && videoSize[1] > 0 && videoSize[2] > 0
                         && videoSize[3] >= 0 && videoSize[3] <= 1) {
-                    realtimeVideoFormat = videoSize[1] + (videoSize[3] == 1 ? "P" : "I");
+                    int realHeight = normalizeHeight(videoSize[1]);
+                    realtimeVideoFormat = realHeight + (videoSize[3] == 1 ? "P" : "I");
                 }
                 result = !TextUtils.isEmpty(realtimeVideoFormat);
                 if (result) {
@@ -6955,6 +7003,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     Bundle formatBundle = new Bundle();
                     formatBundle.putString(ConstantManager.PI_FORMAT_KEY, realtimeVideoFormat);
+                    formatBundle.putInt(ConstantManager.PI_FRAME_RATE_KEY, videoSize[2]);
                     notifySessionEvent(ConstantManager.EVENT_STREAM_PI_FORMAT, formatBundle);
                     Log.d(TAG, "checkRealTimeResolution notify realtimeVideoFormat = "
                             + realtimeVideoFormat + ", videoSize width = " + videoSize[0]
@@ -6962,6 +7011,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             }
             return result;
+        }
+
+        /**
+         * Normalize raw video height to standard resolution.
+         * Some decoders return aligned heights (e.g., 1088 for 1080, 544 for 540),
+         * this method maps them back to standard values.
+         *
+         * @param height Raw height from decoder
+         * @return Normalized height
+         */
+        private int normalizeHeight(int height) {
+            if (height == 1088) return 1080;
+            if (height == 544)  return 540;
+            return height;
         }
 
         private boolean sendCurrentSignalInformation() {
@@ -9788,10 +9851,16 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private int getCurrentMinAgeByBlockedRatings() {
         List<TvContentRating> ratingList = mTvInputManager.getBlockedRatings();
-        int min_age = 0xFF;
+        int AGE_UNSET = 0xFF;
+        int unrated_flag = 0x80;
+        boolean hasUnrated = false;
+        int min_age = AGE_UNSET;
         for (int i = 0; i < ratingList.size(); i++) {
             ContentRatingSystem.Rating rating = mContentRatingsManager.getRating(ratingList.get(i));
             if (rating == null) {
+                if (TvContentRating.UNRATED.equals(ratingList.get(i))) {
+                    hasUnrated = true;
+                }
                 continue;
             }
             if (rating.getAgeHint() < min_age) {
@@ -9799,8 +9868,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 min_age = rating.getAgeHint();
             }
         }
+        if (min_age == AGE_UNSET) {
+            return hasUnrated ? unrated_flag : AGE_UNSET;
+        }
         if (min_age == 0) {
             min_age = 4; // minimum age that DTVKit support
+        }
+        if (hasUnrated) {
+            min_age |= unrated_flag;
         }
         Log.d(TAG, "min_age=" + min_age + ", RatingSystem=" + mCurrentRatingSystem);
         return min_age;
@@ -9814,26 +9889,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         boolean hasViolence = false;
 
         for (TvContentRating rating : blockedRatings) {
-            String system = rating.getRatingSystem();
-            if (!"BR_TV".equals(system) && !"PH_TV".equals(system)) {
-                continue;
-            }
             List<String> subRatings = rating.getSubRatings();
             if (subRatings == null || subRatings.isEmpty()) continue;
             for (String subRating : subRatings) {
-                switch (subRating) {
-                    case "BR_TV_D":
-                    case "PH_TV_D":
-                        hasDrugs = true;
-                        break;
-                    case "BR_TV_S":
-                    case "PH_TV_S":
-                        hasSex = true;
-                        break;
-                    case "BR_TV_V":
-                    case "PH_TV_V":
-                        hasViolence = true;
-                        break;
+                if (subRating.contains("_TV_D")) {
+                    hasDrugs = true;
+                }
+                if (subRating.contains("_TV_S")) {
+                    hasSex = true;
+                }
+                if (subRating.contains("_TV_V")) {
+                    hasViolence = true;
                 }
             }
         }

@@ -1,0 +1,177 @@
+<resources>
+    <string name="app_name">DTVKit Source</string>
+    <string-array name="satellites">
+        <item>Astra 28.2</item>
+    </string-array>
+    <string-array name="polarities">
+        <item>水平</item>
+        <item>垂直</item>
+        <item>左</item>
+        <item>右</item>
+    </string-array>
+    <string-array name="fec">
+        <item>自動</item>
+        <item>1/2</item>
+        <item>2/3</item>
+        <item>3/4</item>
+        <item>5/6</item>
+        <item>7/8</item>
+        <item>1/4</item>
+        <item>1/3</item>
+        <item>2/5</item>
+        <item>8/9</item>
+        <item>9/10</item>
+    </string-array>
+    <string-array name="modulations">
+        <item>自動</item>
+        <item>qpsk</item>
+        <item>8psk</item>
+        <item>16qam</item>
+    </string-array>
+    <string-array name="cableModulations">
+        <item>自動</item>
+        <item>qam4</item>
+        <item>qam8</item>
+        <item>qam16</item>
+        <item>qam32</item>
+        <item>qam64</item>
+        <item>qam128</item>
+        <item>qam256</item>
+    </string-array>
+    <string name="strSearchNotStarted">検索が開始されていません</string>
+    <string name="strSearchDvbsDescription">DVB-Sチャンネルチューナー設定</string>
+    <string name="strSearchDvbcDescription">DVB-Cチャンネルチューナー設定</string>
+    <string name="strSearchDvbtDescription">DVB-Tチャンネルチューナー設定</string>
+    <string name="strSearchIsdbtDescription">ISDB-Tチャンネルチューナー設定</string>
+    <string name="strSearchAtscDescription">ATSCチャンネルチューナー設定</string>
+    <string name="strSearchAtvDescription">ATVチャンネルチューナー設定</string>
+    <string name="strSearchDtmbDescription">DTMBチャンネルチューナー設定</string>
+    <string name="strStartSearch">検索開始</string>
+    <string name="strManualSearch">手動検索</string>
+    <string name="strAutoSearch">自動検索</string>
+    <string name="strTextview">TextView</string>
+    <string name="strTestString">TEST BINDER CONNECTION!!</string>
+    <string name="strNetworkSearch">ネットワーク検索</string>
+    <string name="strDVBS2">DVBS-2</string>
+    <string name="strPlaceholder">製品カスタマイズのプレースホルダー。</string>
+    <string name="strImportSatellite">衛星のインポート</string>
+    <string name="strSetUp">設定</string>
+    <string name="strSetUpNotFound">設定が見つかりません！</string>
+    <string name="strClearOld">以前の検索をクリア</string>
+    <string name="strSearchMode">検索モード：</string>
+    <string name="strFecMode">FECモード：</string>
+    <string name="strModulationMode">変調モード：</string>
+    <string name="invalid_parameter">無効なパラメータ！</string>
+    <string name="strDvbc">DVB-C</string>
+    <string name="strDvbt">DVB-T</string>
+    <string name="strDvbs">DVB-S</string>
+    <string name="strScanMenu">スキャンメニュー</string>
+
+    <string name="strStopSearch">検索停止</string>
+    <string name="manualSearch">手動検索</string>
+    <string name="autoSearch">自動検索</string>
+    <string name="terrestrial">地上波</string>
+    <string name="satellite">衛星</string>
+    <string name="cable">ケーブル</string>
+    <string name="searching">検索中</string>
+    <string name="number_search_and_wait">チャンネルを検索しています。お待ちください...</string>
+    <string name="number_search_error">検索エラー。中止します...</string>
+    <!-- manual search -->
+    <string name="adtv_type">TVタイプ：</string>
+    <string name="antenna_type">アンテナタイプ：</string>
+    <string name="search_method">検索方法：</string>
+    <string name="search_frequency">チャンネル周波数：</string>
+    <string name="search_frequency_hint">MHz</string>
+    <string name="search_number">チャンネル番号：</string>
+    <string name="search_number_hint">番号</string>
+    <string name="search_confirm_network">ネットワーク選択</string>
+    <string name="search_confirm_lcn">LCN選択</string>
+    <string name="dvbt_search_bandwidth">帯域幅：</string>
+    <string name="dvbt_search_mode">モード：</string>
+    <string name="dvbt_search_type">タイプ：</string>
+    <string name="dvbc_search_mode">モード：</string>
+    <string name="dvbt_search_symbol_rate">シンボルレート：</string>
+    <string name="public_search_mode">検索モード：</string>
+    <string name="public_search_channel_freq">チャンネル周波数：</string>
+    <string name="public_search_channel_name">チャンネル名：</string>
+    <string name="public_dvb_search">DVB検索</string>
+    <string name="sync_tv_provider">プロバイダーを更新中、お待ちください！</string>
+    <string name="dvb_network_change">DVBチャンネル変更、新しいチャンネルを検索中！</string>
+    <string name="dvb_network_change_confirm">検索</string>
+    <string name="dvb_network_change_cancel">キャンセル</string>
+    <string name="operator_type_setting">オペレータータイプ設定</string>
+    <string name="automatic_searching_setting">自動検索設定</string>
+    <string name="mode_setting">モード：</string>
+    <string name="repetition_setting">繰り返し：</string>
+    <string name="time_setting">時間：</string>
+    <string name="dvb_network_change_search_no_result">新しいチャンネルなし！</string>
+    <string name="dvb_network_change_search_channel_unavailable">これ以上のチャンネルなし！</string>
+    <string name="notice_automatic_scan">自動検索の時間です。スキャンしますか？</string>
+    <string name="manual_search_range">周波数範囲外です。再入力してください！</string>
+
+    <!-- pvr record delete -->
+    <string name="pvr_record_confirm_delete_schedule">まずPVRスケジュールを削除してください！</string>
+    <string name="pvr_record_confirm_stop_record">まずPVRスケジュールをキャンセルしてください！</string>
+    <string name="pvr_record_confirm_ok">実行</string>
+    <string name="pvr_record_confirm_cancel">終了</string>
+    <string name="pvr_record_confirm_deleting">お待ちください！削除中...</string>
+    <string name="pvr_record_confirm_delete_done">削除完了！</string>
+    <string name="pvr_record_confirm_stop_done">キャンセル完了！</string>
+    <string name="strIsdbt">ISDB-T</string>
+    <string name="public_dtv_search">DTV検索</string>
+
+    <!-- timeshift -->
+    <string name="timeshift_unavailable_program">番組でタイムシフト利用不可</string>
+    <string name="timeshift_unsupported_system">システムでタイムシフト未サポート</string>
+
+    <!-- play -->
+    <string name="play_scrambled">スクランブル</string>
+
+    <!-- ci authentication -->
+    <string name="play_ci_authentication">CI Plus認証中、お待ちください！</string>
+    <string name="ci_profile_update_available">CI更新が利用可能</string>
+    <string name="ci_profile_channel_updating">CIチャンネル更新中、お待ちください！</string>
+    <string name="ci_profile_channel_update_confirm">更新</string>
+    <string name="ci_profile_channel_update_cancel">キャンセル</string>
+
+    <!-- TargetRegion -->
+    <string name="target_region_title">番組並べ替えの優先地域を選択。</string>
+    <string name="primary_region">第一地域</string>
+    <string name="secondary_region">第二地域</string>
+    <string name="tertiary_region">第三地域</string>
+    <string name="no_sub_regions">サブ地域なし</string>
+    <string name="target_region_country">国</string>
+    <string name="other_countries">その他の国</string>
+
+    <!-- other scan strings-->
+    <string name="strOperator">オペレーター</string>
+    <string name="strLcnOnOff">LCNオン</string>
+    <string name="strDvbcAutoScanType">自動スキャンタイプ</string>
+    <string name="strDvbcNetworkId">ネットワークID：</string>
+    <string name="strChannelType">チャンネルタイプ</string>
+    <string name="strServiceType">サービスタイプ</string>
+    <string name="tv_mode_option">モードオプション：</string>
+
+    <string name="strContinue">続行</string>
+    <string name="strSkip">スキップ</string>
+    <string name="strNoTeletext">テレテキストなし</string>
+
+    <string name="allow">許可</string>
+    <string name="deny">拒否</string>
+    <!-- tkgs strings-->
+    <string name="string_tkgs_operate_mode">動作モード</string>
+    <string name="string_tkgs_locator_list">TKGSロケーターリスト</string>
+    <string name="string_tkgs_hidden_locator_list">TKGS隠しロケーター</string>
+    <string name="string_tkgs_prefer_list">優先リスト</string>
+    <string name="string_tkgs_update">TKGS更新</string>
+    <string name="string_tune_update_tip">TKGSチューン更新</string>
+    <string name="string_reset_table_version">テーブルバージョンリセット</string>
+    <string name="string_tkgs_locator_edit">*OKキー長押しでリスト編集</string>
+    <string name="tkgs_setup_prefered_list_Type">優先リストタイプを設定してください！</string>
+    <string name="tkgs_setup_channel_list_change">チャンネルリストは最新です。ダウンロードを続行しますか？</string>
+    <string name="string_select_edit_method">編集方法を選択してください</string>
+
+    <string name="atv">アナログ</string>
+    <string name="antenna">アンテナ</string>
+    <string name="pip">PIP</string>
+</resources>

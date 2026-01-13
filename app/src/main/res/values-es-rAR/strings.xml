@@ -1,0 +1,177 @@
+<resources>
+    <string name="app_name">DTVKit Source</string>
+    <string-array name="satellites">
+        <item>Astra 28.2</item>
+    </string-array>
+    <string-array name="polarities">
+        <item>horizontal</item>
+        <item>vertical</item>
+        <item>izquierda</item>
+        <item>derecha</item>
+    </string-array>
+    <string-array name="fec">
+        <item>auto</item>
+        <item>1/2</item>
+        <item>2/3</item>
+        <item>3/4</item>
+        <item>5/6</item>
+        <item>7/8</item>
+        <item>1/4</item>
+        <item>1/3</item>
+        <item>2/5</item>
+        <item>8/9</item>
+        <item>9/10</item>
+    </string-array>
+    <string-array name="modulations">
+        <item>auto</item>
+        <item>qpsk</item>
+        <item>8psk</item>
+        <item>16qam</item>
+    </string-array>
+    <string-array name="cableModulations">
+        <item>auto</item>
+        <item>qam4</item>
+        <item>qam8</item>
+        <item>qam16</item>
+        <item>qam32</item>
+        <item>qam64</item>
+        <item>qam128</item>
+        <item>qam256</item>
+    </string-array>
+    <string name="strSearchNotStarted">Búsqueda no iniciada</string>
+    <string name="strSearchDvbsDescription">Configuración de sintonizador DVB-S</string>
+    <string name="strSearchDvbcDescription">Configuración de sintonizador DVB-C</string>
+    <string name="strSearchDvbtDescription">Configuración de sintonizador DVB-T</string>
+    <string name="strSearchIsdbtDescription">Configuración de sintonizador ISDB-T</string>
+    <string name="strSearchAtscDescription">Configuración de sintonizador ATSC</string>
+    <string name="strSearchAtvDescription">Configuración de sintonizador ATV</string>
+    <string name="strSearchDtmbDescription">Configuración de sintonizador DTMB</string>
+    <string name="strStartSearch">Iniciar búsqueda</string>
+    <string name="strManualSearch">Búsqueda manual</string>
+    <string name="strAutoSearch">Búsqueda automática</string>
+    <string name="strTextview">TextView</string>
+    <string name="strTestString">TEST BINDER CONNECTION!!</string>
+    <string name="strNetworkSearch">Búsqueda de red</string>
+    <string name="strDVBS2">DVBS-2</string>
+    <string name="strPlaceholder">Actividad de marcador de posición para personalización.</string>
+    <string name="strImportSatellite">Importar satélites</string>
+    <string name="strSetUp">Configurar</string>
+    <string name="strSetUpNotFound">¡Configuración no encontrada!</string>
+    <string name="strClearOld">Borrar búsqueda anterior</string>
+    <string name="strSearchMode">Modo de búsqueda:</string>
+    <string name="strFecMode">Modo FEC:</string>
+    <string name="strModulationMode">Modo de modulación:</string>
+    <string name="invalid_parameter">¡Parámetro no válido!</string>
+    <string name="strDvbc">DVB-C</string>
+    <string name="strDvbt">DVB-T</string>
+    <string name="strDvbs">DVB-S</string>
+    <string name="strScanMenu">Menú de escaneo</string>
+
+    <string name="strStopSearch">Detener búsqueda</string>
+    <string name="manualSearch">Búsqueda manual</string>
+    <string name="autoSearch">Búsqueda automática</string>
+    <string name="terrestrial">Terrestre</string>
+    <string name="satellite">Satélite</string>
+    <string name="cable">Cable</string>
+    <string name="searching">Buscando</string>
+    <string name="number_search_and_wait">Buscando canal, por favor espere...</string>
+    <string name="number_search_error">Error buscando canal, abortando...</string>
+    <!-- manual search -->
+    <string name="adtv_type">Tipo de TV:</string>
+    <string name="antenna_type">Tipo de antena:</string>
+    <string name="search_method">Método de búsqueda:</string>
+    <string name="search_frequency">Frecuencia del canal:</string>
+    <string name="search_frequency_hint">MHz</string>
+    <string name="search_number">Número de canal:</string>
+    <string name="search_number_hint">Número</string>
+    <string name="search_confirm_network">Selección de red</string>
+    <string name="search_confirm_lcn">Selección LCN</string>
+    <string name="dvbt_search_bandwidth">Ancho de banda:</string>
+    <string name="dvbt_search_mode">Modo:</string>
+    <string name="dvbt_search_type">Tipo:</string>
+    <string name="dvbc_search_mode">Modo:</string>
+    <string name="dvbt_search_symbol_rate">Tasa de símbolos:</string>
+    <string name="public_search_mode">Modo de búsqueda:</string>
+    <string name="public_search_channel_freq">Frecuencia del canal:</string>
+    <string name="public_search_channel_name">Nombre del canal:</string>
+    <string name="public_dvb_search">BÚSQUEDA DVB</string>
+    <string name="sync_tv_provider">Actualizando proveedor, ¡espere!</string>
+    <string name="dvb_network_change">¡Cambio en canales DVB, buscando nuevos!</string>
+    <string name="dvb_network_change_confirm">Buscar</string>
+    <string name="dvb_network_change_cancel">Cancelar</string>
+    <string name="operator_type_setting">Ajuste tipo operador</string>
+    <string name="automatic_searching_setting">Ajuste búsqueda auto</string>
+    <string name="mode_setting">Modo:</string>
+    <string name="repetition_setting">Repetición:</string>
+    <string name="time_setting">Hora:</string>
+    <string name="dvb_network_change_search_no_result">¡no se han encontrado nuevos canales!</string>
+    <string name="dvb_network_change_search_channel_unavailable">¡no se encontraron más canales!</string>
+    <string name="notice_automatic_scan">Hora de búsqueda automática, ¿escanear?</string>
+    <string name="manual_search_range">fuera de rango, ¡ingrese de nuevo!</string>
+
+    <!-- pvr record delete -->
+    <string name="pvr_record_confirm_delete_schedule">¡Elimine horarios PVR primero!</string>
+    <string name="pvr_record_confirm_stop_record">¡Cancele horarios PVR primero!</string>
+    <string name="pvr_record_confirm_ok">Acción</string>
+    <string name="pvr_record_confirm_cancel">Salir</string>
+    <string name="pvr_record_confirm_deleting">Espere... eliminando</string>
+    <string name="pvr_record_confirm_delete_done">¡Eliminado!</string>
+    <string name="pvr_record_confirm_stop_done">¡Cancelado!</string>
+    <string name="strIsdbt">ISDB-T</string>
+    <string name="public_dtv_search">BÚSQUEDA DTV</string>
+
+    <!-- timeshift -->
+    <string name="timeshift_unavailable_program">Timeshift no disponible por programa</string>
+    <string name="timeshift_unsupported_system">Timeshift no soportado por sistema</string>
+
+    <!-- play -->
+    <string name="play_scrambled">Codificado</string>
+
+    <!-- ci authentication -->
+    <string name="play_ci_authentication">Autenticando CI+, ¡espere!</string>
+    <string name="ci_profile_update_available">Actualización CI disponible</string>
+    <string name="ci_profile_channel_updating">Actualizando canales CI, ¡espere!</string>
+    <string name="ci_profile_channel_update_confirm">actualizar</string>
+    <string name="ci_profile_channel_update_cancel">cancelar</string>
+
+    <!-- TargetRegion -->
+    <string name="target_region_title">Seleccione región para ordenar programas.</string>
+    <string name="primary_region">Región Primaria</string>
+    <string name="secondary_region">Región Secundaria</string>
+    <string name="tertiary_region">Región Terciaria</string>
+    <string name="no_sub_regions">Sin subregiones</string>
+    <string name="target_region_country">País</string>
+    <string name="other_countries">Otros Países</string>
+
+    <!-- other scan strings-->
+    <string name="strOperator">Operador</string>
+    <string name="strLcnOnOff">Lcn Encendido</string>
+    <string name="strDvbcAutoScanType">Tipo Escaneo Auto</string>
+    <string name="strDvbcNetworkId">ID de Red:</string>
+    <string name="strChannelType">Tipo Canal</string>
+    <string name="strServiceType">Tipo Servicio</string>
+    <string name="tv_mode_option">Opción Modo:</string>
+
+    <string name="strContinue">Continuar</string>
+    <string name="strSkip">Omitir</string>
+    <string name="strNoTeletext">Sin teletexto</string>
+
+    <string name="allow">PERMITIR</string>
+    <string name="deny">RECHAZAR</string>
+    <!-- tkgs strings-->
+    <string name="string_tkgs_operate_mode">Modo Operación</string>
+    <string name="string_tkgs_locator_list">Lista Localizadores TKGS</string>
+    <string name="string_tkgs_hidden_locator_list">Localizadores Ocultos TKGS</string>
+    <string name="string_tkgs_prefer_list">Lista Preferida</string>
+    <string name="string_tkgs_update">Actualización TKGS</string>
+    <string name="string_tune_update_tip">actualización sintonía TKGS</string>
+    <string name="string_reset_table_version">Resetear Versión Tabla</string>
+    <string name="string_tkgs_locator_edit">*Mantenga OK para editar lista localizadores</string>
+    <string name="tkgs_setup_prefered_list_Type">¡Configure Tipo lista Preferida!</string>
+    <string name="tkgs_setup_channel_list_change">Lista canales actualizada. ¿Continuar con descarga?</string>
+    <string name="string_select_edit_method">Seleccione método edición</string>
+
+    <string name="atv">Análogo</string>
+    <string name="antenna">Antena</string>
+    <string name="pip">PIP</string>
+</resources>

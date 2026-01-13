@@ -12,7 +12,7 @@ public class RrtEvent {
     public static class Rrt {
         public int rrId;// "rr_id"
         public String rrName;// "rr_name"
-        public String majorCn;// "major_cn"
+        public int majorCn;// "major_cn"
         public int dimsNum;// "dims_num"
         public List<Dimension> dimensions;// "dimensions"
 

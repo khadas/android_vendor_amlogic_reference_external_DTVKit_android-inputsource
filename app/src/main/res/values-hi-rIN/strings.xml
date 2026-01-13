@@ -1,0 +1,177 @@
+<resources>
+    <string name="app_name">DTVKit Source</string>
+    <string-array name="satellites">
+        <item>Astra 28.2</item>
+    </string-array>
+    <string-array name="polarities">
+        <item>क्षैतिज</item>
+        <item>लंबवत</item>
+        <item>बाएं</item>
+        <item>दाएं</item>
+    </string-array>
+    <string-array name="fec">
+        <item>ऑटो</item>
+        <item>1/2</item>
+        <item>2/3</item>
+        <item>3/4</item>
+        <item>5/6</item>
+        <item>7/8</item>
+        <item>1/4</item>
+        <item>1/3</item>
+        <item>2/5</item>
+        <item>8/9</item>
+        <item>9/10</item>
+    </string-array>
+    <string-array name="modulations">
+        <item>ऑटो</item>
+        <item>qpsk</item>
+        <item>8psk</item>
+        <item>16qam</item>
+    </string-array>
+    <string-array name="cableModulations">
+        <item>ऑटो</item>
+        <item>qam4</item>
+        <item>qam8</item>
+        <item>qam16</item>
+        <item>qam32</item>
+        <item>qam64</item>
+        <item>qam128</item>
+        <item>qam256</item>
+    </string-array>
+    <string name="strSearchNotStarted">खोज शुरू नहीं हुई</string>
+    <string name="strSearchDvbsDescription">DVB-S चैनल ट्यूनर सेटअप</string>
+    <string name="strSearchDvbcDescription">DVB-C चैनल ट्यूनर सेटअप</string>
+    <string name="strSearchDvbtDescription">DVB-T चैनल ट्यूनर सेटअप</string>
+    <string name="strSearchIsdbtDescription">ISDB-T चैनल ट्यूनर सेटअप</string>
+    <string name="strSearchAtscDescription">ATSC चैनल ट्यूनर सेटअप</string>
+    <string name="strSearchAtvDescription">ATV चैनल ट्यूनर सेटअप</string>
+    <string name="strSearchDtmbDescription">DTMB चैनल ट्यूनर सेटअप</string>
+    <string name="strStartSearch">खोज शुरू करें</string>
+    <string name="strManualSearch">मैनुअल खोज</string>
+    <string name="strAutoSearch">ऑटो खोज</string>
+    <string name="strTextview">TextView</string>
+    <string name="strTestString">TEST BINDER CONNECTION!!</string>
+    <string name="strNetworkSearch">नेटवर्क खोज</string>
+    <string name="strDVBS2">DVBS-2</string>
+    <string name="strPlaceholder">उत्पाद अनुकूलन के लिए प्लेसहोल्डर गतिविधि।</string>
+    <string name="strImportSatellite">उपग्रह आयात करें</string>
+    <string name="strSetUp">सेट अप</string>
+    <string name="strSetUpNotFound">सेटअप नहीं मिला!</string>
+    <string name="strClearOld">पुरानी खोज साफ़ करें</string>
+    <string name="strSearchMode">खोज मोड:</string>
+    <string name="strFecMode">FEC मोड:</string>
+    <string name="strModulationMode">मॉड्यूलेशन मोड:</string>
+    <string name="invalid_parameter">अमान्य पैरामीटर!</string>
+    <string name="strDvbc">DVB-C</string>
+    <string name="strDvbt">DVB-T</string>
+    <string name="strDvbs">DVB-S</string>
+    <string name="strScanMenu">स्कैन मेनू</string>
+
+    <string name="strStopSearch">खोज रोकें</string>
+    <string name="manualSearch">मैनुअल खोज</string>
+    <string name="autoSearch">स्वचालित खोज</string>
+    <string name="terrestrial">स्थलीय</string>
+    <string name="satellite">उपग्रह</string>
+    <string name="cable">केबल</string>
+    <string name="searching">खोज जारी है</string>
+    <string name="number_search_and_wait">चैनल खोजा जा रहा है, कृपया प्रतीक्षा करें...</string>
+    <string name="number_search_error">चैनल खोज त्रुटि, निरस्त किया जा रहा है...</string>
+    <!-- manual search -->
+    <string name="adtv_type">टीवी प्रकार:</string>
+    <string name="antenna_type">एंटीना प्रकार:</string>
+    <string name="search_method">खोज विधि:</string>
+    <string name="search_frequency">चैनल आवृत्ति:</string>
+    <string name="search_frequency_hint">MHz</string>
+    <string name="search_number">चैनल संख्या:</string>
+    <string name="search_number_hint">संख्या</string>
+    <string name="search_confirm_network">नेटवर्क चयन</string>
+    <string name="search_confirm_lcn">LCN चयन</string>
+    <string name="dvbt_search_bandwidth">बैंडविड्थ:</string>
+    <string name="dvbt_search_mode">मोड:</string>
+    <string name="dvbt_search_type">प्रकार:</string>
+    <string name="dvbc_search_mode">मोड:</string>
+    <string name="dvbt_search_symbol_rate">प्रतीक दर:</string>
+    <string name="public_search_mode">खोज मोड:</string>
+    <string name="public_search_channel_freq">चैनल आवृत्ति:</string>
+    <string name="public_search_channel_name">चैनल का नाम:</string>
+    <string name="public_dvb_search">DVB खोज</string>
+    <string name="sync_tv_provider">प्रदाता अद्यतन किया जा रहा है, कृपया प्रतीक्षा करें!</string>
+    <string name="dvb_network_change">DVB चैनल बदल गए हैं, नए चैनल खोजे जा रहे हैं!</string>
+    <string name="dvb_network_change_confirm">खोजें</string>
+    <string name="dvb_network_change_cancel">रद्द करें</string>
+    <string name="operator_type_setting">ऑपरेटर प्रकार सेटिंग</string>
+    <string name="automatic_searching_setting">स्वचालित खोज सेटिंग</string>
+    <string name="mode_setting">मोड:</string>
+    <string name="repetition_setting">पुनरावृत्ति:</string>
+    <string name="time_setting">समय:</string>
+    <string name="dvb_network_change_search_no_result">कोई नया चैनल नहीं खोजा गया!</string>
+    <string name="dvb_network_change_search_channel_unavailable">कोई नया चैनल नहीं खोजा गया!</string>
+    <string name="notice_automatic_scan">यह ऑपरेटर मोड के साथ स्वचालित खोज करने का समय है, क्या अभी स्कैन करें?</string>
+    <string name="manual_search_range">खोज आवृत्ति सीमा से बाहर, कृपया पुनः इनपुट करें!</string>
+
+    <!-- pvr record delete -->
+    <string name="pvr_record_confirm_delete_schedule">कृपया पहले PVR शेड्यूल हटाएं!</string>
+    <string name="pvr_record_confirm_stop_record">कृपया पहले PVR शेड्यूल रद्द करें!</string>
+    <string name="pvr_record_confirm_ok">कार्रवाई</string>
+    <string name="pvr_record_confirm_cancel">बाहर निकलें</string>
+    <string name="pvr_record_confirm_deleting">कृपया प्रतीक्षा करें! हटाया जा रहा है...</string>
+    <string name="pvr_record_confirm_delete_done">हटाना पूरा हुआ!</string>
+    <string name="pvr_record_confirm_stop_done">रद्द करना पूरा हुआ!</string>
+    <string name="strIsdbt">ISDB-T</string>
+    <string name="public_dtv_search">DTV खोज</string>
+
+    <!-- timeshift -->
+    <string name="timeshift_unavailable_program">प्रोग्राम द्वारा टाइमशिफ्ट अनुपलब्ध है</string>
+    <string name="timeshift_unsupported_system">सिस्टम द्वारा टाइमशिफ्ट असमर्थित है</string>
+
+    <!-- play -->
+    <string name="play_scrambled">स्क्रैम्बल किया गया</string>
+
+    <!-- ci authentication -->
+    <string name="play_ci_authentication">CI प्लस प्रमाणीकरण हो रहा है, कृपया प्रतीक्षा करें!</string>
+    <string name="ci_profile_update_available">CI अपडेट उपलब्ध है</string>
+    <string name="ci_profile_channel_updating">CI चैनल अपडेट हो रहे हैं, कृपया प्रतीक्षा करें!</string>
+    <string name="ci_profile_channel_update_confirm">अपडेट करें</string>
+    <string name="ci_profile_channel_update_cancel">रद्द करें</string>
+
+    <!-- TargetRegion -->
+    <string name="target_region_title">प्रोग्राम सॉर्टिंग के लिए पसंदीदा क्षेत्र चुनें।</string>
+    <string name="primary_region">प्राथमिक क्षेत्र</string>
+    <string name="secondary_region">द्वितीयक क्षेत्र</string>
+    <string name="tertiary_region">तृतीयक क्षेत्र</string>
+    <string name="no_sub_regions">कोई उप-क्षेत्र नहीं</string>
+    <string name="target_region_country">देश</string>
+    <string name="other_countries">अन्य देश</string>
+
+    <!-- other scan strings-->
+    <string name="strOperator">ऑपरेटर</string>
+    <string name="strLcnOnOff">LCN चालू</string>
+    <string name="strDvbcAutoScanType">ऑटो स्कैन प्रकार</string>
+    <string name="strDvbcNetworkId">नेटवर्क आईडी:</string>
+    <string name="strChannelType">चैनल प्रकार</string>
+    <string name="strServiceType">सेवा प्रकार</string>
+    <string name="tv_mode_option">मोड विकल्प:</string>
+
+    <string name="strContinue">जारी रखें</string>
+    <string name="strSkip">छोड़ें</string>
+    <string name="strNoTeletext">कोई टेलीटेक्स्ट नहीं</string>
+
+    <string name="allow">अनुमति दें</string>
+    <string name="deny">अस्वीकार करें</string>
+    <!-- tkgs strings-->
+    <string name="string_tkgs_operate_mode">संचालन मोड</string>
+    <string name="string_tkgs_locator_list">TKGS लोकेटर सूची</string>
+    <string name="string_tkgs_hidden_locator_list">TKGS छिपे हुए लोकेटर</string>
+    <string name="string_tkgs_prefer_list">पसंदीदा सूची</string>
+    <string name="string_tkgs_update">TKGS अपडेट</string>
+    <string name="string_tune_update_tip">TKGS ट्यून अपडेट</string>
+    <string name="string_reset_table_version">टेबल संस्करण रीसेट करें</string>
+    <string name="string_tkgs_locator_edit">*लोके이터 सूची संपादित करने के लिए ठीक कुंजी दबाते रहें</string>
+    <string name="tkgs_setup_prefered_list_Type">कृपया पसंदीदा सूची प्रकार सेटअप करें!</string>
+    <string name="tkgs_setup_channel_list_change">चैनल सूची पहले से ही अद्यतित है। डाउनलोड जारी रखें?</string>
+    <string name="string_select_edit_method">कृपया संपादन विधि चुनें</string>
+
+    <string name="atv">एनालॉग</string>
+    <string name="antenna">एंटीना</string>
+    <string name="pip">पीआईपी</string>
+</resources>

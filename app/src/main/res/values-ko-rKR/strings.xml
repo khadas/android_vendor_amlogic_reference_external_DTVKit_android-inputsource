@@ -1,0 +1,177 @@
+<resources>
+    <string name="app_name">DTVKit Source</string>
+    <string-array name="satellites">
+        <item>Astra 28.2</item>
+    </string-array>
+    <string-array name="polarities">
+        <item>수평</item>
+        <item>수직</item>
+        <item>왼쪽</item>
+        <item>오른쪽</item>
+    </string-array>
+    <string-array name="fec">
+        <item>자동</item>
+        <item>1/2</item>
+        <item>2/3</item>
+        <item>3/4</item>
+        <item>5/6</item>
+        <item>7/8</item>
+        <item>1/4</item>
+        <item>1/3</item>
+        <item>2/5</item>
+        <item>8/9</item>
+        <item>9/10</item>
+    </string-array>
+    <string-array name="modulations">
+        <item>자동</item>
+        <item>qpsk</item>
+        <item>8psk</item>
+        <item>16qam</item>
+    </string-array>
+    <string-array name="cableModulations">
+        <item>자동</item>
+        <item>qam4</item>
+        <item>qam8</item>
+        <item>qam16</item>
+        <item>qam32</item>
+        <item>qam64</item>
+        <item>qam128</item>
+        <item>qam256</item>
+    </string-array>
+    <string name="strSearchNotStarted">검색이 시작되지 않음</string>
+    <string name="strSearchDvbsDescription">DVB-S 채널 튜너 설정</string>
+    <string name="strSearchDvbcDescription">DVB-C 채널 튜너 설정</string>
+    <string name="strSearchDvbtDescription">DVB-T 채널 튜너 설정</string>
+    <string name="strSearchIsdbtDescription">ISDB-T 채널 튜너 설정</string>
+    <string name="strSearchAtscDescription">ATSC 채널 튜너 설정</string>
+    <string name="strSearchAtvDescription">ATV 채널 튜너 설정</string>
+    <string name="strSearchDtmbDescription">DTMB 채널 튜너 설정</string>
+    <string name="strStartSearch">검색 시작</string>
+    <string name="strManualSearch">수동 검색</string>
+    <string name="strAutoSearch">자동 검색</string>
+    <string name="strTextview">TextView</string>
+    <string name="strTestString">TEST BINDER CONNECTION!!</string>
+    <string name="strNetworkSearch">네트워크 검색</string>
+    <string name="strDVBS2">DVBS-2</string>
+    <string name="strPlaceholder">제품 맞춤 설정을 위한 자리 표시자 작업입니다.</string>
+    <string name="strImportSatellite">위성 가져오기</string>
+    <string name="strSetUp">설정</string>
+    <string name="strSetUpNotFound">설정을 찾을 수 없음!</string>
+    <string name="strClearOld">이전 검색 지우기</string>
+    <string name="strSearchMode">검색 모드:</string>
+    <string name="strFecMode">오류 수정(FEC) 모드:</string>
+    <string name="strModulationMode">변조 모드:</string>
+    <string name="invalid_parameter">잘못된 매개변수!</string>
+    <string name="strDvbc">DVB-C</string>
+    <string name="strDvbt">DVB-T</string>
+    <string name="strDvbs">DVB-S</string>
+    <string name="strScanMenu">스캔 메뉴</string>
+
+    <string name="strStopSearch">검색 중지</string>
+    <string name="manualSearch">수동 검색</string>
+    <string name="autoSearch">자동 검색</string>
+    <string name="terrestrial">지상파</string>
+    <string name="satellite">위성</string>
+    <string name="cable">케이블</string>
+    <string name="searching">검색 중</string>
+    <string name="number_search_and_wait">채널 검색 중, 잠시만 기다려주세요...</string>
+    <string name="number_search_error">채널 검색 오류, 중단 중...</string>
+    <!-- manual search -->
+    <string name="adtv_type">TV 종류:</string>
+    <string name="antenna_type">안테나 종류:</string>
+    <string name="search_method">검색 방법:</string>
+    <string name="search_frequency">채널 주파수:</string>
+    <string name="search_frequency_hint">MHz</string>
+    <string name="search_number">채널 번호:</string>
+    <string name="search_number_hint">번호</string>
+    <string name="search_confirm_network">네트워크 선택</string>
+    <string name="search_confirm_lcn">LCN 선택</string>
+    <string name="dvbt_search_bandwidth">대역폭:</string>
+    <string name="dvbt_search_mode">모드:</string>
+    <string name="dvbt_search_type">종류:</string>
+    <string name="dvbc_search_mode">모드:</string>
+    <string name="dvbt_search_symbol_rate">심볼 레이트:</string>
+    <string name="public_search_mode">검색 모드:</string>
+    <string name="public_search_channel_freq">채널 주파수:</string>
+    <string name="public_search_channel_name">채널 이름:</string>
+    <string name="public_dvb_search">DVB 검색</string>
+    <string name="sync_tv_provider">공급자 업데이트 중, 잠시만 기다려주세요!</string>
+    <string name="dvb_network_change">DVB 채널이 변경되었습니다, 새 채널 검색 중!</string>
+    <string name="dvb_network_change_confirm">검색</string>
+    <string name="dvb_network_change_cancel">취소</string>
+    <string name="operator_type_setting">통신사 유형 설정</string>
+    <string name="automatic_searching_setting">자동 검색 설정</string>
+    <string name="mode_setting">모드:</string>
+    <string name="repetition_setting">반복:</string>
+    <string name="time_setting">시간:</string>
+    <string name="dvb_network_change_search_no_result">새 채널이 검색되지 않았습니다!</string>
+    <string name="dvb_network_change_search_channel_unavailable">더 이상 새 채널이 없습니다!</string>
+    <string name="notice_automatic_scan">통신사 모드로 자동 검색할 시간입니다, 지금 스캔하시겠습니까?</string>
+    <string name="manual_search_range">검색 주파수 범위를 벗어났습니다, 다시 입력하세요!</string>
+
+    <!-- pvr record delete -->
+    <string name="pvr_record_confirm_delete_schedule">먼저 PVR 예약 파일을 삭제하세요!</string>
+    <string name="pvr_record_confirm_stop_record">먼저 PVR 예약을 취소하세요!</string>
+    <string name="pvr_record_confirm_ok">동작</string>
+    <string name="pvr_record_confirm_cancel">종료</string>
+    <string name="pvr_record_confirm_deleting">잠시만 기다려주세요! 삭제 중...</string>
+    <string name="pvr_record_confirm_delete_done">삭제 완료!</string>
+    <string name="pvr_record_confirm_stop_done">취소 완료!</string>
+    <string name="strIsdbt">ISDB-T</string>
+    <string name="public_dtv_search">DTV 검색</string>
+
+    <!-- timeshift -->
+    <string name="timeshift_unavailable_program">이 프로그램은 타임시프트를 사용할 수 없습니다</string>
+    <string name="timeshift_unsupported_system">시스템에서 타임시프트를 지원하지 않습니다</string>
+
+    <!-- play -->
+    <string name="play_scrambled">스크램블</string>
+
+    <!-- ci authentication -->
+    <string name="play_ci_authentication">CI Plus 인증 중, 잠시만 기다려주세요!</string>
+    <string name="ci_profile_update_available">CI 업데이트 가능</string>
+    <string name="ci_profile_channel_updating">CI 채널 업데이트 중, 잠시만 기다려주세요!</string>
+    <string name="ci_profile_channel_update_confirm">업데이트</string>
+    <string name="ci_profile_channel_update_cancel">취소</string>
+
+    <!-- TargetRegion -->
+    <string name="target_region_title">프로그램 정렬을 위한 선호 지역 선택.</string>
+    <string name="primary_region">제1 지역</string>
+    <string name="secondary_region">제2 지역</string>
+    <string name="tertiary_region">제3 지역</string>
+    <string name="no_sub_regions">하위 지역 없음</string>
+    <string name="target_region_country">국가</string>
+    <string name="other_countries">기타 국가</string>
+
+    <!-- other scan strings-->
+    <string name="strOperator">통신사</string>
+    <string name="strLcnOnOff">LCN 켜기</string>
+    <string name="strDvbcAutoScanType">자동 스캔 유형</string>
+    <string name="strDvbcNetworkId">네트워크 ID:</string>
+    <string name="strChannelType">채널 유형</string>
+    <string name="strServiceType">서비스 유형</string>
+    <string name="tv_mode_option">모드 옵션:</string>
+
+    <string name="strContinue">계속</string>
+    <string name="strSkip">건너뛰기</string>
+    <string name="strNoTeletext">문자 다중 방송 없음</string>
+
+    <string name="allow">허용</string>
+    <string name="deny">거부</string>
+    <!-- tkgs strings-->
+    <string name="string_tkgs_operate_mode">작동 모드</string>
+    <string name="string_tkgs_locator_list">TKGS 로케이터 목록</string>
+    <string name="string_tkgs_hidden_locator_list">TKGS 숨겨진 로케이터</string>
+    <string name="string_tkgs_prefer_list">선호 목록</string>
+    <string name="string_tkgs_update">TKGS 업데이트</string>
+    <string name="string_tune_update_tip">TKGS 튜닝 업데이트</string>
+    <string name="string_reset_table_version">테이블 버전 초기화</string>
+    <string name="string_tkgs_locator_edit">*로케이터 목록을 편집하려면 OK 키를 길게 누르세요</string>
+    <string name="tkgs_setup_prefered_list_Type">선호 목록 유형을 설정하세요!</string>
+    <string name="tkgs_setup_channel_list_change">채널 목록이 이미 최신입니다. 다운로드를 계속하시겠습니까?</string>
+    <string name="string_select_edit_method">편집 방법을 선택하세요</string>
+
+    <string name="atv">아날로그</string>
+    <string name="antenna">안테나</string>
+    <string name="pip">PIP</string>
+</resources>
