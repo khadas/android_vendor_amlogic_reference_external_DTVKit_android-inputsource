@@ -22,8 +22,9 @@ import android.provider.Settings;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.CaptioningManager;
@@ -67,6 +68,12 @@ public class CcImplement {
     private Typeface small_capital_it_tf;
     private Typeface prop_sans_tf;
     private Typeface prop_sans_it_tf;
+
+    public enum CcFlashType {
+        NORMAL,
+        FOREGROUND,
+        BACKGROUND,
+    }
 
     CcImplement(Context context, CcSubtitleFonts cf) {
         /* TODO: how to fetch this setting? No trigger in tv input now */
@@ -409,6 +416,10 @@ public class CcImplement {
         int edge_type;
         int stroke_width;
 
+        CcFlashType user_flash_type = CcFlashType.NORMAL;
+        boolean background_flashing;
+        boolean foreground_flashing;
+
         CcSetting() {
             lock = new Object();
         }
@@ -507,9 +518,6 @@ public class CcImplement {
 
         void updateCaptionWindow(String jsonStr) {
             int n = 0;
-            if (mWindowJson != null && mWindowJson.equals(jsonStr)) {
-                return;
-            }
             cc_log("jsonStr: " + jsonStr);
             caption_screen.updateVideoPosition(ratio, video_status);
             caption_screen.updateLayout();
@@ -810,6 +818,7 @@ public class CcImplement {
                 double maxRowSize = window_width;
                 for (int i = 0; i < n; i++) {
                     try {
+                        cc_log("json_rows " + i + " = " + json_rows.optString(i));
                         rows[i].setWindow(Window.this);
                         rows[i].updateRows(new JSONObject(json_rows.optString(i)), fade_opacity);
                         if (rows[i].row_length_on_paint > maxRowSize) {
@@ -1390,7 +1399,17 @@ public class CcImplement {
                                     bg_opacity_int = cc_setting.background_opacity * fade_opacity / 0xff;
                                 }
                             }
-
+                            if (cc_setting.user_flash_type != CcFlashType.NORMAL) {
+                                if (cc_setting.user_flash_type == CcFlashType.FOREGROUND) {
+                                    edge_color = 0;
+                                    edge_type = "none";
+                                    fg_color = 0;
+                                    fg_opacity_int = 0;
+                                } else if (cc_setting.user_flash_type == CcFlashType.BACKGROUND) {
+                                    bg_color = 0;
+                                    bg_opacity_int = 0;
+                                }
+                            }
                             setDrawerConfig(data, font_style,
                                     offset,
                                     fg_color, fg_opacity_int,

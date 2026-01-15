@@ -1,21 +1,24 @@
 package org.dtvkit.inputsource.caption;
 
 import android.content.Context;
+import android.database.ContentObserver;
+import android.graphics.Canvas;
+import android.net.Uri;
+import android.os.Handler;
 import android.os.Looper;
+import android.os.Message;
+import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.view.ViewGroup;
-import android.graphics.Canvas;
 import android.view.accessibility.CaptioningManager;
-import android.os.Handler;
-import android.os.Message;
 
 import androidx.annotation.NonNull;
 
-import java.util.Locale;
-
 import com.droidlogic.app.SystemControlManager;
+
+import java.util.Locale;
 
 /**
  * CCSubtitleView for caption close display
@@ -32,6 +35,7 @@ public class CCSubtitleView extends ViewGroup {
     public static final int JSON_MSG_NORMAL = 0;
     public static final int SUB_VIEW_SHOW = 1;
     public static final int SUB_VIEW_CLEAN = 2;
+    public static final int SUB_VIEW_FLASH = 3;
 
     private void init(Context context) {
         synchronized (lock) {
@@ -99,9 +103,31 @@ public class CCSubtitleView extends ViewGroup {
                 });
                 mCcImplement.cc_setting.UpdateCcSetting(mCaptioningManager);
                 mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
+
+                mCcImplement.cc_setting.foreground_flashing = Settings.Secure.getInt(
+                        context.getContentResolver(),
+                        "accessibility_captioning_foreground_flashing",
+                        0) != 0;
+                mCcImplement.cc_setting.background_flashing = Settings.Secure.getInt(
+                        context.getContentResolver(),
+                        "accessibility_captioning_background_flashing",
+                        0) != 0;
             }
             Log.d(TAG, "subtitle view init");
         }
+    }
+
+    private void registerObserver(Context context) {
+        context.getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor("accessibility_captioning_foreground_flashing"),
+                false, mCaptioningChangeObserver);
+        context.getContentResolver().registerContentObserver(
+                Settings.Secure.getUriFor("accessibility_captioning_background_flashing"),
+                false, mCaptioningChangeObserver);
+    }
+
+    private void unregisterObserver(Context context) {
+        context.getContentResolver().unregisterContentObserver(mCaptioningChangeObserver);
     }
 
     public CCSubtitleView(Context context) {
@@ -117,6 +143,18 @@ public class CCSubtitleView extends ViewGroup {
     public CCSubtitleView(Context context, AttributeSet attrs, int defStyle) {
         super(context, attrs, defStyle);
         init(context);
+    }
+
+    @Override
+    protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        registerObserver(getContext());
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        unregisterObserver(getContext());
     }
 
     @Override
@@ -193,17 +231,71 @@ public class CCSubtitleView extends ViewGroup {
                     mJsonStr = null;
                     postInvalidate();
                     break;
+                case SUB_VIEW_FLASH:
+                    if (doFlash()) {
+                        mHandler.removeMessages(SUB_VIEW_FLASH);
+                        mHandler.sendEmptyMessageDelayed(SUB_VIEW_FLASH, 500);
+                    }
+                    break;
             }
         }
     };
 
+    private boolean doFlash() {
+        if (TextUtils.isEmpty(mJsonStr)) {
+            return false;
+        }
+        if (mCcImplement.cc_setting.foreground_flashing
+                && mCcImplement.cc_setting.background_flashing) {
+            if (mCcImplement.cc_setting.user_flash_type
+                    == CcImplement.CcFlashType.FOREGROUND) {
+                mCcImplement.cc_setting.user_flash_type =
+                        CcImplement.CcFlashType.BACKGROUND;
+            } else {
+                mCcImplement.cc_setting.user_flash_type =
+                        CcImplement.CcFlashType.FOREGROUND;
+            }
+        } else if (mCcImplement.cc_setting.background_flashing) {
+            if (mCcImplement.cc_setting.user_flash_type
+                    == CcImplement.CcFlashType.NORMAL) {
+                mCcImplement.cc_setting.user_flash_type =
+                        CcImplement.CcFlashType.BACKGROUND;
+            } else {
+                mCcImplement.cc_setting.user_flash_type =
+                        CcImplement.CcFlashType.NORMAL;
+            }
+        } else if (mCcImplement.cc_setting.foreground_flashing) {
+            if (mCcImplement.cc_setting.user_flash_type
+                    == CcImplement.CcFlashType.NORMAL) {
+                mCcImplement.cc_setting.user_flash_type =
+                        CcImplement.CcFlashType.FOREGROUND;
+            } else {
+                mCcImplement.cc_setting.user_flash_type =
+                        CcImplement.CcFlashType.NORMAL;
+            }
+        } else {
+            return false;
+        }
+        mHandler.removeMessages(JSON_MSG_NORMAL);
+        mHandler.obtainMessage(JSON_MSG_NORMAL, mJsonStr).sendToTarget();
+        mHandler.removeMessages(SUB_VIEW_SHOW);
+        mHandler.obtainMessage(SUB_VIEW_SHOW, true).sendToTarget();
+        return true;
+    }
+
     public void showJsonStr(String str) {
-        Log.d(TAG, "[showJsonStr]");
         if (!TextUtils.isEmpty(str) && (!str.equals(mJsonStr))) {
+            Log.d(TAG, "[showJsonStr] length=" + str.length());
             mHandler.removeMessages(JSON_MSG_NORMAL);
             mHandler.obtainMessage(JSON_MSG_NORMAL, str).sendToTarget();
             mHandler.removeMessages(SUB_VIEW_SHOW);
             mHandler.obtainMessage(SUB_VIEW_SHOW, true).sendToTarget();
+            mCcImplement.cc_setting.user_flash_type = CcImplement.CcFlashType.NORMAL;
+            if (mCcImplement.cc_setting.foreground_flashing
+                    || mCcImplement.cc_setting.background_flashing) {
+                mHandler.removeMessages(SUB_VIEW_FLASH);
+                mHandler.sendEmptyMessageDelayed(SUB_VIEW_FLASH, 500);
+            }
         }
     }
 
@@ -211,6 +303,28 @@ public class CCSubtitleView extends ViewGroup {
         Log.d(TAG, "clearContent");
         mHandler.removeMessages(JSON_MSG_NORMAL);
         mHandler.removeMessages(SUB_VIEW_SHOW);
+        mHandler.removeMessages(SUB_VIEW_FLASH);
         mHandler.obtainMessage(SUB_VIEW_SHOW, false).sendToTarget();
     }
+
+    private final ContentObserver mCaptioningChangeObserver = new ContentObserver(mHandler) {
+        @Override
+        public void onChange(boolean selfChange, Uri uri) {
+            final String uriPath = uri.getPath();
+            final String name = uriPath.substring(uriPath.lastIndexOf('/') + 1);
+            if (name.equals("accessibility_captioning_foreground_flashing")) {
+                mCcImplement.cc_setting.foreground_flashing =
+                        Settings.Secure.getInt(
+                                getContext().getContentResolver(),
+                                "accessibility_captioning_foreground_flashing", 0) == 1;
+                Log.i(TAG, "foreground_flashing = " + mCcImplement.cc_setting.foreground_flashing);
+            } else if (name.equals("accessibility_captioning_background_flashing")) {
+                mCcImplement.cc_setting.background_flashing =
+                        Settings.Secure.getInt(
+                                getContext().getContentResolver(),
+                                "accessibility_captioning_background_flashing", 0) == 1;
+                Log.i(TAG, "background_flashing = " + mCcImplement.cc_setting.background_flashing);
+            }
+        }
+    };
 }
