@@ -17,14 +17,6 @@ public class HbbTvOverlayView extends FrameLayout {
     public static final int VIEW_TYPE_HBBTV = 2;
     public static final int VIEW_TYPE_OPAPP = 3;
     public static final int VIEW_TYPE_ALL = 0;
-    public static final int MEDIA_SESSION_DEFAULT = 0;
-    public static final int MEDIA_STATUS_START = 1;
-    public static final int MEDIA_STATUS_PLAYING = 2;
-    public static final int MEDIA_STATUS_STOPPED = 3;
-    public static final int MEDIA_ERROR_NONE = 0;
-    public static final int MEDIA_ERROR_LOCK = 3;
-    public static final int MEDIA_ERROR_INSUFFICIENT_RESOURCES = 11;
-    public static final int MEDIA_ERROR_UNIDENTIFIED = 100;
     public static final int NO_PARENT_VIEW = -1;
 
     private static HbbTvOverlayView mInstance;
@@ -135,12 +127,6 @@ public class HbbTvOverlayView extends FrameLayout {
 
             default:
                 Log.w(TAG, "Unknown view type: " + viewType);
-        }
-    }
-
-    public void notifyMediaStatusUpdate(int sessionId, int status, int error) {
-        if (null != mHbbTvManager) {
-            mHbbTvManager.onOpappNotifyMediaStatusUpdate(sessionId, status, error);
         }
     }
 
