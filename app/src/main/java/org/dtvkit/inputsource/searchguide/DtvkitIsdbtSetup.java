@@ -209,7 +209,7 @@ public class DtvkitIsdbtSetup extends DtvkitActivity {
                 curATv = false;
             }
             boolean isMatched = UI.mSearchMode != DataManager.VALUE_PUBLIC_SEARCH_MODE_MANUAL
-                    || (freq != 0 && UI.mManualFrequency == freq);
+                    || (freq != 0 && Math.abs(UI.mManualFrequency - freq) <= 500000);
             // when search atv, return atv name or empty
             boolean mustReturnATv = UI.mSearchTvType == SEARCH_TV_TYPE.ATV;
             if (!curATv && mustReturnATv) {
