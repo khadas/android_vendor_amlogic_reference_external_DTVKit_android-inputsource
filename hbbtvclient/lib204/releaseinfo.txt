@@ -1,43 +1,43 @@
 DTVKit/CERT hbbtv-client 204
-commit d8b2541cbbff5c5883e71f7f972b6e48f06a84bd
-Author: Haiting Feng <haiting.feng@amlogic.com>
-Date:   Sun Jan 4 06:51:49 2026 +0000
+commit 1057be04223ef2fa339108a58d626798830e9aa3
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Fri Jan 16 10:19:46 2026 +0800
 
-    hbbtv-orb-client: uninstallation add destroyApplication [3/3]
+    HBBTV: trigger BroadcastRestart after hbbtv init [1/1]
     
-    PD#TV-185636
+    PD#SWPL-217539
     
     Problem:
-    [Freely]uninstall freely and go to livetv still can launch Freely
+    mTunedUri is null when calling OnRequestBroadcastRestart
     
     Solution:
-    uninstallation add destroyApplication
+    OnRequestBroadcastRestart after setTuneChannelUri
     
     Verify:
-    Anthem_u
+    T6W
     
-    Change-Id: Ic54c263bb3c1526661ed85ec5291771719ae0072
-    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
+    Change-Id: Ia618e4d653ca185912fce31b6cd1c71370c1c86e
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit c125e93e5789fae50133add4391967bcd227cdbb
-Author: YeFeiWang <yefei.wang@amlogic.com>
-Date:   Sun Jan 4 19:00:31 2026 +0800
+commit 811c0f0d2f3818aeba3f70fe43bea99197ed981c
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Tue Jan 13 11:42:47 2026 +0000
 
-    HbbTV: Press pause/resume icon on the progress bar no response [1/1]
+    hbbtv--orb: Nolly Africa play video error [1/1]
     
-    PD#TV-184253
+    PD#TV-196029
     
     Problem:
-    Press pause/resume icon on the progress bar no response
+    Switch to Nolly Africa channel,always in loading status
     
     Solution:
-    do not add the same event in addEventListener
+    json video
     
     Verify:
     T6D
     
-    Change-Id: I608d66634ed87e8c377bf22419f5d79993ad2774
-    Signed-off-by: YeFeiWang <yefei.wang@amlogic.com>
+    Change-Id: Ib6195fd023c22a03f5ce2c425a571e09d20dc9ef
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit 118b483c49f34f086ec82c0f5a46c6267d205dd0
 Author: yuyao.huang <yuyao.huang@amlogic.com>
@@ -79,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 3fe11865b6be77dab3e7921824df11574cc1bad3
+commit 9d5579cb5ae318eca1783814916f577fe58f4583
 Author: Haiting Feng <haiting.feng@amlogic.com>
-Date:   Tue Dec 30 08:31:23 2025 +0000
+Date:   Tue Jan 13 08:59:46 2026 +0000
 
-    opapp: uninstallation add destroyApplication [2/3]
+    OpApp: opapp-homemenu should support VK_OPAPP [2/2]
     
-    PD#TV-185636
+    PD#TV-188485
     
     Problem:
-    [Freely]uninstall freely and go to livetv still can launch Freely
+    Press freely should move to the top of the Freely Browse screen
     
     Solution:
-    uninstallation add destroyApplication
+    add VK_OPAPP support
     
     Verify:
-    Anthem_u
+    anthem_u
     
-    Change-Id: I06cf92b2c2a798274a43ca6a9ea2389f3530de2d
+    Change-Id: I5802524bb89ccdba89a75f095e829ddd8e538ae6
     Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
