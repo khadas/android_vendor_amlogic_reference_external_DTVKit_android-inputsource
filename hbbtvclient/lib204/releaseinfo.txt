@@ -1,63 +1,64 @@
 DTVKit/CERT hbbtv-client 204
-commit 1057be04223ef2fa339108a58d626798830e9aa3
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Fri Jan 16 10:19:46 2026 +0800
-
-    HBBTV: trigger BroadcastRestart after hbbtv init [1/1]
-    
-    PD#SWPL-217539
-    
-    Problem:
-    mTunedUri is null when calling OnRequestBroadcastRestart
-    
-    Solution:
-    OnRequestBroadcastRestart after setTuneChannelUri
-    
-    Verify:
-    T6W
-    
-    Change-Id: Ia618e4d653ca185912fce31b6cd1c71370c1c86e
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-DTVKit/CERT hbbtv-orb 204
-commit 811c0f0d2f3818aeba3f70fe43bea99197ed981c
+commit 0f229d81231a7236a524d1813c0a9a00d339a1e2
 Author: kui.ma <kui.ma@amlogic.com>
-Date:   Tue Jan 13 11:42:47 2026 +0000
+Date:   Wed Jan 21 05:43:25 2026 +0000
 
-    hbbtv--orb: Nolly Africa play video error [1/1]
+    hbbtv--wrapper: remove invalid interface [2/2]
     
-    PD#TV-196029
+    PD#TV-196544
     
     Problem:
-    Switch to Nolly Africa channel,always in loading status
+    remove invalid interface
     
     Solution:
-    json video
+    remove invalid interface
     
     Verify:
     T6D
     
-    Change-Id: Ib6195fd023c22a03f5ce2c425a571e09d20dc9ef
+    Change-Id: Ib373ad5159626c2d99d60ba8361d75d8d2718689
     Signed-off-by: kui.ma <kui.ma@amlogic.com>
-DTVKit/CERT hbbtv-wrapper 204
-commit 118b483c49f34f086ec82c0f5a46c6267d205dd0
-Author: yuyao.huang <yuyao.huang@amlogic.com>
-Date:   Tue Jan 6 15:41:10 2026 +0800
+DTVKit/CERT hbbtv-orb 204
+commit 10d5e50ce94002cdbe0d52a3e35801e02f0f60a4
+Author: liyang.huang <liyang.huang@amlogic.com>
+Date:   Mon Jan 19 19:50:30 2026 +0800
 
-    OPAPP: add notify UI show/hide api [2/2]
+    orb: fixed ITVX Account Linking [1/1]
     
-    PD#TV-192217
+    PD#TV-193754
     
     Problem:
-    Live TV doesn't notify ui show msg to TIS
+    ITVX Account Linking
+    Move up and down
     
     Solution:
-    receive msg from LiveTV and transmit to HbbTV
+    fixed ITVX Account Linking
     
     Verify:
-    Anthem
+    anthum_u
     
-    Change-Id: I184ba8246442a56fc2b58e3f23604ce5c4797094
-    Signed-off-by: yuyao.huang <yuyao.huang@amlogic.com>
+    Change-Id: I3423806031967d50d32d42ede74d4eda439d233d
+    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
+DTVKit/CERT hbbtv-wrapper 204
+commit 0b3d340ee1e8dc8703bcaccd21ca65327f00d607
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Wed Jan 21 05:21:54 2026 +0000
+
+    hbbtv--wrapper: remove invalid interface [1/2]
+    
+    PD#TV-196544
+    
+    Problem:
+    remove invalid interface
+    
+    Solution:
+    remove invalid interface
+    
+    Verify:
+    T6D
+    
+    Change-Id: I100b5624918c61b65aa41b5fac415c225cac30cd
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -79,22 +80,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 9d5579cb5ae318eca1783814916f577fe58f4583
+commit 3d2298dcc51193ca2a1ce9de134ce2d7823bc5e6
 Author: Haiting Feng <haiting.feng@amlogic.com>
-Date:   Tue Jan 13 08:59:46 2026 +0000
+Date:   Thu Jan 15 10:28:53 2026 +0000
 
-    OpApp: opapp-homemenu should support VK_OPAPP [2/2]
+    OpApp: set quiet to 1 if sloc is "opapp-homemenu" [1/1]
     
-    PD#TV-188485
+    PD#TV-195612
     
     Problem:
-    Press freely should move to the top of the Freely Browse screen
+    Press Freely button on the home page,Browse screen should then appear
     
     Solution:
-    add VK_OPAPP support
+    set quiet to 1 if sloc is "opapp-homemenu"
     
     Verify:
     anthem_u
     
-    Change-Id: I5802524bb89ccdba89a75f095e829ddd8e538ae6
+    Change-Id: Ib7dcf77e2b75919f4700d1f38e6add153b1bf09b
     Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>

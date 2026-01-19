@@ -6526,7 +6526,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             Log.d(TAG, "MSG_HBBTV_OPAPP_OPEN appId : " + appId + " orgId : " + orgId + " startupLocation : " + startupLocation
                             + " launchLocation : " + launchLocation + " tuneUri : " + tuneUri + " launchParams : " + launchParams);
                             if (null != mHbbTvManager) {
-                                mHbbTvManager.loadOpApp(appId, orgId, launchLocation, startupLocation, tuneUri, launchParams);
+                                int result = mHbbTvManager.loadOpApp(appId, orgId, launchLocation, startupLocation, tuneUri, launchParams);
+                                if (result == 0) {
+                                    sendOpAppLoadMessage(data, 250);
+                                }
                             }
                         } else {
                             Bundle data = msg.getData();
