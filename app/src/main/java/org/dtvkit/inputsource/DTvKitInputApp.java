@@ -1,8 +1,12 @@
 package org.dtvkit.inputsource;
 
 import android.app.Application;
+import android.media.tv.tuner.Tuner;
+import android.media.tv.TvInputService;
 import android.os.UserHandle;
 import android.util.Log;
+
+import com.droidlogic.dtvkit.inputsource.DtvkitTvInput;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.fragment.ParameterManager;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
@@ -11,6 +15,8 @@ import com.amlogic.wrapper.JarWrapperFactory;
 import org.droidlogic.dtvkit.DtvkitHelper;
 import com.droidlogic.settings.SysSettingManager;
 import org.dtvkit.inputsource.utils.UserHandleDataSync;
+
+import droidlogic.dtvkit.tuner.TunerAdapter;
 
 public class DTvKitInputApp extends Application {
     private final String TAG = "DTvKitInputApp";
@@ -27,6 +33,10 @@ public class DTvKitInputApp extends Application {
         UserHandleDataSync.moveDtvDataForCurrentUser(getApplicationContext());
         if (FeatureUtil.getFeatureSupportHbbTV() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
             JarWrapperFactory.getInstance().init(JAR_PATH, getApplicationContext());
+        }
+        if (DtvkitTvInput.gBackgroundTuner == null && FeatureUtil.getFeatureSupportTunerFramework()) {
+            Tuner tuner = new Tuner(this, null, TvInputService.PRIORITY_HINT_USE_CASE_TYPE_BACKGROUND);
+            DtvkitTvInput.gBackgroundTuner = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_BACKGROUND);
         }
         if (UserHandle.myUserId() == 0) {
             //TODO: kids mode must disable many channel related functions

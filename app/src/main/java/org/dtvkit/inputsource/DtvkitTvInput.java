@@ -278,7 +278,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private HbbTvManagerWrapper mHbbTvManager = null;
     private DtvKitScheduleManager mDtvKitScheduleManager = null;
-    private TunerAdapter mBackgroundTuner = null;
+    public static TunerAdapter gBackgroundTuner = null;
+    private TunerAdapter mBackgroundTuner = gBackgroundTuner;
     private TunerAdapter mMainTuner = null;
     private final Object mMainTunerResourceLock = new Object();
     private Rrt5DataBaseManager mRrt5DataBaseManager = null;
