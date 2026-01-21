@@ -1,64 +1,63 @@
 DTVKit/CERT hbbtv-client 204
-commit 0f229d81231a7236a524d1813c0a9a00d339a1e2
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Wed Jan 21 05:43:25 2026 +0000
+commit 40387af8db7233c2e0610d82506aba13c7dea431
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Sat Jan 17 18:32:32 2026 +0800
 
-    hbbtv--wrapper: remove invalid interface [2/2]
+    HBBTV: send xml ait when tune ip channel [2/4]
     
-    PD#TV-196544
+    PD#TV-191227
     
     Problem:
-    remove invalid interface
+    send xml ait when tune ip channel
     
     Solution:
-    remove invalid interface
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: Ib373ad5159626c2d99d60ba8361d75d8d2718689
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I06a1e2c25ac86ef625a9122cf1eb2eb2bada3f7a
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 10d5e50ce94002cdbe0d52a3e35801e02f0f60a4
-Author: liyang.huang <liyang.huang@amlogic.com>
-Date:   Mon Jan 19 19:50:30 2026 +0800
+commit 5c9bb3f90b69212ea9bff3ccedafa7608db09172
+Author: yuyao.huang <yuyao.huang@amlogic.com>
+Date:   Tue Jan 20 20:34:51 2026 +0800
 
-    orb: fixed ITVX Account Linking [1/1]
+    HBBTV: VB can't stop/play IP channel [1/1]
     
-    PD#TV-193754
+    PD#TV-191346
     
     Problem:
-    ITVX Account Linking
-    Move up and down
+    VB only suspend broadcast channel
     
     Solution:
-    fixed ITVX Account Linking
+    Fix it
     
     Verify:
-    anthum_u
+    Anthem
     
-    Change-Id: I3423806031967d50d32d42ede74d4eda439d233d
-    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
+    Change-Id: Ia2b1704b631224c041d80f2544fbca84abcf4021
+    Signed-off-by: yuyao.huang <yuyao.huang@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit 0b3d340ee1e8dc8703bcaccd21ca65327f00d607
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Wed Jan 21 05:21:54 2026 +0000
+commit d0eb64c781decd7bbbefe239b003c695aa100482
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Mon Jan 19 16:30:19 2026 +0800
 
-    hbbtv--wrapper: remove invalid interface [1/2]
+    HBBTV: send xml ait when tune ip channel [3/4]
     
-    PD#TV-196544
+    PD#TV-191227
     
     Problem:
-    remove invalid interface
+    send xml ait when tune ip channel
     
     Solution:
-    remove invalid interface
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I100b5624918c61b65aa41b5fac415c225cac30cd
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: Ie3c0bfcca41f956b6c284fd3338ca8511620b890
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -80,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 3d2298dcc51193ca2a1ce9de134ce2d7823bc5e6
-Author: Haiting Feng <haiting.feng@amlogic.com>
-Date:   Thu Jan 15 10:28:53 2026 +0000
+commit 7b6cc09d3446de8adebef98e4300b85fe9919972
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Tue Jan 20 16:51:47 2026 +0800
 
-    OpApp: set quiet to 1 if sloc is "opapp-homemenu" [1/1]
+    HBBTV: send xml ait when tune ip channel [4/4]
     
-    PD#TV-195612
+    PD#TV-191227
     
     Problem:
-    Press Freely button on the home page,Browse screen should then appear
+    send xml ait when tune ip channel
     
     Solution:
-    set quiet to 1 if sloc is "opapp-homemenu"
+    fix it
     
     Verify:
-    anthem_u
+    T6D
     
-    Change-Id: Ib7dcf77e2b75919f4700d1f38e6add153b1bf09b
-    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
+    Change-Id: Iedf314593e397e2ae32a92828fe0bb46a51ecfbd
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>

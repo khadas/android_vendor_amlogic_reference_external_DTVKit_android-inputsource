@@ -2780,28 +2780,36 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             String nextUriStr = getChannelInternalDvbUriForFcc(mFccNextBufferUri);
 
             DtvkitGlueClient.getInstance().registerSignalHandler(mHandler);
+            boolean OpappInstallState = false;
             if (mHbbTvManager != null) {
                 mHbbTvManager.setTuneChannelUri(channelUri);
+                OpappInstallState = mHbbTvManager.getOpappInstallState();
             }
             mTunedChannel = newChannel; // before play
             boolean playResult = false;
+            Log.d(TAG, "onTuneByHandlerThreadHandle dvbUri = " + dvbUri + " channelUri = " + channelUri + " OpappInstallState = " +
+                OpappInstallState);
             if (null == dvbUri && channelUri != null) {
-                String AppLinkIntentUri = "";
-                try {
-                    InternalProviderData provider = newChannel.getInternalProviderData();
-                    if (provider != null && provider.get("linkedAppUrl") != null) {
-                         AppLinkIntentUri = (String)provider.get("linkedAppUrl");
-                         Log.d(TAG, "Do Ip Channel Tune : " + AppLinkIntentUri);
+                if (!OpappInstallState) {
+                    String AppLinkIntentUri = "";
+                    try {
+                        InternalProviderData provider = newChannel.getInternalProviderData();
+                        if (provider != null && provider.get("linkedAppUrl") != null) {
+                            AppLinkIntentUri = (String)provider.get("linkedAppUrl");
+                            Log.d(TAG, "Do Ip Channel Tune : " + AppLinkIntentUri);
+                        }
+                    } catch (InternalProviderData.ParseException e) {
+                        Log.e(TAG, "Unable to get info for channel " + newChannel.toString() + ", " + e.getMessage());
                     }
-                } catch (InternalProviderData.ParseException e) {
-                    Log.e(TAG, "Unable to get info for channel " + newChannel.toString() + ", " + e.getMessage());
-                }
-                //Ip channel load url
-                if (null != mHbbTvManager) {
-                    mHbbTvManager.playIpChannel(channelUri, AppLinkIntentUri);
-                    playResult = true;
+                    //Ip channel load url
+                    if (null != mHbbTvManager) {
+                        mHbbTvManager.playIpChannel(channelUri, AppLinkIntentUri);
+                        playResult = true;
+                    } else {
+                        Log.d(TAG, "Do Ip Channel Tune error, hbbtv not init");
+                    }
                 } else {
-                    Log.d(TAG, "Do Ip Channel Tune error, hbbtv not init");
+                    playResult = true;
                 }
             } else {
                 if (!isPipSession() && Channel.isATV(oldChannel) != Channel.isATV(newChannel)) {
