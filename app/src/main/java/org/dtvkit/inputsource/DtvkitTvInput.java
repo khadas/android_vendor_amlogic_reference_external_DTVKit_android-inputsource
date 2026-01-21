@@ -2960,6 +2960,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private Channel mPreviousChannel = null;
         private boolean mNeedReTuneSubtitle = true;
         private String mCurrentBiAppUrl = null;
+        private String mCurrentAppPrivateAction = null;
 
         private final TuneInfo mTuneInfo = new TuneInfo();
         private final class TuneInfo {
@@ -3611,6 +3612,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (mCurrentBiAppUrl != null) {
                         Log.d(TAG,"terminate Bi application");
                         mHbbTvManager.releaseHbbTvApplication(mCurrentBiAppUrl);
+                    }
+                    if (mCurrentAppPrivateAction != null &&mCurrentAppPrivateAction.equals("com.amazon.tv.opappmanager.OPEN_OPAPP")) {
+                        Log.d(TAG,"terminate Bi application Kill the app before entering the live");
+                        mHbbTvManager.terminateApplication();
                     }
                     HbbTvManagerWrapper.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManagerWrapper.HbbTvApplicationStartCallBack() {
                         public void onHbbtvApplicationStart(boolean applicationStatus) {
@@ -4701,6 +4706,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 layoutSurface(rect.left, rect.top, rect.right, rect.bottom);
                 //playerSetRectangle(x, y, width, height);
             } else if (TextUtils.equals("com.amazon.tv.opappmanager.OPEN_OPAPP", action)) {
+                mCurrentAppPrivateAction = action;
                 if (false == mHbbtvInited) {
                     sendOpAppLoadMessage(data, 2000);
                 } else {
