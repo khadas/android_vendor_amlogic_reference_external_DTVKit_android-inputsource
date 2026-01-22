@@ -2854,7 +2854,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (!mHbbtvInited && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
                 runOnMainThread(()->{
                     Log.d(TAG,"do tune init hbbtv");
-                    initHbbtvResource();
+                    if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
+                        initHbbtvResource();
+                    } else {
+                        Log.d(TAG, "User is locked, delay init hbbtv resource");
+                        getMainHandle().sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
+                                MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
+                    }
                     if (mHbbTvManager != null) {
                         mHbbTvManager.setTuneChannelUri(channelUri);
                     }
@@ -3409,6 +3415,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mIsTeletextStarted = false;
             mIsMhepAppStarted = false;
+        }
+
+        public Handler getMainHandle() {
+            return mMainHandle;
         }
 /********************For TIAF Extend Method, not add Override*****************************/
         public void onSetInteractiveAppNotificationEnabled(boolean enabled) {
