@@ -39,14 +39,16 @@ public class TIASRequestManager {
     AdRequestExecutor.AdRequestCallback mAdRequestCallback;
     private final DtvkitGlueClient.SignalHandler mSignalHandler = (signal, data) -> {
         Log.i(TAG, "TIASRequestMessageHandler onSignal: " + signal + " : " + data);
-        mExtractorHandler.post(() -> {
-            if (!mRequestExecutorMap.isEmpty()) {
-                mRequestExecutorMap.forEach((key, executor)->{
-                    Log.d(TAG, "TIASRequestMessageHandler RequestId : " + key);
-                    executor.onSignalHandler(signal, data);
-                });
-            }
-        });
+        if (mExtractorHandler != null) {
+            mExtractorHandler.post(() -> {
+                if (!mRequestExecutorMap.isEmpty()) {
+                    mRequestExecutorMap.forEach((key, executor)->{
+                        Log.d(TAG, "TIASRequestMessageHandler RequestId : " + key);
+                        executor.onSignalHandler(signal, data);
+                    });
+                }
+            });
+        }
     };
 
     //TBD:AIT Update And AdRequest can be used this framework
@@ -78,9 +80,11 @@ public class TIASRequestManager {
         requestExecutor.prepare(mTuner, mExtractorHandler, mHandlerExecutor, mBroadcastCallback);
         requestExecutor.handleRequest();
         //TBD:need add synchronized lock? need modify save executor after handle success put in onResponse Method?
-        mExtractorHandler.post(() -> {
-            mRequestExecutorMap.put(request.getRequestId(), requestExecutor);
-        });
+        if (mExtractorHandler != null) {
+            mExtractorHandler.post(() -> {
+                mRequestExecutorMap.put(request.getRequestId(), requestExecutor);
+            });
+        }
     }
 
     synchronized public void remove(int requestId) {
@@ -88,16 +92,18 @@ public class TIASRequestManager {
         BroadcastRequestExecutor requestExecutor = mRequestExecutorMap.get(requestId);
         if (null != requestExecutor) {
             requestExecutor.releaseRequestResource();
-            mExtractorHandler.post(() -> {
-                mRequestExecutorMap.remove(requestId);
-            });//add and remove request map need same thread
+            if (mExtractorHandler != null) {
+                mExtractorHandler.post(() -> {
+                    mRequestExecutorMap.remove(requestId);
+                });//add and remove request map need same thread
+            }
         } else {
             Log.e(TAG, "remove error, can't get this Id request");
         }
     }
 
     public void releaseResource() {
-        Log.d(TAG, "releaseResource");
+        Log.d(TAG, "releaseResource--exit");
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mSignalHandler);
         synchronized(this) {
             if (!mRequestExecutorMap.isEmpty()) {
@@ -113,6 +119,17 @@ public class TIASRequestManager {
                 mAdRequestExecutorMap.clear();
             } else {
                 Log.d(TAG, "AdRequestExecutorMap is empty, not need clear");
+            }
+            if (mExtractorHandler != null) {
+                mExtractorHandler.removeCallbacksAndMessages(null);
+                mExtractorHandler = null;
+            }
+            if (mHandlerExecutor != null) {
+                mHandlerExecutor = null;
+            }
+            if (mExtractorThread != null) {
+                mExtractorThread.quitSafely();
+                mExtractorThread = null;
             }
 //            Iterator<Map.Entry<Integer, BroadcastRequestExecutor>> it = mRequestExecutorMap.entrySet().iterator();
 //            while (it.hasNext()) {
