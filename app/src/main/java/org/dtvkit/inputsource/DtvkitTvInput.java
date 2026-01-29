@@ -3626,7 +3626,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     if (mCurrentAppPrivateAction != null &&mCurrentAppPrivateAction.equals("com.amazon.tv.opappmanager.OPEN_OPAPP")) {
                         Log.d(TAG,"terminate Bi application Kill the app before entering the live");
-                        mHbbTvManager.terminateApplication();
+                        mHbbTvManager.terminateBBCApplication();
                     }
                     HbbTvManagerWrapper.HbbTvApplicationStartCallBack hbbTvApplicationCallback = new HbbTvManagerWrapper.HbbTvApplicationStartCallBack() {
                         public void onHbbtvApplicationStart(boolean applicationStatus) {

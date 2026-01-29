@@ -1,14 +1,14 @@
 DTVKit/CERT hbbtv-client 204
-commit 40387af8db7233c2e0610d82506aba13c7dea431
+commit 99aaaf75f2ba1175295ab3e6a0de6b3fb722467b
 Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Sat Jan 17 18:32:32 2026 +0800
+Date:   Mon Feb 2 11:27:30 2026 +0800
 
-    HBBTV: send xml ait when tune ip channel [2/4]
+    HBBTV: kill the home BBC app when starting freely [1/1]
     
-    PD#TV-191227
+    PD#TV-193825
     
     Problem:
-    send xml ait when tune ip channel
+    Kill the HBBTV APP when initializing freely
     
     Solution:
     fix it
@@ -16,39 +16,20 @@ Date:   Sat Jan 17 18:32:32 2026 +0800
     Verify:
     T6D
     
-    Change-Id: I06a1e2c25ac86ef625a9122cf1eb2eb2bada3f7a
+    Change-Id: Ia3b289dab0a9ab994b07b84f90192ec50a1fb1bd
     Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 5c9bb3f90b69212ea9bff3ccedafa7608db09172
-Author: yuyao.huang <yuyao.huang@amlogic.com>
-Date:   Tue Jan 20 20:34:51 2026 +0800
-
-    HBBTV: VB can't stop/play IP channel [1/1]
-    
-    PD#TV-191346
-    
-    Problem:
-    VB only suspend broadcast channel
-    
-    Solution:
-    Fix it
-    
-    Verify:
-    Anthem
-    
-    Change-Id: Ia2b1704b631224c041d80f2544fbca84abcf4021
-    Signed-off-by: yuyao.huang <yuyao.huang@amlogic.com>
-DTVKit/CERT hbbtv-wrapper 204
-commit d0eb64c781decd7bbbefe239b003c695aa100482
+commit e6ff93e426b8ba73a801fed906a138ceadeac512
 Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Mon Jan 19 16:30:19 2026 +0800
+Date:   Fri Jan 30 15:08:54 2026 +0800
 
-    HBBTV: send xml ait when tune ip channel [3/4]
+    HBBTV: kill xml ait app when tune channel [1/1]
     
-    PD#TV-191227
+    PD#TV-199646
+    PD#TV-199674
     
     Problem:
-    send xml ait when tune ip channel
+    xml ait app no kill when tune channel
     
     Solution:
     fix it
@@ -56,7 +37,27 @@ Date:   Mon Jan 19 16:30:19 2026 +0800
     Verify:
     T6D
     
-    Change-Id: Ie3c0bfcca41f956b6c284fd3338ca8511620b890
+    Change-Id: Icc12866dcbfecba3172574876b454c5ea0185e6e
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+DTVKit/CERT hbbtv-wrapper 204
+commit 5504a8794c6f11c18c46a091aae93bae458d5395
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Thu Jan 29 16:42:11 2026 +0800
+
+    HBBTV: kill the home BBC app when starting freely [2/3]
+    
+    PD#TV-193825
+    
+    Problem:
+    Kill the HBBTV APP when initializing freely
+    
+    Solution:
+    fix it
+    
+    Verify:
+    T6D
+    
+    Change-Id: I9ab3e7d7e6a3054f6b812f6e38648879eba3ce9f
     Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
@@ -79,22 +80,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 7b6cc09d3446de8adebef98e4300b85fe9919972
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Tue Jan 20 16:51:47 2026 +0800
+commit 159bd55c9a4ea739f7c8ad98c5c64aea4b2006a0
+Author: liyang.huang <liyang.huang@amlogic.com>
+Date:   Fri Jan 30 16:40:49 2026 +0800
 
-    HBBTV: send xml ait when tune ip channel [4/4]
+    opapp: NPE check in loadOpAppFromLiveKey [1/1]
     
-    PD#TV-191227
+    PD#TV-199570
     
     Problem:
-    send xml ait when tune ip channel
+    NPE check in loadOpAppFromLiveKey
     
     Solution:
-    fix it
+    add it
     
     Verify:
-    T6D
+    anthum
     
-    Change-Id: Iedf314593e397e2ae32a92828fe0bb46a51ecfbd
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: Ie15667e68a4c9cc92e438f629b8484d71d0a9740
+    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
