@@ -17,6 +17,10 @@ import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_FINI
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_REASON;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_STARTED;
 import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_STATUS;
+import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_DB_STATUS;
+import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_DB_UPDATED;
+import static com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService.SYNC_DB_NOT_UPDATED;
+
 
 import android.content.ContentProviderClient;
 import android.content.ContentProviderOperation;
@@ -58,6 +62,7 @@ public class EpgSyncTask {
     private final ExecutorService CHANNEL_EXECUTOR = Executors.newFixedThreadPool(1, sThreadFactory);
     private final ExecutorService EPG_EXECUTOR = Executors.newFixedThreadPool(1, sThreadFactory);
     private final EpgSyncJobService mMainService;
+    private boolean mUpdateChannelDb = false;
     private FutureTask<String> mChannelTask;
     private FutureTask<String> mEventTask;
 
@@ -350,6 +355,7 @@ public class EpgSyncTask {
             intent.putExtra(SYNC_STATUS, SYNC_STARTED);
             LocalBroadcastManager.getInstance(mMainService.getApplicationContext()).sendBroadcast(intent);
             mStartTime = System.currentTimeMillis();
+            mUpdateChannelDb = false;
         }
 
         private void endCall(int reason) {
@@ -366,6 +372,11 @@ public class EpgSyncTask {
                     intent.putExtra(SYNC_REASON, SYNC_BY_SCAN);
                 } else {
                     intent.putExtra(SYNC_REASON, SYNC_BY_OTHER);
+                }
+                if (mUpdateChannelDb) {
+                    intent.putExtra(SYNC_DB_STATUS, SYNC_DB_UPDATED);
+                } else {
+                    intent.putExtra(SYNC_DB_STATUS, SYNC_DB_NOT_UPDATED);
                 }
             }
             if (mStartTime > 0) {
@@ -429,7 +440,7 @@ public class EpgSyncTask {
                             }
                         }
                     }
-                    TvContractUtils.updateChannels(mMainService, mInputId, tvChannels, mBundle);
+                    mUpdateChannelDb = TvContractUtils.updateChannels(mMainService, mInputId, tvChannels, mBundle);
                 } catch (Exception e) {
                     e.printStackTrace();
                     return ERROR_EPG_SYNC_CANCELED;

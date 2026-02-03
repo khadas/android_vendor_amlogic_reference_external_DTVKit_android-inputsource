@@ -95,7 +95,7 @@ public class TvContractUtils {
      * @param inputId The ID of the TV input service that provides this TV channel.
      * @param channels The updated list of channels.
      */
-    public static void updateChannels(EpgSyncJobService context, String inputId,
+    public static boolean updateChannels(EpgSyncJobService context, String inputId,
             final List<Channel> channels, PersistableBundle extras) {
         // hold a map from Unique String to row ID for existing channels.
         ArrayList<Pair<String, Long>> channelMap = new ArrayList<>();
@@ -111,12 +111,13 @@ public class TvContractUtils {
         String searchMode = extras.getString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE, null);
         int hybridTvMode = extras.getInt(EpgSyncJobService.BUNDLE_KEY_SYNC_HYBRID_MODE, 0);
         boolean syncCurrent = !TextUtils.equals("full", syncSignalType);
+        boolean updateDb = true;
         if (syncCurrent) {
             Log.i(TAG, "searchMode:" + searchMode);
             Log.i(TAG, "hybridTvMode:" + hybridTvMode);
             Log.i(TAG, "syncCurrent true, inputId:" + inputId);
             if (TextUtils.isEmpty(inputId)) {
-                return;
+                return false;
             }
             if (hybridTvMode == 2) {
                 sources.add(syncSignalType);
@@ -162,11 +163,16 @@ public class TvContractUtils {
         //5.deal insert or update channels to tv.db
         syncToDb(ops, context);
 
+        if (ops.isEmpty()) {
+            updateDb = false;
+        }
+
         //notify immediately as livetv may be in background and android r sends such contentprovider notification after 10s in ContentService
         if (!ops.isEmpty()) {
             context.getContentResolver().notifyChange(Channels.CONTENT_URI, null, 1 << 15/*ContentResolver.NOTIFY_NO_DELAY*/);
         }
         ops.clear();
+        return updateDb;
     }
 
     //1.first get existed channels in tv.db

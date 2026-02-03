@@ -95,6 +95,10 @@ public abstract class EpgSyncJobService extends Service {
     public static final String SYNC_BY_SCAN = "sync_by_scan";
     public static final String SYNC_BY_OTHER = "sync_by_other";
 
+    public static final String SYNC_DB_STATUS = "sync_db_status";
+    public static final String SYNC_DB_UPDATED = "sync_db_updated";
+    public static final String SYNC_DB_NOT_UPDATED = "sync_db_not_updated";
+
     /** Indicates that the EPG sync was canceled before being completed. */
     public static final int ERROR_EPG_SYNC_CANCELED = 1;
     /** Indicates that the input id was not defined and the EPG sync cannot complete. */
