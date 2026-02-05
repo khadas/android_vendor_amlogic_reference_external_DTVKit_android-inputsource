@@ -7434,16 +7434,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (!nextChannel.isSearchable() || !nextChannel.isBrowsable()) {
                         continue;
                     }
-                    if (FeatureUtil.isReferencePlusTv()) {
+                    if (Channel.isATV(nextChannel) && nextChannel.getAntennaType() == ATvFlag) {
                         channel = nextChannel;
-                    } else {
-                        if (Channel.isATV(nextChannel) && nextChannel.getAntennaType() == ATvFlag) {
-                            channel = nextChannel;
-                            break;
-                        } else if (!ignoreDTv && !Channel.isATV(nextChannel) && nextChannel.getType().contains(signalType)) {
-                            channel = nextChannel;
-                            break;
-                        }
+                        break;
+                    } else if (!ignoreDTv && !Channel.isATV(nextChannel) && nextChannel.getType().contains(signalType)) {
+                        channel = nextChannel;
+                        break;
                     }
                 }
             } catch (Exception e) {
