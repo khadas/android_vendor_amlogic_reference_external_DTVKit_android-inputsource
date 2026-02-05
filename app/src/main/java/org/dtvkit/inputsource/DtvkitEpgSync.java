@@ -316,7 +316,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 String displayNumber = ATVDisplayNumber + "";
                 int intType = service.getInt("SigType");
                 if (source == SIGNAL_ISDBT) {
-                    displayNumber = ATVDisplayNumber + "-" + 0;
+                    displayNumber = ATVDisplayNumber + "." + 0;
                     data.put("signal_type", intType == 0 ? TvContract.Channels.TYPE_ATSC_T :TvContract.Channels.TYPE_ATSC_C);
                     intType += 6;
                 } else if (source == SIGNAL_ATSC_T || source == SIGNAL_ATSC_C) {
@@ -685,9 +685,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         int service = (displayNumber & 24) >> 3;
         int number = displayNumber & 7;
         if (service == 0) {
-            return rcID + "-" + (number + 1);
+            return rcID + "." + (number + 1);
         }
-        return rcID + "-" + (service * 10 + number + 1);
+        return rcID + "." + (service * 10 + number + 1);
     }
 
     private void putMd5ToInternalProviderData(MessageDigest messageDigest, InternalProviderData data, String content) {
