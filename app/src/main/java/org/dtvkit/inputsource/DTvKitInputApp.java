@@ -1,6 +1,7 @@
 package org.dtvkit.inputsource;
 
 import android.app.Application;
+import android.content.pm.PackageManager;
 import android.media.tv.tuner.Tuner;
 import android.media.tv.TvInputService;
 import android.os.UserHandle;
@@ -34,9 +35,12 @@ public class DTvKitInputApp extends Application {
         if (FeatureUtil.getFeatureSupportHbbTV() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
             JarWrapperFactory.getInstance().init(JAR_PATH, getApplicationContext());
         }
-        if (DtvkitTvInput.gBackgroundTuner == null && FeatureUtil.getFeatureSupportTunerFramework()) {
-            Tuner tuner = new Tuner(this, null, TvInputService.PRIORITY_HINT_USE_CASE_TYPE_BACKGROUND);
-            DtvkitTvInput.gBackgroundTuner = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_BACKGROUND);
+        if (checkSelfPermission("android.permission.TUNER_RESOURCE_ACCESS")
+                == PackageManager.PERMISSION_GRANTED) {
+            if (DtvkitTvInput.gBackgroundTuner == null && FeatureUtil.getFeatureSupportTunerFramework()) {
+                Tuner tuner = new Tuner(this, null, TvInputService.PRIORITY_HINT_USE_CASE_TYPE_BACKGROUND);
+                DtvkitTvInput.gBackgroundTuner = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_BACKGROUND);
+            }
         }
         if (UserHandle.myUserId() == 0) {
             //TODO: kids mode must disable many channel related functions
