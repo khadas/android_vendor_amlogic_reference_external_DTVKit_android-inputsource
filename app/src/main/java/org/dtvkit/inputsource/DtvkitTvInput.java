@@ -2787,6 +2787,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             boolean playResult = false;
             Log.d(TAG, "onTuneByHandlerThreadHandle dvbUri = " + dvbUri + " channelUri = " + channelUri + " OpappInstallState = " +
                 OpappInstallState);
+
+            if (!OpappInstallState)
+            {
+                clearPlayIpAppMessage();
+            }
+
             if (null == dvbUri && channelUri != null) {
                 if (!OpappInstallState) {
                     String AppLinkIntentUri = "";
@@ -2801,6 +2807,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     //Ip channel load url
                     if (null != mHbbTvManager) {
+                        if (!mHbbtvInited) {
+                            Bundle data = new Bundle();// channelUri, url
+                            data.putParcelable("channelUri", channelUri);
+                            data.putString("AppLinkIntentUri", AppLinkIntentUri);
+                            sendPlayIpAppMessage(data, 2000);
+                        }
                         mHbbTvManager.playIpChannel(channelUri, AppLinkIntentUri);
                         playResult = true;
                     } else {
@@ -6221,6 +6233,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_GINGA_CREATE_AND_LAUNCH_AND_TUNE = 71;
 
         //hbbtv
+        protected static final int MSG_HBBTV_PLAY_IP = 79; // Resolving code conflicts
         protected static final int MSG_HBBTV_OPAPP_OPEN = 80;
         protected static final int MSG_HBBTV_DELAY_INIT = 81;
         protected static final int MSG_HBBTV_LAUNCH_BI = 82;
@@ -6638,6 +6651,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             " userAgent : " + userAgent + " certificateBytes : " + Arrays.toString(certificateBytes));
                         if (null != mHbbTvManager) {
                             mHbbTvManager.loadUrlApplication(url, appId, deviceModel, certificateBytes, userAgent);
+                        }
+                    } break;
+                    case MSG_HBBTV_PLAY_IP: {
+                        Bundle data = msg.getData();// channelUri, AppLinkIntentUri
+                        Uri IPchannelUri = data.getParcelable("channelUri");
+                        String IpAppLinkIntentUri = data.getString("AppLinkIntentUri");
+                        Log.d(TAG, "MSG_HBBTV_PLAY_IP channelUri : " + IPchannelUri + " AppLinkIntentUri : " + IpAppLinkIntentUri);
+                        if (null != mHbbTvManager) {
+                            if (!mHbbtvInited) {
+                               sendPlayIpAppMessage(data, 2000);
+                            } else {
+                               mHbbTvManager.playIpChannel(IPchannelUri, IpAppLinkIntentUri);
+                            }
                         }
                     } break;
                     case MSG_HBBTV_STOP_BI: {
@@ -8063,6 +8089,21 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Message msg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_OPAPP_OPEN);
                 msg.setData(data);
                 mHandlerThreadHandle.sendMessageDelayed(msg, delayTime);
+            }
+        }
+
+        protected void sendPlayIpAppMessage(Bundle data, int delayTime) {
+            if (null != mHandlerThreadHandle) {
+                mHandlerThreadHandle.removeMessages(MSG_HBBTV_PLAY_IP);
+                Message msg = mHandlerThreadHandle.obtainMessage(MSG_HBBTV_PLAY_IP);
+                msg.setData(data);
+                mHandlerThreadHandle.sendMessageDelayed(msg, delayTime);
+            }
+        }
+
+        protected void clearPlayIpAppMessage() {
+            if (null != mHandlerThreadHandle) {
+                mHandlerThreadHandle.removeMessages(MSG_HBBTV_PLAY_IP);
             }
         }
 
