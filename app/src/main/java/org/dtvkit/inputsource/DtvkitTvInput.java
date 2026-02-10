@@ -6955,7 +6955,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             if (msg.arg1 == 1) {
                                 mView.showCcOverLay();
                             } else {
-                                mView.hideCcOverLay();
+                                if (!playerIsTeletextStarted()) {
+                                    mView.hideCcOverLay();
+                                }
                             }
                             if (msg.arg1 == 1) {
                                 mNeedReTuneSubtitle = true;

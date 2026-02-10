@@ -212,9 +212,7 @@ public class SubtitleServerView extends FrameLayout {
                 if (SystemProperties.getBoolean("vendor.dtv.subtitle_save", false)) {
                     dumpFile(bitmap, null, getContext());
                 }
-                // ttx style subtitle check
-                final boolean teletextStarted =
-                    (parserType == SUBTITLE_SUB_TYPE_TTX) ? playerIsTeletextStarted() : false;
+                final boolean teletextStarted = (parserType == SUBTITLE_SUB_TYPE_TTX);
                 mHandler.removeCallbacks(mNormalRunnable);
                 if (mCcVisibility == View.VISIBLE || teletextStarted) {
                     mHandler.post(() -> {
@@ -249,18 +247,6 @@ public class SubtitleServerView extends FrameLayout {
             }
             bitmap.setPixels(data, 0, width, 0, 0, width, height);
             return bitmap;
-        }
-
-        private boolean playerIsTeletextStarted() {
-            boolean on = false;
-            try {
-                JSONArray args = new JSONArray();
-                args.put(0);
-                on = DtvkitGlueClient.getInstance().request("Player.isTeletextStarted", args).getBoolean("data");
-            } catch (Exception e) {
-                Log.e(TAG, "playerIsTeletextStarted = " + e.getMessage());
-            }
-            return on;
         }
 
         @Override
