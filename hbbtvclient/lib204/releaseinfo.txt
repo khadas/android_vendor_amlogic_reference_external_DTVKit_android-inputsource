@@ -1,64 +1,64 @@
 DTVKit/CERT hbbtv-client 204
-commit 99aaaf75f2ba1175295ab3e6a0de6b3fb722467b
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Mon Feb 2 11:27:30 2026 +0800
+commit 261345baedffe3c2c5a6d9c22a7c26c40f6257be
+Author: Haiting Feng <haiting.feng@amlogic.com>
+Date:   Tue Feb 10 10:57:28 2026 +0000
 
-    HBBTV: kill the home BBC app when starting freely [1/1]
+    orb-client: add private stream check [2/2]
     
-    PD#TV-193825
+    PD#TV-199417
     
     Problem:
-    Kill the HBBTV APP when initializing freely
+    parameters are not matched with code
     
     Solution:
-    fix it
+    adapted with input parameters
     
     Verify:
-    T6D
+    anthem_u
     
-    Change-Id: Ia3b289dab0a9ab994b07b84f90192ec50a1fb1bd
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I2b9d9954a076d01342d66a7a883c140a8bff60ea
+    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit e6ff93e426b8ba73a801fed906a138ceadeac512
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Fri Jan 30 15:08:54 2026 +0800
+commit f09403fb06e50f12e371f7cbb7ab595403139965
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Wed Feb 11 15:55:42 2026 +0800
 
-    HBBTV: kill xml ait app when tune channel [1/1]
+    HBBTV: RELIABILITY04 adbout ITVX play [1/1]
     
-    PD#TV-199646
-    PD#TV-199674
+    PD#TV-180244
     
     Problem:
-    xml ait app no kill when tune channel
+    ITVX can't play
     
     Solution:
-    fix it
+    fix play and initialise flow
     
     Verify:
-    T6D
+    amazon
     
-    Change-Id: Icc12866dcbfecba3172574876b454c5ea0185e6e
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I16113673a22ca1ee19dcac734e613a964ba9f301
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit 5504a8794c6f11c18c46a091aae93bae458d5395
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Thu Jan 29 16:42:11 2026 +0800
+commit 301bc1157995c9cfa30e5ec55ba2674ae3683ea5
+Author: ming.an <ming.an@amlogic.com>
+Date:   Tue Feb 3 10:31:52 2026 +0800
 
-    HBBTV: kill the home BBC app when starting freely [2/3]
+    Freely: TOU [1/2]
     
-    PD#TV-193825
+    PD#TV-199333
+    PD#TV-185416
     
     Problem:
-    Kill the HBBTV APP when initializing freely
+    tou need add new mechical
     
     Solution:
-    fix it
+    add
     
     Verify:
-    T6D
+    Anthem
     
-    Change-Id: I9ab3e7d7e6a3054f6b812f6e38648879eba3ce9f
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I6f7e4238662f63ece2faecb18174aec40b307be8
+    Signed-off-by: ming.an <ming.an@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -80,22 +80,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 159bd55c9a4ea739f7c8ad98c5c64aea4b2006a0
-Author: liyang.huang <liyang.huang@amlogic.com>
-Date:   Fri Jan 30 16:40:49 2026 +0800
+commit 5ab010dd16b328919ee43532c10e3064d96ffce9
+Author: bo.han <bo.han@amlogic.com>
+Date:   Wed Feb 11 14:08:27 2026 +0800
 
-    opapp: NPE check in loadOpAppFromLiveKey [1/1]
+    Freely: HbbTV [1/3]
     
-    PD#TV-199570
+    PD#TV-180433
     
     Problem:
-    NPE check in loadOpAppFromLiveKey
+    dash mechnical
     
     Solution:
-    add it
+    fix
     
     Verify:
-    anthum
+    Anthem
     
-    Change-Id: Ie15667e68a4c9cc92e438f629b8484d71d0a9740
-    Signed-off-by: liyang.huang <liyang.huang@amlogic.com>
+    Change-Id: If19f9476de988496377cd37fb8fef1c8a66a09b5
+    Signed-off-by: bo.han <bo.han@amlogic.com>
