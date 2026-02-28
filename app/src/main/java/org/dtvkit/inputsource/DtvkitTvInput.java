@@ -9372,7 +9372,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void setATVMtsMode(int value) {
         int setmode = -1;
-        List<TvMTSSetting.Mode> supportMode = mTvMTSSetting.getAtvMTSMode().getOutList();
+        TvMTSSetting.MTSMode MtsMode = mTvMTSSetting.getAtvMTSMode();
+        if (MtsMode == null) {
+            Log.e(TAG, "setATVMtsMode get mts mode fail");
+            return;
+        }
+        List<TvMTSSetting.Mode> supportMode = MtsMode.getOutList();
         for (TvMTSSetting.Mode mode : supportMode) {
             if (mode.getValue() == value) {
                 setmode = mode.getValue();
