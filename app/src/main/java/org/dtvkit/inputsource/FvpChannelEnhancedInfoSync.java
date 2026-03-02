@@ -274,7 +274,7 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 //Save Ip channel to List
                 channels.add(new Channel.Builder()
                         .setInputId(mInputId)
-                        .setDisplayName(ipChannelInfo.getString("short_service_name"))
+                        .setDisplayName(ipChannelInfo.getString("mds_service_name"))
                         .setDisplayNumber(String.format(Locale.ENGLISH, "%d", ipChannelInfo.getInt("Lcn")))
                         .setOriginalNetworkId(ipChannelInfo.getInt("Onid"))
                         .setTransportStreamId(ipChannelInfo.getInt("Tsid"))

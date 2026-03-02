@@ -1431,7 +1431,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                 }
                 //Save Ip channel to List
                 ipChannelList.add(new Channel.Builder()
-                        .setDisplayName(ipChannelInfo.getString("short_service_name"))
+                        .setDisplayName(ipChannelInfo.getString("mds_service_name"))
                         .setDisplayNumber(String.format(Locale.ENGLISH, "%d", ipChannelInfo.getInt("Lcn")))
                         .setOriginalNetworkId(ipChannelInfo.getInt("Onid"))
                         .setTransportStreamId(ipChannelInfo.getInt("Tsid"))
