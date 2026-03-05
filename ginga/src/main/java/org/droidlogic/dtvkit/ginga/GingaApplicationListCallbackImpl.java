@@ -127,6 +127,11 @@ public class GingaApplicationListCallbackImpl extends IGingaApplicationListCallb
             data.putInt("app_handle", handle);
             if (null != applicationData) {
                 data.putInt("app_state", applicationData.state);
+                //if no authorization, when ginga app show need show watermark
+                if ((ApplicationData.STATE_READY == applicationData.state) ||
+                    (ApplicationData.STATE_STARTING == applicationData.state)) {
+                    mInternalMediator.commandDispatch(GingaModuleInteractive.WATERMARK_SHOW, null);
+                }
             }
             mSession.notifySessionEvent(EVENT_GINGA_APP_STATE_CHANGED, data);
         }

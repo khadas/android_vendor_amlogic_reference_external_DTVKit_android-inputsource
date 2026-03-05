@@ -11,6 +11,8 @@ import android.content.pm.ResolveInfo;
 import android.content.BroadcastReceiver;
 import android.content.IntentFilter;
 import android.graphics.Rect;
+import android.graphics.Point;
+import android.hardware.display.DisplayManager;
 import android.media.tv.TvContract;
 import android.media.tv.TvInputService.Session;
 import android.media.tv.TvTrackInfo;
@@ -24,7 +26,8 @@ import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
-
+import android.view.Display;
+import android.view.WindowManager;
 
 import com.droidlogic.dtvkit.companionlibrary.model.Channel;
 import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
@@ -57,6 +60,7 @@ import org.json.JSONObject;
 public class GingaManager implements GingaModuleInteractive, GingaSettingInteractive {
     private final static String TAG = "GingaManager";
     private static final boolean DEBUG = true;
+    private static final int GINGA_AUTH = 2;
     private static final int INDEX_FOR_MAIN = 0;
     private static final int GINGA_HANDLE_KEY = 1;
     private static final int INVALID_VALUE = -1;
@@ -66,6 +70,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
     private static final int MSG_GINGA_NOTIFY_SIGNAL_LOST    = 1;
     private static final int MSG_GINGA_NOTIFY_SIGNAL_RECOVER = 2;
 
+    private static final  String GINGA_WATERMARK = "Amlogic-Ginga-Evaluation-Version";
     private static final String DTVKIT_INPUTID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW19";
     public static final String EVENT_GINGA_WEB_SERVICE_CHANGED = "event_ginga_web_service_changed";
 
@@ -85,6 +90,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
     private HandlerThread mGingaWorkThread = null;
     private Handler mGingaWorkHandle = null;
     private boolean mServiceTuned = false;
+    private boolean mGingaAuthority = false;
 
     private static final class MInstanceHolder {
         static final GingaManager mInstance = new GingaManager();
@@ -128,6 +134,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
         mCurrentChannel = null;
         try {
             initWorkThread();
+            adaptScreenSize(frame);
             mGingaWebServicesClientList.clear();
             mAstrotvService.gingaTerminate();//add for small window and main window switch
             mSession = session;
@@ -139,6 +146,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
             mAstrotvService.gingaApplicationListRegisterEventCallback(mGingaApplicationListCallback);
             mAstrotvService.gingaDTVServiceTSListChange();
             mAstrotvService.gingaApplicationListSetIgnoreBroadcasterControlCodesFlag(ignoreAutoFlag);
+            Log.d(TAG, "Ginga size width : " + frame.width() + " height : " + frame.height());
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -150,6 +158,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
             return;
         }
         try {
+            commandDispatch(GingaModuleInteractive.WATERMARK_HIDE, null);
             finalReleaseWorkThread();
             mSession = null;
             mGingaApplicationListCallback.setSession(null);
@@ -202,6 +211,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
         try {
             mServiceTuned = false;
             mAstrotvService.gingaDTVServiceUnselect(tuneFlag, tuneFlag);
+            commandDispatch(GingaModuleInteractive.WATERMARK_HIDE, null);//unTune channel clear watermark
         } catch (RemoteException e) {
             throw e.rethrowFromSystemServer();
         }
@@ -570,6 +580,24 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
                     mSession.onTune(TvContract.buildChannelUri(channel.getId()), data);
                 }
                 break;
+            case GingaModuleInteractive.WATERMARK_HIDE://every tune channel clear watermark
+                try {
+                    if ((!mGingaAuthority) && (null != mAstrotvService)) {
+                        mAstrotvService.setWatermark(null);
+                    }
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+                break;
+            case GingaModuleInteractive.WATERMARK_SHOW://load ginga app show watermark
+                try {
+                    if ((!mGingaAuthority) && (null != mAstrotvService)) {
+                        mAstrotvService.setWatermark(GINGA_WATERMARK);
+                    }
+                } catch (RemoteException e) {
+                    throw e.rethrowFromSystemServer();
+                }
+                break;
             default:
                 break;
         }
@@ -912,6 +940,22 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
         });
     }
 
+    private void adaptScreenSize(Rect frame) {
+        if ((null != mContext) && (null != frame)) {
+            DisplayManager displayManager = (DisplayManager) mContext.getSystemService(Context.DISPLAY_SERVICE);
+            Display display = displayManager.getDisplay(Display.DEFAULT_DISPLAY);
+            Point size = new Point();
+            display.getSize(size);
+            Log.d(TAG, "display size.x :" + size.x + " size.y : " + size.y +
+                " Rect width : " + frame.width() + " height : " + frame.height());
+            int gingaWidth = frame.width() >= size.x ? frame.width() : size.x;
+            int gingaHeight = frame.height() >= size.y ? frame.height() : size.y;
+            frame.set(0, 0, gingaWidth, gingaHeight);
+        } else {
+            Log.d(TAG, "adaptScreenSize error context or frame is null");
+        }
+    }
+
     private synchronized void finalReleaseWorkThread() {
         Log.d(TAG, "finalReleaseWorkThread");
         if (mGingaWorkHandle != null) {
@@ -931,6 +975,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
 
         public void onServiceConnected(ComponentName componentName, IBinder service) {
             mAstrotvService = IAstrotvAllInterface.Stub.asInterface(service);
+            getGingaAuthority();
             Log.d(TAG, "connect " + componentName);
         }
 
@@ -941,6 +986,19 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
             bindService();
         }
     };
+
+    private void getGingaAuthority() {
+        int gingaAuth = 0;
+        try {
+            JSONArray args = new JSONArray();
+            args.put(GINGA_AUTH);
+            JSONObject result = DtvkitGlueClient.getInstance().request("Isdbt.gingaAuthority", args);
+            gingaAuth = result.getInt("data");
+        } catch (Exception e) {
+            Log.e(TAG, "getGingaAuthority = " + e.getMessage());
+        }
+        mGingaAuthority = (gingaAuth == 2 ? true : false);
+    }
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
         @Override
