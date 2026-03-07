@@ -6972,7 +6972,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             if (mTuneInfo.isDTv) {
                                 enableSubtitle(msg.arg1 == 1);
-                                playerSetSubtitlesOn(msg.arg1 == 1);
+                                if (msg.arg1 == 1) {
+                                    if (playerState == PlayerState.PLAYING) {
+                                        playerSetSubtitlesOn(true);
+                                    }
+                                } else {
+                                    playerSetSubtitlesOn(false);
+                                }
                             }
                         }
                         break;

@@ -8,6 +8,7 @@ import android.text.TextUtils;
 import androidx.annotation.NonNull;
 
 import com.droidlogic.app.DataProviderManager;
+import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.droidlogic.dtvkit.DtvkitHelper;
@@ -87,8 +88,9 @@ public class CaptionTool {
 
     public List<TvTrackInfo> getAtvCcTracks() {
         List<TvTrackInfo> info = new ArrayList<>();
-        if (DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ATSC &&
-            DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ISDB) {
+        if (FeatureUtil.isReferencePlusTv()
+            && (DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ATSC
+                && DtvkitHelper.getDtvSystem() != DtvkitHelper.DTV_SYS_ISDB)) {
             return info;
         }
         int fmt = getAtvVideoFmt();
