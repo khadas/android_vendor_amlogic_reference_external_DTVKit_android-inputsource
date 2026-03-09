@@ -3778,6 +3778,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     mHbbTvManager.terminateApplication();
                 }
                 dvbUri = null;
+
+                // pr lock needs to be restored for ip channel, otherwise app is hidden, see TV-204293
+                if (mMainHandle != null) {
+                    mMainHandle.removeMessages(MSG_EVENT_SHOW_HIDE_OVERLAY);
+                    Message msg = mMainHandle.obtainMessage(MSG_EVENT_SHOW_HIDE_OVERLAY);
+                    msg.arg1 = 1;
+                    mMainHandle.sendMessageDelayed(msg, 0);
+                }
             }
 
             //comment it as need add pip
