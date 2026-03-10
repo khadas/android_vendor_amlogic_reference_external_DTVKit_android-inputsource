@@ -36,6 +36,7 @@ import android.os.PowerManager;
 import android.text.TextUtils;
 import android.util.Log;
 
+import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
 import com.droidlogic.dtvkit.companionlibrary.model.RecordedProgram;
@@ -312,6 +313,13 @@ public class GlobalSignalHandler {
                 + ", keep size:" + keep.size());
 
         ArrayList<ContentProviderOperation> ops = new ArrayList<>();
+        if (SystemControlManager.getInstance().getPropertyInt("ro.vendor.platform.is.gtv_tv_ref", 0) != 1) {
+            for (RecordedProgram item : delete) {
+                ops.add(ContentProviderOperation.newDelete(
+                                TvContract.buildRecordedProgramUri(item.getId()))
+                        .build());
+            }
+        }
         for (RecordedProgram item : update) {
             ops.add(ContentProviderOperation.newUpdate(
                             TvContract.buildRecordedProgramUri(item.getId()))
