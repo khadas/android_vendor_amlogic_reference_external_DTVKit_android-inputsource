@@ -12,6 +12,7 @@ import android.net.Uri;
 import android.util.ArrayMap;
 import android.util.Log;
 import android.text.TextUtils;
+import android.os.SystemProperties;
 
 import com.droidlogic.dtvkit.companionlibrary.model.Channel;
 import com.droidlogic.dtvkit.inputsource.fvp.DtvkitFvp;
@@ -34,7 +35,7 @@ import org.droidlogic.dtvkit.DtvkitGlueClient;
 
 public class FvpChannelEnhancedInfoSync implements Runnable {
     private static final String TAG = "FvpChannelEnhancedInfoSync";
-    private static final boolean DEBUG = true;
+    private static final boolean DEBUG = SystemProperties.getBoolean("vendor.tv.dtv.tis.channel.debug", false);
 
     public static final String DTVKIT_INPUTID = "com.droidlogic.dtvkit.inputsource/.DtvkitTvInput/HW19";
 
@@ -127,7 +128,7 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         try {
             for (int i = 0; i < channelEnhancedArray.length(); i++) {
                 JSONObject service = channelEnhancedArray.getJSONObject(i);
-                Log.d(TAG, "Index : " + i + " enhance Channel info : " + service);
+                if (DEBUG) Log.d(TAG, "Index : " + i + " enhance Channel info : " + service);
                 int networkId = service.getInt("Onid");
                 int streamId = service.getInt("Tsid");
                 int serviceId = service.getInt("Sid");
@@ -231,7 +232,7 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 if (null == ipChannelInfo) {
                     continue;
                 }
-                Log.d(TAG, "Index : " + i + " IP Channel info : " + ipChannelInfo);
+                if (DEBUG) Log.d(TAG, "Index : " + i + " IP Channel info : " + ipChannelInfo);
                 //prepare ip channel private data
                 InternalProviderData data = new InternalProviderData();
                 data.put("ondemand_vnid", vnid);
@@ -376,14 +377,15 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
             }
         }
         //need insert new channel
-        Log.d(TAG, "insert channel size : " + insertChannelList.size());
+        int notInsertChannelCount = 0;
         if (insertChannelList.size() > 0) {
             for (Channel channel : insertChannelList) {
+                if (null == channel.getInputId()) {
+                    notInsertChannelCount++;
+                    continue;
+                }
                 if (DEBUG) {
                     Log.d(TAG, "insert channel = " +  channel.getOriginalNetworkId() + "-" + channel.getServiceId());
-                }
-                if (null == channel.getInputId()) {
-                    continue;
                 }
                 values.putAll(channel.toContentValues());
                 ops.add(ContentProviderOperation.newInsert(
@@ -392,6 +394,9 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                                     .build());
             }
         }
+
+        Log.d(TAG, "insert channel size : " + (insertChannelList.size() - notInsertChannelCount));
+
         ContentResolver resolver = mContext.getContentResolver();
         for (int i = 0; i < ops.size(); i += BATCH_OPERATION_COUNT) {
             int toIndex =
