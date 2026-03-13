@@ -1,64 +1,63 @@
 DTVKit/CERT hbbtv-client 204
-commit 261345baedffe3c2c5a6d9c22a7c26c40f6257be
-Author: Haiting Feng <haiting.feng@amlogic.com>
-Date:   Tue Feb 10 10:57:28 2026 +0000
+commit 4cb6deeeb0400a61cfcda614a149aa4ee1d6ca46
+Author: liangjun.wang <liangjun.wang@amlogic.com>
+Date:   Wed Mar 11 06:38:08 2026 +0000
 
-    orb-client: add private stream check [2/2]
+    CERT: When input pin code DUT cannot unlock channel [1/1]
     
-    PD#TV-199417
+    PD#SWPL-256683
     
     Problem:
-    parameters are not matched with code
+    When input pin code DUT cannot unlock channel.
     
     Solution:
-    adapted with input parameters
+    fix it.
     
     Verify:
-    anthem_u
+    T5D
     
-    Change-Id: I2b9d9954a076d01342d66a7a883c140a8bff60ea
-    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
+    Change-Id: I74eea72883a2680a6464da23ddac9499b4fb99c8
+    Signed-off-by: liangjun.wang <liangjun.wang@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit f09403fb06e50f12e371f7cbb7ab595403139965
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Wed Feb 11 15:55:42 2026 +0800
+commit 23a8ccc36bbfcc5760eaf7db0bf7c08b90d3b840
+Author: suxiang.hao <suxiang.hao@amlogic.com>
+Date:   Wed Mar 11 06:50:07 2026 +0000
 
-    HBBTV: RELIABILITY04 adbout ITVX play [1/1]
+    dashjs: InitialStartTime was wrong [1/1]
     
-    PD#TV-180244
+    PD#TV-196874
     
     Problem:
-    ITVX can't play
+    InitialStartTime was wrong
     
     Solution:
-    fix play and initialise flow
+    add MSETimeOffset
     
     Verify:
-    amazon
+    T6D
     
-    Change-Id: I16113673a22ca1ee19dcac734e613a964ba9f301
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: Ie42b548d14181ab091b93875ca4a2b73d9b41ca2
+    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit 301bc1157995c9cfa30e5ec55ba2674ae3683ea5
-Author: ming.an <ming.an@amlogic.com>
-Date:   Tue Feb 3 10:31:52 2026 +0800
+commit e89311a51a085fa337301d261f0fe18fa24e7b6c
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Tue Mar 3 19:13:59 2026 +0800
 
-    Freely: TOU [1/2]
+    hbbtv-manager-wrapper: broadband play fail when enter from EPG [1/1]
     
-    PD#TV-199333
-    PD#TV-185416
+    PD#TV-202076
     
     Problem:
-    tou need add new mechical
+    broadband play fail when enter from EPG
     
     Solution:
-    add
+    add new window token when surface change
     
     Verify:
-    Anthem
+    T6D
     
-    Change-Id: I6f7e4238662f63ece2faecb18174aec40b307be8
-    Signed-off-by: ming.an <ming.an@amlogic.com>
+    Change-Id: I0b221a188ddebd02ede90f01648354f70ba4b2f9
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -80,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 5ab010dd16b328919ee43532c10e3064d96ffce9
-Author: bo.han <bo.han@amlogic.com>
-Date:   Wed Feb 11 14:08:27 2026 +0800
+commit c9e4d2402f393cb1f62eb4942083146ce4c60c32
+Author: Haiting Feng <haiting.feng@amlogic.com>
+Date:   Fri Mar 6 08:11:12 2026 +0000
 
-    Freely: HbbTV [1/3]
+    OpApp: check opapp is TACO or not [1/1]
     
-    PD#TV-180433
+    PD#TV-203794
     
     Problem:
-    dash mechnical
+    [TaCO] 9A.7/9A.9/9A.16 case test failed
     
     Solution:
-    fix
+    TOU should be true for TACO app
     
     Verify:
-    Anthem
+    anthem_u
     
-    Change-Id: If19f9476de988496377cd37fb8fef1c8a66a09b5
-    Signed-off-by: bo.han <bo.han@amlogic.com>
+    Change-Id: Id7e743ac1f6e2db8be34fc1e2b4f7ccfc27dec2b
+    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
