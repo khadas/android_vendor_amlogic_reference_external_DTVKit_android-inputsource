@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.text.TextUtils;
+import android.util.AttributeSet;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
@@ -13,6 +14,7 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -157,6 +159,14 @@ public class EWBSAlarmOverlayView extends View {
         super(context);
     }
 
+    public EWBSAlarmOverlayView(Context context, @Nullable AttributeSet attrs) {
+        super(context, attrs);
+    }
+
+    public EWBSAlarmOverlayView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+        super(context, attrs, defStyleAttr);
+    }
+
     public void setSize(int width, int height) {
         mScreenWidth = width;
         mScreenHeight = height;
@@ -170,40 +180,32 @@ public class EWBSAlarmOverlayView extends View {
                 invalidate();
             }
 
-            // Set screen width and height
-            int plane_height = data.getInt("plane_height");
-            int plane_width = data.getInt("plane_width");
-
-            if (plane_width <= 0)
-                plane_width = (mScreenWidth > 0) ? mScreenWidth : 1920;
-            if (plane_height <= 0)
-                plane_height = (mScreenHeight > 0) ? mScreenHeight : 1080;
-
-            // Use float scales - default to 1.0 as we resize View to match plane
-            float scaleX = 1.0f;
-            float scaleY = 1.0f;
-
-            float viewScaleX = 1.0f;
-            float viewScaleY = 1.0f;
-
-            if (mScreenWidth > 0 && plane_width > mScreenWidth) {
-                viewScaleX = (float) mScreenWidth / plane_width;
+            // Ensure screen dimensions are initialized
+            if (mScreenWidth <= 0 || mScreenHeight <= 0) {
+                android.util.DisplayMetrics metrics = getResources().getDisplayMetrics();
+                mScreenWidth = metrics.widthPixels;
+                mScreenHeight = metrics.heightPixels;
+                if (mScreenWidth <= 0) mScreenWidth = 1920;
+                if (mScreenHeight <= 0) mScreenHeight = 1080;
+                Log.i(TAG, "Initialized screen dimensions: " + mScreenWidth + "x" + mScreenHeight);
             }
-            if (mScreenHeight > 0 && plane_height > mScreenHeight) {
-                viewScaleY = (float) mScreenHeight / plane_height;
-            }
+
+            // Scale factors based on 1280x720.
+            float scaleX = (float) mScreenWidth / 1280.0f;
+            float scaleY = (float) mScreenHeight / 720.0f;
+
+            // Reset View scaling since we handle coordinate scaling manually
+            setScaleX(1.0f);
+            setScaleY(1.0f);
             setPivotX(0);
             setPivotY(0);
-            setScaleX(viewScaleX);
-            setScaleY(viewScaleY);
 
             ViewGroup.LayoutParams layoutParams = getLayoutParams();
             if (layoutParams == null) {
-                layoutParams = new ViewGroup.LayoutParams(Math.round(plane_width * viewScaleX),
-                        Math.round(plane_height * viewScaleY));
+                layoutParams = new ViewGroup.LayoutParams(mScreenWidth, mScreenHeight);
             } else {
-                layoutParams.width = Math.round(plane_width * viewScaleX);
-                layoutParams.height = Math.round(plane_height * viewScaleY);
+                layoutParams.width = mScreenWidth;
+                layoutParams.height = mScreenHeight;
             }
             if (layoutParams instanceof FrameLayout.LayoutParams) {
                 ((FrameLayout.LayoutParams) layoutParams).gravity = Gravity.TOP | Gravity.START;
@@ -219,18 +221,7 @@ public class EWBSAlarmOverlayView extends View {
             if (region_count == 0)
                 return;
 
-            // Initialize global cursor and metrics from the VERY FIRST character of the
-            // FIRST region
-            float startX = 0;
-            float startY = 0;
-            float scaledH = 0;
-            float scaledSpaceY = 0;
-            boolean isFirstCharGlobal = true;
-
-            float cursorX = 0;
-            float cursorY = 0;
-
-            TextLine currentLine = null;
+            mTextLines.clear();
 
             for (int i = 0; i < region_count; i++) {
                 JSONObject regionObject = regions.getJSONObject(i);
@@ -240,71 +231,126 @@ public class EWBSAlarmOverlayView extends View {
                 if (char_count == 0)
                     continue;
 
+                // Region Start Position
+                // Get region bounds if available (for wrapping limits)
+                // Defaulting region width to screen width if not specified, to be safe.
+                // Assuming region coords are relative to 1280x720.
+                int regionRawX = regionObject.optInt("x", 0);
+                int regionRawY = regionObject.optInt("y", 0);
+                int regionRawWidth = regionObject.optInt("width", 1280);
+                int regionRawHeight = regionObject.optInt("height", 720);
+
+                // Scale region parameters
+                float regionX = regionRawX * scaleX;
+                float regionY = regionRawY * scaleY;
+                float regionWidth = regionRawWidth * scaleX;
+
+                // Initialize cursor for this region
+                // If regionRawX/Y are 0 (or missing), we might update them from the first char.
+                // But for now, let's start with regionX/Y.
+                float cursorX = regionX;
+                float cursorY = regionY;
+
+                // Keep track of the start X for this specific region for line wrapping
+                float regionStartX = regionX;
+
+                // We need to track if we've initialized the cursor from the first char
+                boolean isFirstCharOfRegion = true;
+
+                // Track current line. Since we clear lines at start, we add a new line for each region
+                // or just rely on the loop to add lines as needed.
+                // Let's create a new line container for this region's text.
+                TextLine currentLine = new TextLine();
+                mTextLines.add(currentLine);
+
+                // These will be set by the first char
+                float scaledCharHeight = 0;
+                float scaledVSpacing = 0;
+
                 for (int j = 0; j < char_count; j++) {
                     JSONObject charInfo = charInfoArray.getJSONObject(j);
                     String textContent = charInfo.getString("char");
 
-                    if (isFirstCharGlobal) {
-                        int rawH = charInfo.getInt("char_height");
-                        int rawSpaceY = charInfo.getInt("char_vertical_spacing");
-                        int rawX = charInfo.getInt("x");
-                        int rawY = charInfo.getInt("y");
+                    // Raw attributes
+                    int rawCharX = charInfo.optInt("x", 0);
+                    int rawCharY = charInfo.optInt("y", 0);
+                    int rawCharWidth = charInfo.getInt("char_width");
+                    int rawCharHeight = charInfo.getInt("char_height");
+                    int rawHSpacing = charInfo.optInt("char_horizontal_spacing", 0);
+                    int rawVSpacing = charInfo.optInt("char_vertical_spacing", 0);
 
-                        startX = rawX * scaleX;
-                        startY = rawY * scaleY;
-                        scaledH = rawH * scaleY;
-                        scaledSpaceY = rawSpaceY * scaleY;
+                    // Style attributes
+                    int enclosureStyle = charInfo.optInt("enclosure_style", 0);
+                    int textStyle = charInfo.optInt("style", 0);
+                    int strokeColor = charInfo.optInt("stroke_color", 0);
+                    int textColor = charInfo.optInt("text_color", 0);
+                    int backgroundColor = charInfo.optInt("back_color", 0);
 
-                        cursorX = startX;
-                        cursorY = startY;
+                    int charHorizontalScale = charInfo.optInt("char_horizontal_scale", 0);
+                    int charVerticalScale = charInfo.optInt("char_vertical_scale", 0);
 
-                        currentLine = new TextLine();
-                        mTextLines.add(currentLine);
-                        isFirstCharGlobal = false;
-                    }
+                    int codepoint = charInfo.optInt("codepoint", 0);
+                    int drcsCode = charInfo.optInt("drcs_code", 0);
+                    int puaCodepoint = charInfo.optInt("pua_codepoint", 0);
+                    int type = charInfo.optInt("type", 0);
 
-                    // Layout Styling
-                    int enclosureStyle = charInfo.getInt("enclosure_style");
-                    int textStyle = charInfo.getInt("style");
-                    int strokeColor = charInfo.getInt("stroke_color");
-                    int textColor = charInfo.getInt("text_color");
-                    int backgroundColor = charInfo.getInt("back_color");
-                    int char_width = charInfo.getInt("char_width");
-
-                    int charHeight = charInfo.optInt("char_height");
-                    int charHorizontalScale = charInfo.optInt("char_horizontal_scale");
-                    int charHorizontalSpacing = charInfo.optInt("char_horizontal_spacing");
-                    int charVerticalScale = charInfo.optInt("char_vertical_scale");
-                    int charVerticalSpacing = charInfo.optInt("char_vertical_spacing");
-                    int codepoint = charInfo.optInt("codepoint");
-                    int drcsCode = charInfo.optInt("drcs_code");
-                    int puaCodepoint = charInfo.optInt("pua_codepoint");
-                    int type = charInfo.optInt("type");
-
-                    // Codepoint 65279 (BOM) should not display or occupy position.
-                    // By setting width and spacing to 0, it acts as a zero-width anchor.
+                    // Handle BOM
                     if (codepoint == 65279) {
-                        char_width = 0;
-                        charHorizontalSpacing = 0;
+                        rawCharWidth = 0;
+                        rawHSpacing = 0;
                     }
 
+                    if (textContent.equals("\ufffd") || codepoint == 65533) {
+                        textContent = "\u3000";
+                    }
+
+                    // Convert half-width ASCII to Full-Width
+                    if (rawCharWidth >= rawCharHeight && textContent.length() == 1) {
+                        char c = textContent.charAt(0);
+                        if (c == 0x20) {
+                            textContent = "\u3000";
+                        } else if (c >= 0x21 && c <= 0x7E) {
+                            textContent = String.valueOf((char) (c + 0xFEE0));
+                        }
+                    }
+
+                    // Scaling
+                    float sCharWidth = rawCharWidth * scaleX;
+                    float sCharHeight = rawCharHeight * scaleY;
+                    float sHSpacing = rawHSpacing * scaleX;
+                    float sVSpacing = rawVSpacing * scaleY;
+
+                    // Multi-char Region Start
+                    // 1st char: use char_info x/y
+                    if (isFirstCharOfRegion) {
+                        cursorX = rawCharX * scaleX;
+                        cursorY = rawCharY * scaleY;
+
+                        // Capture height/spacing from first char for line wrapping calculations
+                        scaledCharHeight = sCharHeight;
+                        scaledVSpacing = sVSpacing;
+
+                        if (regionRawX == 0 && rawCharX != 0) {
+                            regionStartX = cursorX;
+                        }
+
+                        isFirstCharOfRegion = false;
+                    }
+
+                    // Calculate scales for text drawing
                     float vScale = (charVerticalScale > 0) ? charVerticalScale / 10.0f : 1.0f;
                     float hScale = (charHorizontalScale > 0) ? charHorizontalScale / 10.0f : 1.0f;
 
-                    // Use vertical scale to adjust the font size directly.
-                    float textSizePx = charHeight * getResources().getDisplayMetrics().scaledDensity   // sp → px
-                            * vScale
-                            * (viewScaleY < 1.0f ? viewScaleY : 1.0f);
+                    // Text size (pixels)
+                    float textSizePx = sCharHeight * vScale;
 
-                    // Measure text for compact display
+                    // Prepare Paint for measurement
                     mPaint.setTextSize(textSizePx);
-                    // Set Typeface for accurate measurement
                     CharStyle style = CharStyle.getCharStyleByKey(textStyle);
                     int styleValue = Typeface.NORMAL;
-                    if (style != null) {
-                        styleValue = style.getValue();
-                    }
-                    Typeface tf = Typeface.create(Typeface.SANS_SERIF, styleValue);
+                    if (style != null) styleValue = style.getValue();
+                    // Sync Typeface with onDraw: use sans-serif-condensed
+                    Typeface tf = Typeface.create("sans-serif-condensed", styleValue);
                     mPaint.setTypeface(tf);
 
                     float minScaleX = 0.7f;
@@ -313,86 +359,80 @@ public class EWBSAlarmOverlayView extends View {
 
                     float measuredWidth = mPaint.measureText(textContent);
 
+                    // Visual Char Width logic:
+                    // Use scaled JSON width (sCharWidth * hScale) as the authoritative layout width.
+                    // This ensures:
+                    // 1. Correct wrapping (based on protocol width).
+                    // 2. Correct spacing (no huge gaps if char is narrow).
+                    // 3. Consistency with original logic.
+
                     float visualCharWidth;
-                    if (textContent != null && textContent.trim().length() > 0) {
-                        // visible text: measuredWidth already includes textScaleX
-                        visualCharWidth = measuredWidth;
+                    if (rawCharWidth > 0) {
+                        visualCharWidth = sCharWidth * hScale;
                     } else {
-                        // Space or Empty: scale the raw JSON width
-                        visualCharWidth = (char_width > 0) ? char_width * hScale : measuredWidth;
+                        visualCharWidth = measuredWidth;
                     }
 
-                    // Spacing is from JSON (unscaled), so scale it
-                    float visualSpacing = charHorizontalSpacing * hScale;
+                    // Stride for cursor
+                    // nextX = previousX + previousCharWidth + spacing
+                    // Apply hScale to spacing as well.
+                    float effectiveSpacing = sHSpacing * hScale;
+                    float effectiveVSpacing = sVSpacing * vScale;
 
-                    // Stride includes spacing.
-                    float itemStride = visualCharWidth + visualSpacing;
+                    // height = sCharHeight + sVSpacing.
 
-                    // Check for wrap using only the character width (ignore trailing spacing).
-                    // Rule: If char fits, draw it. Spacing can hang off edge.
-                    // Rule: Next line starts flush (startX), no indent.
-                    if (cursorX + visualCharWidth > plane_width) {
-                        cursorX = startX;
-                        cursorY += scaledH + scaledSpaceY;
+                    float itemStride = visualCharWidth + effectiveSpacing;
+                    float itemHeight = sCharHeight * vScale+ effectiveVSpacing;
+
+                    // Auto Line Wrapping
+                    // Check: currentX + charWidth > region displayable width
+                    // We check against regionStartX + regionWidth
+                    // If regionWidth is effectively "infinite" (default 1280 scaled), this wraps at screen edge.
+                    float rightEdge = regionStartX + regionWidth;
+
+                    // If visualCharWidth is 0 (BOM), don't wrap.
+                    if (visualCharWidth > 0 && cursorX + visualCharWidth > rightEdge && j > 0) {
+                        cursorX = regionStartX;
+                        cursorY += itemHeight; // Use full item height for line advance
+
+                        // Create new line for drawing organization
                         currentLine = new TextLine();
                         mTextLines.add(currentLine);
                     }
-                    if (currentLine != null) {
-                        TextChar textChar = new TextChar(
-                                textContent,
-                                cursorX,
-                                cursorY,
-                                itemStride, // Background includes spacing
-                                scaledH + scaledSpaceY,
-                                getABGRbyARGB(strokeColor),
-                                getABGRbyARGB(textColor),
-                                getABGRbyARGB(backgroundColor),
-                                textStyle,
-                                textSizePx,
-                                enclosureStyle,
-                                charHeight,
-                                charHorizontalScale,
-                                charHorizontalSpacing,
-                                charVerticalScale,
-                                charVerticalSpacing,
-                                char_width,
-                                codepoint,
-                                drcsCode,
-                                puaCodepoint,
-                                type,
-                                correctedScaleX);
 
-                        currentLine.chars.add(textChar);
+                    int finalBgColor = getABGRbyARGB(backgroundColor);
+                    if (finalBgColor == 0 || (finalBgColor & 0xFF000000) == 0) {
+                        finalBgColor = 0xFFFF0000;
                     }
 
-                    // Advance cursor by full stride
+                    TextChar textChar = new TextChar(
+                            textContent,
+                            cursorX,
+                            cursorY,
+                            itemStride, // Width for background includes horizontal spacing
+                            itemHeight, // Height for background includes vertical spacing
+                            getABGRbyARGB(strokeColor),
+                            getABGRbyARGB(textColor),
+                            finalBgColor,
+                            textStyle,
+                            textSizePx,
+                            enclosureStyle,
+                            (int)sCharHeight,
+                            charHorizontalScale,
+                            (int)sHSpacing,
+                            charVerticalScale,
+                            (int)sVSpacing,
+                            (int)sCharWidth,
+                            codepoint,
+                            drcsCode,
+                            puaCodepoint,
+                            type,
+                            correctedScaleX);
+
+                    currentLine.chars.add(textChar);
+
+                    // Advance cursor
                     cursorX += itemStride;
-                }
-            }
-
-            if (mScreenWidth < plane_width) {
-                // Post-layout global scaling to ensure no line exceeds plane_width
-                // (Shrink-to-fit)
-                float maxReachedX = 0;
-                for (TextLine line : mTextLines) {
-                    for (TextChar c : line.chars) {
-                        float rightEdge = c.x + c.width;
-                        if (rightEdge > maxReachedX) {
-                            maxReachedX = rightEdge;
-                        }
-                    }
-                }
-
-                // If the text layout overflows the plane width
-                if (maxReachedX > plane_width && plane_width > 0) {
-                    float fitScale = (float) plane_width / maxReachedX;
-                    for (TextLine line : mTextLines) {
-                        for (TextChar c : line.chars) {
-                            c.x *= fitScale;
-                            c.width *= fitScale;
-                            c.textScaleX *= fitScale;
-                        }
-                    }
                 }
             }
 
@@ -417,6 +457,7 @@ public class EWBSAlarmOverlayView extends View {
                 continue;
 
             // 1. Draw Backgrounds (Merged by line)
+            // Restore original merging logic for continuous background
             int startIndex = 0;
             while (startIndex < line.chars.size()) {
                 TextChar startChar = line.chars.get(startIndex);
@@ -434,9 +475,9 @@ public class EWBSAlarmOverlayView extends View {
                     TextChar endChar = line.chars.get(endIndex - 1);
                     mPaint.setStyle(Paint.Style.FILL);
                     mPaint.setColor(currentColor);
+
                     // Union: Start X to End Char's X + Width
-                    // Height: Use startChar.height which is now Measured Height.
-                    // c.y is Top of line (cursorY).
+                    // Note: c.width now stores itemStride (visualWidth + spacing) as per restoration
                     canvas.drawRect(startChar.x, startChar.y, endChar.x + endChar.width, startChar.y + startChar.height,
                             mPaint);
                 }
