@@ -5797,6 +5797,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         // inputBundle.putString(ConstantManager.VALUE_CI_PLUS_EVENT_DETAIL, event);
                         sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, inputBundle);
                         mCiAuthenticatedStatus = true;
+                        writeSysFs("/sys/class/remote0/amremote0/filter", "1");
                     } catch (Exception e) {
                         Log.d(TAG, "IgnoreUserInput Exception = " + e.getMessage());
                     }
@@ -5808,6 +5809,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         inputBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_RECEIVE_INPUT);
                         sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, inputBundle);
                         mCiAuthenticatedStatus = false;
+                        writeSysFs("/sys/class/remote0/amremote0/filter", "0");
                     } catch (Exception e) {
                         Log.d(TAG, "IgnoreUserInput Exception = " + e.getMessage());
                     }
