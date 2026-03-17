@@ -491,6 +491,7 @@ jobject Am_tuner_getFrontendInfo(int tunerClientId) {
         wFrontendInfo = env->NewWeakGlobalRef(frontendInfo);
         env->DeleteLocalRef(frontendInfo);
     }
+    nativeClearException(env);
     ReleaseEnv(attached);
 
     ALOGE("End:%s", __FUNCTION__);
@@ -592,6 +593,7 @@ jint Am_tuner_cancelScanning(int tunerClientId) {
         return INVALID_VALUE;
     }
     jint result = env->CallIntMethod(tuner, gTunerFields.cancelScanning);
+    nativeClearException(env);
     ReleaseEnv(attached);
 
     ALOGE("End:%s, result:%d", __FUNCTION__, result);
@@ -655,6 +657,7 @@ jobject Am_tuner_getFrontendStatus(int tunerClientId, jintArray statusTypes) {
         wFrontendStatus = env->NewWeakGlobalRef(frontendStatus);
         env->DeleteLocalRef(frontendStatus);
     }
+    nativeClearException(env);
     ReleaseEnv(attached);
 
     ALOGE("End:%s", __FUNCTION__);

@@ -27,15 +27,27 @@ jobject analog_utils_getAnalogFrontendSettingsObject(JNIEnv *env, Analog_Fronten
     }
 
     jclass analogSettingClass = env->FindClass(ANALOG_FRONTEND_SETTING_CLASS);
+    if (NULL == analogSettingClass) {
+        ALOGD("%s : test fail, analog setting class not found", __FUNCTION__);
+        return NULL;
+    }
     jmethodID analogSettingInit;
     jobject analogSettingObject;
 
     if (ANDROID_SDK_R < Am_tuner_getAndroidVersion()) {
         analogSettingInit = env->GetMethodID(analogSettingClass, "<init>", "(JIII)V");
+        if (NULL == analogSettingInit) {
+            ALOGD("%s : test fail, analog setting init method not found", __FUNCTION__);
+            return NULL;
+        }
         analogSettingObject = env->NewObject(analogSettingClass, analogSettingInit, (jlong)analogFrontendSettings.frequency, analogFrontendSettings.signalType,
                                                  analogFrontendSettings.sifStandard, analogFrontendSettings.atfFlag);
     } else {
         analogSettingInit = env->GetMethodID(analogSettingClass, "<init>", "(III)V");
+        if (NULL == analogSettingInit) {
+            ALOGD("%s : test fail, analog setting init method not found", __FUNCTION__);
+            return NULL;
+        }
         analogSettingObject = env->NewObject(analogSettingClass, analogSettingInit, (int)analogFrontendSettings.frequency,
                                                  analogFrontendSettings.signalType, analogFrontendSettings.sifStandard);
     }
