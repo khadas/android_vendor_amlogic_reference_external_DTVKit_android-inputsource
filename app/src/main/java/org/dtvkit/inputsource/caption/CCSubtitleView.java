@@ -25,10 +25,10 @@ import java.util.Locale;
  */
 public class CCSubtitleView extends ViewGroup {
     private static final String TAG = "CCSubtitleView";
-    private static CaptioningManager mCaptioningManager = null;
+    private CaptioningManager mCaptioningManager = null;
     private CcImplement mCcImplement = null; //mCcImplement = null;
     private CcImplement.CaptionWindow mCaptionWindow = null;
-    private static SystemControlManager mSystemControlManager;
+    private SystemControlManager mSystemControlManager;
     private static final Object lock = new Object();
     private static String mJsonStr;
     private static boolean mUpdateViewByJson;
@@ -36,6 +36,63 @@ public class CCSubtitleView extends ViewGroup {
     public static final int SUB_VIEW_SHOW = 1;
     public static final int SUB_VIEW_CLEAN = 2;
     public static final int SUB_VIEW_FLASH = 3;
+
+    private final CaptioningManager.CaptioningChangeListener mCaptioningChangeListener = new CaptioningManager.CaptioningChangeListener() {
+        @Override
+        public void onEnabledChanged(boolean enabled) {
+            super.onEnabledChanged(enabled);
+            Log.e(TAG, "onEnabledChanged from " + mCcImplement.cc_setting.is_enabled + " to " + mCaptioningManager.isEnabled());
+            mCcImplement.cc_setting.is_enabled = mCaptioningManager.isEnabled();
+            if (enabled) {
+                mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
+            }
+        }
+
+        @Override
+        public void onFontScaleChanged(float fontScale) {
+            super.onFontScaleChanged(fontScale);
+            Log.e(TAG, "onFontScaleChanged");
+            mCcImplement.cc_setting.font_scale = mCaptioningManager.getFontScale();
+            if (mCcImplement.cc_setting.is_enabled) {
+                mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
+            }
+        }
+
+        @Override
+        public void onLocaleChanged(Locale locale) {
+            super.onLocaleChanged(locale);
+            Log.e(TAG, "onLocaleChanged");
+            mCcImplement.cc_setting.cc_locale = mCaptioningManager.getLocale();
+            if (mCcImplement.cc_setting.is_enabled) {
+                mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
+            }
+        }
+
+        @Override
+        public void onUserStyleChanged(@NonNull CaptioningManager.CaptionStyle userStyle) {
+            super.onUserStyleChanged(userStyle);
+            Log.e(TAG, "onUserStyleChange");
+            mCcImplement.cc_setting.has_foreground_color = userStyle.hasForegroundColor();
+            mCcImplement.cc_setting.has_background_color = userStyle.hasBackgroundColor();
+            mCcImplement.cc_setting.has_window_color = userStyle.hasWindowColor();
+            mCcImplement.cc_setting.has_edge_color = userStyle.hasEdgeColor();
+            mCcImplement.cc_setting.has_edge_type = userStyle.hasEdgeType();
+            mCcImplement.cc_setting.edge_type = userStyle.edgeType;
+            mCcImplement.cc_setting.edge_color = userStyle.edgeColor;
+            mCcImplement.cc_setting.foreground_color = userStyle.foregroundColor;
+            mCcImplement.cc_setting.foreground_opacity = userStyle.foregroundColor >>> 24;
+            mCcImplement.cc_setting.background_color = userStyle.backgroundColor;
+            mCcImplement.cc_setting.background_opacity = userStyle.backgroundColor >>> 24;
+            mCcImplement.cc_setting.window_color = userStyle.windowColor;
+            mCcImplement.cc_setting.window_opacity = userStyle.windowColor >>> 24;
+            /* Typeface is obsolete, we use local font */
+            mCcImplement.cc_setting.type_face = userStyle.getTypeface();
+            if (mCcImplement.cc_setting.is_enabled) {
+                mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
+            }
+
+        }
+    };
 
     private void init(Context context) {
         synchronized (lock) {
@@ -45,62 +102,6 @@ public class CCSubtitleView extends ViewGroup {
                 mCcImplement    = new CcImplement(context, mCcSubtitleFont);
                 mCaptionWindow  = mCcImplement.new CaptionWindow(context, CCSubtitleView.this);
                 mCaptioningManager = (CaptioningManager) context.getSystemService(Context.CAPTIONING_SERVICE);
-                mCaptioningManager.addCaptioningChangeListener(new CaptioningManager.CaptioningChangeListener() {
-                    @Override
-                    public void onEnabledChanged(boolean enabled) {
-                        super.onEnabledChanged(enabled);
-                        Log.e(TAG, "onEnabledChanged from " + mCcImplement.cc_setting.is_enabled + " to " + mCaptioningManager.isEnabled());
-                        mCcImplement.cc_setting.is_enabled = mCaptioningManager.isEnabled();
-                        if (enabled) {
-                            mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
-                        }
-                    }
-
-                    @Override
-                    public void onFontScaleChanged(float fontScale) {
-                        super.onFontScaleChanged(fontScale);
-                        Log.e(TAG, "onFontScaleChanged");
-                        mCcImplement.cc_setting.font_scale = mCaptioningManager.getFontScale();
-                        if (mCcImplement.cc_setting.is_enabled) {
-                            mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
-                        }
-                    }
-
-                    @Override
-                    public void onLocaleChanged(Locale locale) {
-                        super.onLocaleChanged(locale);
-                        Log.e(TAG, "onLocaleChanged");
-                        mCcImplement.cc_setting.cc_locale = mCaptioningManager.getLocale();
-                        if (mCcImplement.cc_setting.is_enabled) {
-                            mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
-                        }
-                    }
-
-                    @Override
-                    public void onUserStyleChanged(@NonNull CaptioningManager.CaptionStyle userStyle) {
-                        super.onUserStyleChanged(userStyle);
-                        Log.e(TAG, "onUserStyleChange");
-                        mCcImplement.cc_setting.has_foreground_color = userStyle.hasForegroundColor();
-                        mCcImplement.cc_setting.has_background_color = userStyle.hasBackgroundColor();
-                        mCcImplement.cc_setting.has_window_color = userStyle.hasWindowColor();
-                        mCcImplement.cc_setting.has_edge_color = userStyle.hasEdgeColor();
-                        mCcImplement.cc_setting.has_edge_type = userStyle.hasEdgeType();
-                        mCcImplement.cc_setting.edge_type = userStyle.edgeType;
-                        mCcImplement.cc_setting.edge_color = userStyle.edgeColor;
-                        mCcImplement.cc_setting.foreground_color = userStyle.foregroundColor;
-                        mCcImplement.cc_setting.foreground_opacity = userStyle.foregroundColor >>> 24;
-                        mCcImplement.cc_setting.background_color = userStyle.backgroundColor;
-                        mCcImplement.cc_setting.background_opacity = userStyle.backgroundColor >>> 24;
-                        mCcImplement.cc_setting.window_color = userStyle.windowColor;
-                        mCcImplement.cc_setting.window_opacity = userStyle.windowColor >>> 24;
-                        /* Typeface is obsolete, we use local font */
-                        mCcImplement.cc_setting.type_face = userStyle.getTypeface();
-                        if (mCcImplement.cc_setting.is_enabled) {
-                            mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
-                        }
-
-                    }
-                });
                 mCcImplement.cc_setting.UpdateCcSetting(mCaptioningManager);
                 mCcImplement.use_default = mCcImplement.cc_setting.isDefaultSetting();
 
@@ -149,12 +150,19 @@ public class CCSubtitleView extends ViewGroup {
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         registerObserver(getContext());
+        if (mCaptioningManager != null) {
+            mCaptioningManager.addCaptioningChangeListener(mCaptioningChangeListener);
+        }
     }
 
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         unregisterObserver(getContext());
+        if (mCaptioningManager != null) {
+            mCaptioningManager.removeCaptioningChangeListener(mCaptioningChangeListener);
+        }
+        mHandler.removeCallbacksAndMessages(null);
     }
 
     @Override
