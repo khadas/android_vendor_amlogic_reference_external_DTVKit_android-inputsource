@@ -1165,7 +1165,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "createHbbTvManager not dvb source");
             return;
         }
-        if (FeatureUtil.getFeatureSupportHbbTV()) {
+        if (FeatureUtil.getFeatureSupportHbbTV() && !FeatureUtil.getSupportTvInterActiveViewFramework()) {
             mHbbTvManager = JarWrapperFactory.getInstance().getWrapper(HbbTvManagerWrapper.class);
             if (this.mHbbTvManager == null) {
                 Log.e(TAG, "mHbbTvManager Wrapper init failed");
@@ -10831,11 +10831,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         return PropSettingManager.getBoolean("vendor.tv.dtv.tf.priority_high", false);
     }
 
-    private boolean getFeatureSupportHbbTV() {
+    public static boolean getFeatureSupportHbbTV() {
         boolean isSupport = PropSettingManager.getBoolean("vendor.tv.dtv.hbbtv.enable", false);
         Log.d(TAG, "getFeatureSupportHbbTV: " + isSupport);
         return isSupport;
     }
+
+    public static boolean getSupportTvInterActiveViewFramework() {
+        boolean isSupport = PropSettingManager.getBoolean("vendor.tv.dtv.hbbtv.support.tiaf", false);
+        Log.d(TAG, "getSupportTvInterActiveViewFramework: " + isSupport);
+        return isSupport;
+     }
 */
     private Boolean shouldExposedPipTvInput() {
         if (!FeatureUtil.getFeatureSupportPip()) {

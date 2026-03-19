@@ -71,6 +71,11 @@ public class FeatureUtil {
         return isSupport;
     }
 
+    public static boolean getSupportTvInterActiveViewFramework() {
+        boolean isSupport = PropSettingManager.getBoolean("vendor.tv.dtv.hbbtv.support.tiaf", false);
+        Log.d(TAG, "getSupportTvInterActiveViewFramework: " + isSupport);
+        return isSupport;
+     }
     /*
      * ff000000 represent alpha = 0Xff, R = 0, G = 0, B = O
      */

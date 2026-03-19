@@ -28,6 +28,7 @@ LOCAL_STATIC_JAVA_LIBRARIES += \
    guava-android-31 \
    com.amlogic.wrapper
 
+
 # $(warning "LOCAL_STATIC_JAVA_LIBRARIES com.amlogic.hbbtv.opapp")
 # LOCAL_STATIC_JAVA_LIBRARIES += \
 #     com.amlogic.hbbtv.opapp
@@ -88,16 +89,18 @@ LOCAL_FULL_LIBS_MANIFEST_FILES := \
   $(LOCAL_PATH)/AndroidManifest-alarm-permissions.xml
 endif
 
-ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
-    LOCAL_JNI_SHARED_LIBRARIES += liborg.orbtv.orblibrary.native
-    ifeq ($(PRODUCT_SUPPORT_HBBTV_204),true)
-        LOCAL_JNI_SHARED_LIBRARIES += libopapp_security_jni
-        LOCAL_JNI_SHARED_LIBRARIES += liborblib_security_jni
-    endif
-    HBBTV_RELEASE_PATH := $(LOCAL_PATH)/../../../../../../prebuilt/hbbtv-service-release
-    ifneq (,$(wildcard $(HBBTV_RELEASE_PATH)))
-        $(info "import amlwebview module")
-        LOCAL_REQUIRED_MODULES += AmlogicWebView
+ifneq ($(PRODUCT_SUPPORT_TIAF), true)
+    ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
+        LOCAL_JNI_SHARED_LIBRARIES += liborg.orbtv.orblibrary.native
+        ifeq ($(PRODUCT_SUPPORT_HBBTV_204),true)
+            LOCAL_JNI_SHARED_LIBRARIES += libopapp_security_jni
+            LOCAL_JNI_SHARED_LIBRARIES += liborblib_security_jni
+        endif
+        HBBTV_RELEASE_PATH := $(LOCAL_PATH)/../../../../../../prebuilt/hbbtv-service-release
+        ifneq (,$(wildcard $(HBBTV_RELEASE_PATH)))
+            $(info "import amlwebview module")
+            LOCAL_REQUIRED_MODULES += AmlogicWebView
+        endif
     endif
 endif
 
