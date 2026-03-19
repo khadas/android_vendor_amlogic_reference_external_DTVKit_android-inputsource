@@ -258,7 +258,8 @@ public class CommandRequestExecutor extends BroadcastRequestExecutor {
         String type = request.getArgumentType();
         Log.d(TAG, "enableHbbtv args : " + args+ " type : " + type);
         mHbbTvManager.setHbbTvFeatureEnabled(Boolean.valueOf(args));
-        commandRequestResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, args, type);
+        String status = String.valueOf(mHbbTvManager.isHbbTvApplicationRunning());
+        commandRequestResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, status, type);
     }
 
     private void setHbbtvVisibility(String args, String name) {
