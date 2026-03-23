@@ -83,6 +83,11 @@ include $(LOCAL_PATH)/orb/android/orblibrary/src/main/Android.mk \
 endif
 
 else
+$(info "USE_STANDALONE_WEBVIEW=$(USE_STANDALONE_WEBVIEW)")
+ifeq ($(USE_STANDALONE_WEBVIEW), false)
 include $(LOCAL_PATH)/hbbtv_204.mk
+else
+include $(LOCAL_PATH)/hbbtv_204_standalone.mk
+endif
 
 endif

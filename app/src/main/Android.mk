@@ -21,6 +21,8 @@ LOCAL_RESOURCE_DIR := frameworks/support/leanback/src/main/res \
    $(LOCAL_PATH)/res \
    $(LOCAL_PATH)/droidlogic/res
 
+LOCAL_UNCOMPRESSED_EXTENSIONS := dat,pak,so,bin,arsc
+LOCAL_AAPT_FLAGS := -0 dat -0 pak -0 so -0 bin -0 arsc
 LOCAL_STATIC_JAVA_LIBRARIES += \
    androidx.annotation_annotation \
    companionlibrary \
