@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.droidlogic.dtvkit.inputsource">
     <uses-sdk
-        android:minSdkVersion="28" />
+        android:minSdkVersion="34" />
     <uses-feature
         android:name="android.software.live_tv"
         android:required="true" />

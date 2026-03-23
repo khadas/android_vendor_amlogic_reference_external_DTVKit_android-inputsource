@@ -309,10 +309,6 @@ public class RecordedProgram {
     }
 
     public static RecordedProgram fromJson(JSONObject object, int diskId, String mountPath, String inputId, long id, boolean isLocked) {
-        if (object.optLong("length") == 0) {
-            Log.w(TAG, "skip invalid length," + object);
-            return null;
-        }
         String title = object.optString("name");
         if (TextUtils.isEmpty(title)) {
             title = object.optString("service");
@@ -408,6 +404,17 @@ public class RecordedProgram {
         public Builder(RecordedProgram other) {
             mRecordedProgram = new RecordedProgram();
             mRecordedProgram.copyFrom(other);
+        }
+
+        /**
+         * Creates a new Builder object with values copied from another RecordedProgram.
+         * @param updatedProgram The RecordedProgram you're copying from.
+         */
+        public Builder(RecordedProgram updatedProgram, long id, long channelId) {
+            mRecordedProgram = new RecordedProgram();
+            mRecordedProgram.copyFrom(updatedProgram);
+            mRecordedProgram.mId = id;
+            mRecordedProgram.mChannelId = channelId;
         }
 
         /**

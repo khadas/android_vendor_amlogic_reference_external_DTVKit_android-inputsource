@@ -8,19 +8,19 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.ConnectivityManager;
+import android.net.InetAddresses;
 import android.net.LinkProperties;
 import android.net.Network;
-import android.text.TextUtils;
+import android.os.storage.StorageManager;
+import android.os.storage.StorageVolume;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 
-import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.inputsource.CiPowerMonitor;
 import com.droidlogic.dtvkit.inputsource.DataManager;
 import com.droidlogic.dtvkit.inputsource.DtvkitBackGroundSearch;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
-import com.droidlogic.fragment.DvbsParameterManager;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.settings.SysSettingManager;
@@ -30,12 +30,13 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.util.Date;
-import java.util.concurrent.TimeUnit;
-import java.util.Locale;
+import java.io.File;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import android.net.InetAddresses;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 /* manager global broadcast along with app lifecycle */
 public class GlobalBroadcastManager {
@@ -71,6 +72,8 @@ public class GlobalBroadcastManager {
 
         setDnsProp();
         updateTvSource();
+
+        new Thread(this::initPvrDisk).start();
     }
 
     @NonNull
@@ -165,28 +168,46 @@ public class GlobalBroadcastManager {
                 return;
             }
             String action = intent.getAction();
-            if (action.equals(Intent.ACTION_MEDIA_MOUNTED)) {
-                String mountPath = intent.getData().getPath();
-                Log.d(TAG, "mStorageEventReceiver mountPath = " + mountPath);
-                if (FeatureUtil.getFeatureSupportNewTvApp() && SysSettingManager.isStoragePath(mountPath)) {
-                    if (FeatureUtil.getFeatureSupportTunerFramework()) {
-                        mountPath = mountPath + "/" + SysSettingManager.PVR_DEFAULT_FOLDER + "/";
-                    } else {
-                        mountPath = SysSettingManager.convertStoragePathToMediaPath(mountPath)
-                                + "/" + SysSettingManager.PVR_DEFAULT_FOLDER;
-                    }
-                    recordingAddDiskPath(mountPath);
-                    String pvrPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
-                    if (TextUtils.isEmpty(pvrPath) || DataManager.PVR_DEFAULT_PATH.equals(pvrPath)) {
-                        mDataManager.saveStringParameters(DataManager.KEY_PVR_RECORD_PATH, mountPath);
-                        recordingSetDefaultDisk(mountPath);
-                    }
+            if (!Intent.ACTION_MEDIA_MOUNTED.equals(action) || intent.getData() == null) {
+                return;
+            }
+            String mountPath = intent.getData().getPath();
+            if (SysSettingManager.isStoragePath(mountPath)) {
+                if (FeatureUtil.getFeatureSupportTunerFramework()) {
+                    mountPath = mountPath + "/" + SysSettingManager.PVR_DEFAULT_FOLDER;
+                } else {
+                    mountPath = SysSettingManager.convertStoragePathToMediaPath(mountPath)
+                            + "/" + SysSettingManager.PVR_DEFAULT_FOLDER;
                 }
             } else {
-                Log.d(TAG, "mStorageEventReceiver other action");
+                return;
             }
+            addDiskToPvrModule(mountPath);
         }
     };
+
+    private void initPvrDisk() {
+        StorageManager sm = mContext.getSystemService(StorageManager.class);
+
+        List<StorageVolume> volumes = sm.getStorageVolumes();
+        for (StorageVolume volume : volumes) {
+            File f = volume.getDirectory();
+            if (f != null && volume.isRemovable()) {
+                Log.d(TAG, "volume=" + f.getAbsolutePath());
+                addDiskToPvrModule(f.getAbsolutePath());
+            }
+        }
+    }
+
+    private void addDiskToPvrModule(String pvr_record_path) {
+        try {
+            Log.d(TAG, "addDiskPath: " + pvr_record_path);
+            JSONArray args = new JSONArray();
+            args.put(pvr_record_path);
+            DtvkitGlueClient.getInstance().request("Recording.addDiskPath", args);
+        } catch (Exception ignore) {
+        }
+    }
 
     private void setDnsProp() {
         Log.d(TAG, "setDnsProp network change action");
@@ -287,31 +308,5 @@ public class GlobalBroadcastManager {
     private void dvbSetLocalLanguage(String language) {
         mParameterManager.dvbSetLocalLanguage(language);
         mParameterManager.setCIHostLanguageId(language);
-    }
-
-    private boolean recordingAddDiskPath(String diskPath) {
-        try {
-            Log.d(TAG, "addDiskPath: " + diskPath);
-            JSONArray args = new JSONArray();
-            args.put(diskPath);
-            DtvkitGlueClient.getInstance().request("Recording.addDiskPath", args);
-            return true;
-        } catch (Exception e) {
-            Log.e(TAG, "recordingAddDiskPath = " + e.getMessage());
-            return false;
-        }
-    }
-
-    private boolean recordingSetDefaultDisk(String disk_path) {
-        try {
-            Log.d(TAG, "setDefaultDisk: " + disk_path);
-            JSONArray args = new JSONArray();
-            args.put(disk_path);
-            DtvkitGlueClient.getInstance().request("Recording.setDefaultDisk", args);
-            return true;
-        } catch (Exception e) {
-            Log.e(TAG, "recordingSetDefaultDisk = " + e.getMessage());
-            return false;
-        }
     }
 }

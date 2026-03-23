@@ -919,11 +919,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     //dtvkit tune session message 51~100
 
-    //dtvkit tune record session message 101~150
-    protected static final int MSG_UPDATE_RECORDING_FROM_DTVKIT = 101;
-
-    protected static final int MSG_UPDATE_RECORDING_PROGRAM_DELAY = 500;
-
     private void initInputThreadHandler() {
         mInputThreadHandler = new Handler(mHandlerThread.getLooper(), (msg) -> {
             long startSystemMills = System.currentTimeMillis();
@@ -951,10 +946,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 case MSG_UPDATE_DTVKIT_DATABASE: {
                     updateDtvkitDatabase();
-                    break;
-                }
-                case MSG_UPDATE_RECORDING_FROM_DTVKIT: {
-                    recordingGetListOfRecordingsAsync(String.valueOf(msg.obj));
                     break;
                 }
                 case MSG_START_MONITOR_SYNCING: {
@@ -1128,7 +1119,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         Log.d(TAG, "initDtvkitTvInput start");
         mSysSettingManager = new SysSettingManager(this);
         mDataManager = new DataManager(this);
-        sendGetRecordingListMsg("initDtvkitTvInput");
         mSystemControlEvent = SystemControlEvent.getInstance(null);
         mSystemControlEvent.setDisplayModeListener(this);
         if (mSystemControlManager != null) {
@@ -1141,7 +1131,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
         updateRecorderNumber();
         sendEmptyMessageToInputThreadHandler(MSG_CHECK_DTVKIT_SATELLITE);
-        resetRecordingPath();
 
         int subFlg = getSubtitleFlag();
         if (subFlg >= SUBTITLE_CTL_HK_DVB_SUB) {
@@ -1938,14 +1927,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     };
 
-    private void sendGetRecordingListMsg(String fromWho) {
-        if (mInputThreadHandler != null) {
-            mInputThreadHandler.removeMessages(MSG_UPDATE_RECORDING_FROM_DTVKIT);
-            Message msg = mInputThreadHandler.obtainMessage(MSG_UPDATE_RECORDING_FROM_DTVKIT, 0, 0, fromWho);
-            mInputThreadHandler.sendMessageDelayed(msg, MSG_UPDATE_RECORDING_PROGRAM_DELAY);
-        }
-    }
-
     @Override
     public RecordingSession onCreateRecordingSession(String inputId) {
         Log.d(TAG, "onCreateRecordingSession initDtvkitTvInput");
@@ -2116,16 +2097,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
             mTuned = false;
             mRecordingStarted = false;
-
-            DtvkitTvInputSession session = getMainTunerSession();
-            if (session != null) {
-                //need to reset record path as path may be set certain playing
-                if (FeatureUtil.getFeatureSupportNewTvApp()) {
-                    resetRecordingPath();
-                }
-            } else {
-                resetRecordingPath();
-            }
+            resetRecordingPath();
             numActiveRecordings = recordingGetNumActiveRecordings();
             Log.i(TAG, "numActiveRecordings: " + numActiveRecordings);
 
@@ -3351,7 +3323,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
 
                 playerSetTimeshiftBufferSize(getTimeshiftBufferSizeMins(), getTimeshiftBufferSizeMBs());
-                resetRecordingPath();
             }
         }
 
@@ -6687,23 +6658,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             mMainHandle.sendMessageDelayed(message, 0);
                         }
                         break;
-                    case MSG_CHECK_REC_PATH:
-                        if (resetRecordingPath() || (msg.arg2 == 1)/*start*/) {
-                            /* path changed */
-                            tryStartTimeshifting();
-                        }
-                        monitorTimeshiftRecordingPathAndTryRestart(true, false, false);
-                        break;
-                    case MSG_CHECK_REC_PATH_DIRECTLY:
-                        //avoid message removed in some case
-                        resetRecordingPath();
-                        tryStartTimeshifting();
-                        monitorTimeshiftRecordingPathAndTryRestart(true, false, false);
-                        break;
                     case MSG_SEND_DISPLAY_STREAM_CHANGE_DIALOG:
                         break;
                     case MSG_TRY_START_TIMESHIFT:
-                        resetRecordingPath();
                         tryStartTimeshifting();
                         break;
                     case MSG_TRY_STOP_TIMESHIFT:
@@ -7539,6 +7496,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private void tryStartTimeshifting() {
             boolean success = false;
             if (FeatureUtil.getFeatureSupportTimeshifting()) {
+                resetRecordingPath();
                 initDvrTimeshiftTuner();
                 if (timeshiftRecorderState == RecorderState.STOPPED) {
                     numActiveRecordings = recordingGetNumActiveRecordings();
@@ -7607,22 +7565,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             } else {
                 notifyTimeShiftStatusChanged(TvInputManager.TIME_SHIFT_STATUS_UNAVAILABLE);
-            }
-        }
-
-        private void monitorTimeshiftRecordingPathAndTryRestart(boolean on, boolean now,
-                                                                boolean start) {
-            /*monitor the rec path*/
-            if (mHandlerThreadHandle != null) {
-                Log.d(TAG, "monitorTimeshiftRecordingPathAndTryRestart on = " + on
-                        + ", now = " + now + ", start = " + start);
-                if (mHandlerThreadHandle.hasMessages(MSG_CHECK_REC_PATH)) {
-                    mHandlerThreadHandle.removeMessages(MSG_CHECK_REC_PATH);//remove pending message
-                }
-                if (on) {
-                    Message mess = mHandlerThreadHandle.obtainMessage(now ? MSG_CHECK_REC_PATH_DIRECTLY : MSG_CHECK_REC_PATH, on ? 1 : 0, start ? 1 : 0);
-                    boolean info = mHandlerThreadHandle.sendMessageDelayed(mess, now ? 0 : MSG_CHECK_REC_PATH_PERIOD);
-                }
             }
         }
 
@@ -8541,41 +8483,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
-    private boolean resetRecordingPath() {
-        String newPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
+    private void resetRecordingPath() {
+        String path = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
         boolean changed = false;
-        String path;
+        String newPath;
 
         //To support upgrade between dtvkit server and atf, need change pvr path
-        if (true == FeatureUtil.getFeatureSupportTunerFramework()) {
-            newPath = SysSettingManager.convertMediaPathToMountedPath(newPath);
-            path = newPath;
+        if (FeatureUtil.getFeatureSupportTunerFramework()) {
+            newPath = SysSettingManager.convertMediaPathToMountedPath(path);
         } else {
-            newPath = SysSettingManager.convertStoragePathToMediaPath(newPath);
-            path = SysSettingManager.convertMediaPathToMountedPath(newPath);
+            newPath = SysSettingManager.convertStoragePathToMediaPath(path);
         }
-
         Log.d(TAG, "resetRecordingPath path : " + path + " |newPath : " + newPath);
-        // isMountedPathAvailable may Time consumption.
-        if (!TextUtils.isEmpty(path) && !SysSettingManager.isMountedPathAvailable(path) && !FeatureUtil.getFeatureSupportNewTvApp()) {
-            Log.d(TAG, "removable device has been moved and use default path");
-            newPath = DataManager.PVR_DEFAULT_PATH;
-            mDataManager.saveStringParameters(DataManager.KEY_PVR_RECORD_PATH, newPath);
-            changed = true;
-        } else {
-            Log.d(TAG, "resetRecordingPath newLiveTv can set default path");
-        }
-        if (FeatureUtil.getFeatureSupportNewTvApp()) {
-            if (TextUtils.isEmpty(newPath) || DataManager.PVR_DEFAULT_PATH.equals(newPath)) {
-                Log.d(TAG, "sei livetv support removable storage only");
-                return false;
-            } else {
-                Log.d(TAG, "resetRecordingPath newLiveTv newPath = " + newPath);
-            }
-        }
         recordingAddDiskPath(newPath);
         recordingSetDefaultDisk(newPath);
-        return changed;
     }
 
     private String getChannelInternalDvbUri(Channel channel) {
@@ -10786,28 +10707,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.e(TAG, e.getMessage());
         }
         return numberOfRecorders;
-    }
-
-    @SuppressWarnings("unused")
-    private JSONArray recordingGetListOfRecordings() {
-        JSONArray recordings = null;
-        try {
-            JSONArray args = new JSONArray();
-            recordings = DtvkitGlueClient.getInstance().request("Recording.getListOfRecordings", args).getJSONArray("data");
-        } catch (Exception e) {
-            Log.e(TAG, e.getMessage());
-        }
-        return recordings;
-    }
-
-    private void recordingGetListOfRecordingsAsync(String fromWho) {
-        try {
-            Log.d(TAG, "recordingGetListOfRecordingsAsync from " + fromWho);
-            JSONArray args = new JSONArray();
-            DtvkitGlueClient.getInstance().request("Recording.getListOfRecordingsAsync", args);
-        } catch (Exception e) {
-            Log.e(TAG, e.getMessage());
-        }
     }
 
     private boolean recordingRemoveRecording(String uri) {

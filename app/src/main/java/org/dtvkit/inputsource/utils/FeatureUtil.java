@@ -116,4 +116,8 @@ public class FeatureUtil {
     public static boolean isReferencePlusTv() {
         return PropSettingManager.getInt("ro.vendor.platform.is.gtv_tv_ref", 0) == 1;
     }
+
+    public static int getDvrNumber() {
+        return PropSettingManager.getInt("ro.vendor.platform.dvr.number", 100);
+    }
 }
