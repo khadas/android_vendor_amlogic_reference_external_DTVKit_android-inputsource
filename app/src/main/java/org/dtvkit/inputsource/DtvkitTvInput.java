@@ -3796,6 +3796,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         DroidAudioManager.DROID_AUDIO_CMD_AD_SWITCH_ENABLE, mAudioADAutoStart ? 1 : 0, 0, 0);
             }
             mTuneInfo.isDTv = !Channel.isATV(targetChannel);
+            mTuneInfo.dvbUri = dvbUri;
             boolean playResult = doTune(lastChannel, targetChannel, updateChannelUri, dvbUri, mhegTune);
             if (updateChannelUri == null && Channel.isATV(targetChannel)) {
                 notifySessionEvent(ConstantManager.EVENT_TUNE_ATV_SNOW, null);
@@ -5300,7 +5301,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     return;
                                 }
                                 notifyContentAllowed();
-                                if (mTuneInfo.update || !TextUtils.equals(mTuneInfo.dvbUri, getChannelInternalDvbUri(mTunedChannel))) {
+                                if (mTuneInfo.update) {
+                                    mTuneInfo.dvbUri = dvbUri;
                                     mTuneInfo.update = false;
                                     sendMsgTsUpdate(100);
                                 }
@@ -5308,7 +5310,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY);
                                 } else {
                                     notifyVideoAvailable();
-                                    notifyContentAllowed();
                                     Log.d(TAG, "onVideoAvailable & onContentAllowed callback to send");
                                     sendBundleToAppByTif(ConstantManager.KEY_TVINPUTINFO_VIDEO_CODEC, getRealVideoCodec());
                                 }
@@ -5382,12 +5383,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     }
                                 }
                             } else {
+                                notifyContentAllowed();
                                 if (type.equals("ATV")) {
-                                    notifyContentAllowed();
                                     setBlockMute(false);
                                 }
                                 notifyVideoAvailable();
-                                notifyContentAllowed();
                             }
                             if (mCaptionEnabled && mTuneInfo.isDTv && retuneSubtitle && subtitleSwitch) {
                                 playerSetSubtitlesOn(true);
@@ -5571,7 +5571,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 Log.d(TAG, "starting is_av JSONException = " + e.getMessage());
                                 return;
                             }
-                            mTuneInfo.dvbUri = dvbUri;
                             playerState = PlayerState.STARTING;
                             if (mTunedChannel != null) {
                                 if (!isAv) {
@@ -7010,7 +7009,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
                 result = !TextUtils.isEmpty(realtimeVideoFormat);
                 if (result) {
-                    if (TextUtils.isEmpty(mTunedChannel.getVideoFormat())) {
+                    if (TextUtils.isEmpty(mTunedChannel.getVideoFormat()) && mTunedChannel.getId() >= 0) {
                         String videoFormat = "VIDEO_FORMAT_" + realtimeVideoFormat;
                         mTunedChannel.setVideoFormat(videoFormat);
                         Uri uri = ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, mTunedChannel.getId());
