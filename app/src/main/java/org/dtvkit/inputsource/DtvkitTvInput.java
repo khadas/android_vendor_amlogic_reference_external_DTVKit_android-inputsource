@@ -1,5 +1,8 @@
 package com.droidlogic.dtvkit.inputsource;
 
+import static com.droidlogic.dtvkit.inputsource.DtvkitOverlayView.COMPONENT_CC_SUBTITLE;
+import static com.droidlogic.dtvkit.inputsource.DtvkitOverlayView.COMPONENT_SUBTITLE;
+
 import android.app.AlarmManager;
 import android.app.AlertDialog;
 import android.app.PendingIntent;
@@ -6249,6 +6252,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         protected static final int MSG_SHOW_TUNING_IMAGE = 20;
         protected static final int MSG_HIDE_TUNING_IMAGE = 21;
+        protected static final int MSG_SHOW_SUBTITLE_VIEW = 22;
+        protected static final int MSG_HIDE_SUBTITLE_VIEW = 23;
+
 
         protected static final int MSG_CAS_OSM_PREPARE_WINDOW = 30;
         protected static final int MSG_CAS_OSM_WINDOW_SHOW = 31;
@@ -6869,7 +6875,21 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             session.mView.hideTuningImage();
                         }
                         break;
-                    case MSG_DISPLAY_STREAM_CHANGE_DIALOG:
+                    case MSG_SHOW_SUBTITLE_VIEW:
+                        if (session.mView != null) {
+                            session.mView.clearSubtitle();
+                            session.mView.hideCCSubtitle();
+                            session.mView.setComponentVisibility(COMPONENT_SUBTITLE, true);
+                            session.mView.setComponentVisibility(COMPONENT_CC_SUBTITLE, true);
+                        }
+                        break;
+                    case MSG_HIDE_SUBTITLE_VIEW:
+                        if (session.mView != null) {
+                            session.mView.clearSubtitle();
+                            session.mView.hideCCSubtitle();
+                            session.mView.setComponentVisibility(COMPONENT_SUBTITLE, false);
+                            session.mView.setComponentVisibility(COMPONENT_CC_SUBTITLE, false);
+                        }
                         break;
                     case MSG_SET_TELETEXT_MIX_NORMAL:
                         if (!session.mTeleTextMixNormal) {
@@ -7133,6 +7153,22 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     playSpeed = speed;
                 }
             }
+        }
+
+        private void playerSeekTo(long positionSecs) {
+            mMainHandle.removeMessages(MSG_SHOW_SUBTITLE_VIEW);
+            mMainHandle.removeMessages(MSG_HIDE_SUBTITLE_VIEW);
+
+            mMainHandle.obtainMessage(MSG_HIDE_SUBTITLE_VIEW).sendToTarget();
+            try {
+                JSONArray args = new JSONArray();
+                args.put(INDEX_FOR_MAIN);
+                args.put(positionSecs);
+                DtvkitGlueClient.getInstance().request("Player.seekTo", args);
+            } catch (Exception ignored) {
+            }
+            Message msg = mMainHandle.obtainMessage(MSG_SHOW_SUBTITLE_VIEW);
+            mMainHandle.sendMessageDelayed(msg, 1000);
         }
 
         // use this instead of playerPlayTimeshiftRecording directly
@@ -8616,40 +8652,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             return true;
         } catch (Exception e) {
             Log.e(TAG, "playerSetSpeed = " + e.getMessage());
-            return false;
-        }
-    }
-
-    private boolean playerSeekTo(long positionSecs) {
-        return playerSeekTo(INDEX_FOR_MAIN, positionSecs);
-    }
-
-    private boolean playerSeekTo(int index, long positionSecs) {
-        boolean son = false;
-        try {
-            if (playerGetSubtitlesOn()) {
-                son = true;
-                playerSetSubtitlesOn(false);
-            }
-            JSONArray args = new JSONArray();
-            args.put(index);
-            args.put(positionSecs);
-            DtvkitGlueClient.getInstance().request("Player.seekTo", args);
-            //DtvkitGlueClient.getInstance().subtitleSeekReset();
-            runOnMainThread(() -> {
-                DtvkitTvInputSession mainSession = getMainTunerSession();
-                if (mainSession != null && mainSession.mView != null) {
-                    mainSession.mView.clearSubtitle();
-                }
-            });
-            if (son) {
-                playerSetSubtitlesOn(true);
-            }
-            return true;
-        } catch (Exception e) {
-            if (son)
-                playerSetSubtitlesOn(true);
-            Log.e(TAG, "playerSeekTo = " + e.getMessage());
             return false;
         }
     }
