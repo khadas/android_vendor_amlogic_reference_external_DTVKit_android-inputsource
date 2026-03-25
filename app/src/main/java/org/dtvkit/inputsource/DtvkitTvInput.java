@@ -4676,14 +4676,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (null != mHbbTvManager) {
                         mHbbTvManager.loadUrlApplication(appUrl);
                     } else {
-                        mHbbTvManager.registerHbbTvViewInitCallback(()->{
-                            if ((null != mHbbTvManager) && (null != appUrl)) {
-                                mHbbTvManager.loadUrlApplication(appUrl);
-                            } else {
-                                Log.e(TAG, "ACTION_START_FVP_APP load fail");
-                            }
-                        });
-                        Log.d(TAG, "ACTION_START_FVP_APP HbbTvManager not init, need register callback");
+                        mHbbTvManager = JarWrapperFactory.getInstance().getWrapper(HbbTvManagerWrapper.class);
+                        if (null != mHbbTvManager) {
+                            mHbbTvManager.registerHbbTvViewInitCallback(()->{
+                                if ((null != mHbbTvManager) && (null != appUrl)) {
+                                    mHbbTvManager.loadUrlApplication(appUrl);
+                                } else {
+                                    Log.e(TAG, "ACTION_START_FVP_APP load fail");
+                                }
+                            });
+                            Log.d(TAG, "ACTION_START_FVP_APP HbbTvManager not init, need register callback");
+                        }
                     }
                 } else {
                     Log.e(TAG, "ACTION_START_FVP_APP error  HbbTvManager is null");
