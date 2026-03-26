@@ -31,7 +31,7 @@ extern "C" {
 
 #define SIGNED_CSR_LEN     4096
 #define SIGNED_DATA_LEN     512
-#define TA_CMD_RSA_SIGN_TEST   0xFFFF9005
+#define CA_TO_TA_CMD_RSA_SIGN   0x11110001
 #define TA_FVP_UUID { 0x5f440c5c, 0x87cc, 0x4e97, { 0x96, 0x32, 0x74, 0xe4, 0x0a, 0x19, 0x4a, 0x1f } }
 
 
@@ -101,7 +101,7 @@ static jbyteArray signCSR(JNIEnv *env, jobject thiz, jbyteArray jCsr, jbyteArray
     op.params[2].tmpref.size = SIGNED_CSR_LEN; // should >= 4096
 
     //4.command
-    res = TEEC_InvokeCommand(&sess, TA_CMD_RSA_SIGN_TEST, &op, &err_origin);
+    res = TEEC_InvokeCommand(&sess, CA_TO_TA_CMD_RSA_SIGN, &op, &err_origin);
     if (res != TEEC_SUCCESS || op.params[2].tmpref.size != SIGNED_DATA_LEN) {
         ALOGE("sign csr failed , res = 0x%x,size=%d\r\n", res, op.params[2].tmpref.size);
         free(signed_csr);
