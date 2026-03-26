@@ -77,6 +77,7 @@ import androidx.annotation.NonNull;
 
 import com.amlogic.wrapper.JarWrapperFactory;
 import com.amlogic.wrapper.HbbTvManagerWrapper;
+import com.amlogic.wrapper.OpAppManagerWrapper;
 import com.droidlogic.app.DroidAudioManager;
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.app.SystemControlEvent;
@@ -703,6 +704,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         CasHelper.getInstance().init(this);
         Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
+        runOnMainThread(() -> {
+                OpAppManagerWrapper opAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
+                String modelName = "none";
+                String stuffix = "none";
+                opAppManager.setUserAgentToJson(modelName, stuffix);
+        });
     }
 
     //input work handler define

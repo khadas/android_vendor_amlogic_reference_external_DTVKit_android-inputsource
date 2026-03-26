@@ -1,63 +1,63 @@
 DTVKit/CERT hbbtv-client 204
-commit 4cb6deeeb0400a61cfcda614a149aa4ee1d6ca46
-Author: liangjun.wang <liangjun.wang@amlogic.com>
-Date:   Wed Mar 11 06:38:08 2026 +0000
+commit 154e86fd146dc9dd620def7aa48ea784835dadf6
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Thu Mar 26 20:50:05 2026 +0800
 
-    CERT: When input pin code DUT cannot unlock channel [1/1]
+    HBBTV: Generate UA when oncreate [5/6]
     
-    PD#SWPL-256683
+    PD#TV-208086
     
     Problem:
-    When input pin code DUT cannot unlock channel.
+    Modification of useragent in JSON format
     
     Solution:
-    fix it.
+    fix it
     
     Verify:
-    T5D
+    T6D
     
-    Change-Id: I74eea72883a2680a6464da23ddac9499b4fb99c8
-    Signed-off-by: liangjun.wang <liangjun.wang@amlogic.com>
+    Change-Id: I957844f5628077a5668f57135bd5c183c9de4268
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 23a8ccc36bbfcc5760eaf7db0bf7c08b90d3b840
-Author: suxiang.hao <suxiang.hao@amlogic.com>
-Date:   Wed Mar 11 06:50:07 2026 +0000
+commit c52ce644e01b6f4ace767b990cfa3c4aa657b1de
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Thu Mar 26 20:48:39 2026 +0800
 
-    dashjs: InitialStartTime was wrong [1/1]
+    HBBTV: Generate UA when oncreate [4/6]
     
-    PD#TV-196874
+    PD#TV-208086
     
     Problem:
-    InitialStartTime was wrong
+    Modification of useragent in JSON format
     
     Solution:
-    add MSETimeOffset
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: Ie42b548d14181ab091b93875ca4a2b73d9b41ca2
-    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
+    Change-Id: I3e57a3f334bb77704295ea8b6d5b3d68e4350b95
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit e89311a51a085fa337301d261f0fe18fa24e7b6c
-Author: ning xu <ning.xu@amlogic.com>
-Date:   Tue Mar 3 19:13:59 2026 +0800
+commit 0f627510c1b31bd2a82339aeaad826b4a79976d5
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Thu Mar 26 20:46:34 2026 +0800
 
-    hbbtv-manager-wrapper: broadband play fail when enter from EPG [1/1]
+    HBBTV: Generate UA when oncreate [2/6]
     
-    PD#TV-202076
+    PD#TV-208086
     
     Problem:
-    broadband play fail when enter from EPG
+    Modification of useragent in JSON format
     
     Solution:
-    add new window token when surface change
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I0b221a188ddebd02ede90f01648354f70ba4b2f9
-    Signed-off-by: ning xu <ning.xu@amlogic.com>
+    Change-Id: If557f6c3b5d7f294b37e2ff91a1301013132af48
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
 commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -79,22 +79,22 @@ Date:   Thu Aug 21 03:30:48 2025 +0000
     Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit c9e4d2402f393cb1f62eb4942083146ce4c60c32
-Author: Haiting Feng <haiting.feng@amlogic.com>
-Date:   Fri Mar 6 08:11:12 2026 +0000
+commit 9237b4b855f55dcb5bc0a3e8181d31dd0defe9b9
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Thu Mar 26 20:47:53 2026 +0800
 
-    OpApp: check opapp is TACO or not [1/1]
+    HBBTV: Generate UA when oncreate [3/6]
     
-    PD#TV-203794
+    PD#TV-208086
     
     Problem:
-    [TaCO] 9A.7/9A.9/9A.16 case test failed
+    Modification of useragent in JSON format
     
     Solution:
-    TOU should be true for TACO app
+    fix it
     
     Verify:
-    anthem_u
+    T6D
     
-    Change-Id: Id7e743ac1f6e2db8be34fc1e2b4f7ccfc27dec2b
-    Signed-off-by: Haiting Feng <haiting.feng@amlogic.com>
+    Change-Id: I78eca2084a2704c1f9dbc36b0c4789cc01935295
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
