@@ -201,11 +201,7 @@ public class DtvkitOverlayView extends FrameLayout {
 
         setComponentVisibility(COMPONENT_SUBTITLE, true);
         setComponentVisibility(COMPONENT_MHEG, true);
-        setComponentVisibility(COMPONENT_CI_MENU, true);
         setComponentVisibility(COMPONENT_CC_SUBTITLE, true);
-        setComponentVisibility(COMPONENT_EWBS_ALARM, true);
-        setComponentVisibility(COMPONENT_EAS, true);
-        setComponentVisibility(COMPONENT_RELATIVE_LAYOUT, true);
 
         Log.d(TAG, "showOverLay");
     }
