@@ -100,6 +100,8 @@ import com.droidlogic.settings.CountryTimeZone;
 import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.settings.SysSettingManager;
 import com.droidlogic.broadcastinfo.TIASRequestManager;
+import com.amlogic.tiasextension.TiasInteractionImpl;
+import com.amlogic.extension.tias.ITiasInteraction;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.droidlogic.dtvkit.DtvkitHelper;
@@ -138,6 +140,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TimeZone;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 import droidlogic.dtvkit.tuner.TunerAdapter;
 
@@ -290,6 +293,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private static boolean mHbbtvInited = false; // keep alive
     private GingaManager mGingaManager = null;
     private volatile int mSupportGingaMethod = NOT_SUPPORT_GINGA;
+    private final Map<String, IBinder> mCustomizationExtensionBinderMap = new ConcurrentHashMap<>();
+    private TiasInteractionImpl.CommandDispatcher mTiasCommandHandler = new TiasInteractionImpl.CommandDispatcher() {
+        @Override
+        public String handleTiasCommand(String command, String params) {
+            //TBD handle tias private command
+            Log.i(TAG, "handleTiasCommand command: " + command + " params: " + params);
+            return "";
+        }
+    };
 
     public DtvkitTvInput() {
         Log.i(TAG, "newInstance");
@@ -710,6 +722,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 String stuffix = "none";
                 opAppManager.setUserAgentToJson(modelName, stuffix);
         });
+        prepareCustomizationExtension();
     }
 
     //input work handler define
@@ -1224,6 +1237,33 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         setCIPlusServiceReady();
         createGingaManager();
         return session;
+    }
+
+    @Override
+    public List<String> getAvailableExtensionInterfaceNames() {
+        return new ArrayList<>(mCustomizationExtensionBinderMap.keySet());
+    }
+
+    @Override
+    public IBinder getExtensionInterface(String name) {
+        Log.d(TAG, "getExtensionInterface " + name);
+        if (null != name) {
+            if (!mCustomizationExtensionBinderMap.containsKey(name)) {
+                prepareCustomizationExtension();
+            }
+            IBinder binder =  mCustomizationExtensionBinderMap.get(name);
+            Log.d(TAG, "getExtensionInterface: " + name + " IBinder : " + binder);
+            return binder;
+        } else {
+            return null;
+        }
+    }
+
+    private void prepareCustomizationExtension() {
+        Log.d(TAG, "prepareCustomizationExtension ");
+        IBinder binder = new TiasInteractionImpl(mTiasCommandHandler);
+        Log.d(TAG, "prepareCustomizationExtension: " + ITiasInteraction.NAME + " IBinder : " + binder);
+        mCustomizationExtensionBinderMap.put(ITiasInteraction.NAME, binder);
     }
 
     private void addTunerSession(DtvkitTvInputSession session) {

@@ -28,7 +28,8 @@ LOCAL_STATIC_JAVA_LIBRARIES += \
    companionlibrary \
    android-support-v17-leanback \
    guava-android-31 \
-   com.amlogic.wrapper
+   com.amlogic.wrapper \
+   com.amlogic.extension.tias
 
 
 # $(warning "LOCAL_STATIC_JAVA_LIBRARIES com.amlogic.hbbtv.opapp")
