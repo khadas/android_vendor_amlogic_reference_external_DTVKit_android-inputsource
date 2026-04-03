@@ -347,7 +347,7 @@ public class TvContractUtils {
             if (EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_AUTO.equals(searchMode)) {
                 // need to remove all old channels
             } else {
-                if (!signalType.contains("DVB")) {
+                if (signalType.contains("ISDB") || signalType.contains("ATSC")) {
                     // just update, no need to consider order list
                     Iterator<Pair<String, Long>> iterator = channelMap.iterator();
                     while (iterator.hasNext()) {
