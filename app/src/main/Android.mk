@@ -98,8 +98,10 @@ ifneq ($(PRODUCT_SUPPORT_TIAF), true)
         endif
         HBBTV_RELEASE_PATH := $(LOCAL_PATH)/../../../../../../prebuilt/hbbtv-service-release
         ifneq (,$(wildcard $(HBBTV_RELEASE_PATH)))
-            $(info "import amlwebview module")
-            LOCAL_REQUIRED_MODULES += AmlogicWebView
+            ifeq ($(USE_STANDALONE_WEBVIEW), false)
+                $(info "import amlwebview module")
+                LOCAL_REQUIRED_MODULES += AmlogicWebView
+            endif
         endif
     endif
 endif
