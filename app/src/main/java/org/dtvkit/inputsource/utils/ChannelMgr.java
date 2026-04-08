@@ -204,18 +204,21 @@ public class ChannelMgr {
                         data.put(Channel.KEY_SET_FAV_GROUPS, obj.optInt("fav_groups"));
                         dataChanged = true;
                     }
-                    if (obj.has("deleted")) {
-                        data.put(Channel.KEY_SET_DELETE, obj.optBoolean("deleted") ? "1" : "0");
-                        cv.put(TvContract.Channels.COLUMN_BROWSABLE, false);
-                        dataChanged = true;
-                    }
                     if (dataChanged) {
                         byte[] dataByte = data.toString().getBytes();
                         cv.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_DATA, dataByte);
                     }
-                    updateOps.add(ContentProviderOperation.newUpdate(
-                                    ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, _id))
-                            .withValues(cv).build());
+                    if (obj.has("deleted")) {
+                        if (obj.optBoolean("deleted")) {
+                            updateOps.add(ContentProviderOperation.newDelete(
+                                            ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, _id))
+                                    .build());
+                        }
+                    } else {
+                        updateOps.add(ContentProviderOperation.newUpdate(
+                                        ContentUris.withAppendedId(TvContract.Channels.CONTENT_URI, _id))
+                                .withValues(cv).build());
+                    }
                 }
             } catch (JSONException e) {
                 Log.e(TAG, "error:" + e.getMessage());
