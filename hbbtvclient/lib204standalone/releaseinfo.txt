@@ -1,65 +1,65 @@
 DTVKit/CERT hbbtv-client 204
-commit 4bf0c44ef0f891110b4ca1c89af7c6d84e3be7fb
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Thu Mar 12 20:06:18 2026 +0800
+commit 1bbd723a2e74e2039055d3a88ce10e03a1b1676c
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Fri Apr 3 17:05:03 2026 +0800
 
-    HBBTV: Integrating both webview_src [2/5]
+    HBBTV: set amazon UA [1/1]
     
-    PD#TV-208078
+    PD#
     
     Problem:
-    standalone webview and chromium webview
+    use amazon UA
     
     Solution:
-    standalone webview and chromium webview
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I0f2b26d72c5ea279a017e706a4ac4d1d6ee2d69b
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: Ia098fa962a624c7dcd67ab209a12c8ae6edf5e1f
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 49b3411147aa243ccbba372c622772c7385511e9
+commit 1c1ab2f59d3312d4f5441002c0fe70f650f73d47
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Thu Mar 12 20:16:47 2026 +0800
+Date:   Fri Apr 10 11:33:09 2026 +0800
 
-    HBBTV: Integrating both webview_orb [3/5]
+    HBBTV: standalone chromium_aar update [1/1]
     
-    PD#TV-208078
+    PD#TV-212812
     
     Problem:
-    standalone webview and chromium webview
+    The Chromium WebView did not trigger the onCreateWindow callback
     
     Solution:
-    standalone webview and chromium webview
+    fix WebChromeClient.onCreateWindow
     
     Verify:
-    T6D
+    T6d
     
-    Change-Id: I5d68c33376a89c6a00ba3aa598cc0fbb6a5963b1
+    Change-Id: I949fc02e6b7eb8c92a42ce8c350a027a4a117d44
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit e89311a51a085fa337301d261f0fe18fa24e7b6c
-Author: ning xu <ning.xu@amlogic.com>
-Date:   Tue Mar 3 19:13:59 2026 +0800
+commit 0f627510c1b31bd2a82339aeaad826b4a79976d5
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Thu Mar 26 20:46:34 2026 +0800
 
-    hbbtv-manager-wrapper: broadband play fail when enter from EPG [1/1]
+    HBBTV: Generate UA when oncreate [2/6]
     
-    PD#TV-202076
+    PD#TV-208086
     
     Problem:
-    broadband play fail when enter from EPG
+    Modification of useragent in JSON format
     
     Solution:
-    add new window token when surface change
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I0b221a188ddebd02ede90f01648354f70ba4b2f9
-    Signed-off-by: ning xu <ning.xu@amlogic.com>
+    Change-Id: If557f6c3b5d7f294b37e2ff91a1301013132af48
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
-commit 0c84c691426524af8cc42a37e64264af168e7488
+commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 Date:   Fri Mar 13 13:52:08 2026 +0800
 
@@ -79,22 +79,22 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 07f72f5c36317b5f41c17ed839a7ba5914468ad2
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Thu Mar 12 19:55:59 2026 +0800
+commit 87ba038332599891c304cd3aa041363c9212afde
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Fri Apr 3 17:10:15 2026 +0800
 
-    HBBTV: Integrating both webview_opapp [1/5]
+    HBBTV: set amazon UA [1/1]
     
-    PD#TV-208078
+    PD#
     
     Problem:
-    standalone webview and chromium webview
+    use amazon UA
     
     Solution:
-    standalone webview and chromium webview
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I4c3034a7b811a947bbb4be68001083e5020079f1
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: I6c11d2b44a5ff69cf609ec2d96e74b4b824f2109
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
