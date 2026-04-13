@@ -56,6 +56,7 @@ import com.droidlogic.dtvkit.inputsource.searchguide.SearchStageFragment;
 import com.droidlogic.settings.PropSettingManager;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.dtvkit.inputsource.searchguide.BrSearchEntity;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -64,7 +65,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class DtvkitDvbsSetupFragment extends SearchStageFragment {
+public class DtvkitDvbsSetupFragment extends SearchStageFragment implements BrSearchEntity {
     private final String TAG = DtvkitDvbsSetupFragment.class.getSimpleName();
     private static final int REQUEST_CODE_SET_UP_SETTINGS = 1;
     private DataManager mDataManager;
@@ -584,7 +585,7 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
         Log.d(TAG, "sendFinishSearch sync=" + sync);
         mStartSearch = false;
         stopMonitoringSearch();
-        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+        onSearchStopped(getContext());
         if (DataPresenter.getOperateType() == DvbsParameterManager.OPERATOR_M7
                 && !mSearchByManualDiSEqC) {
             mParameterManager.getDvbsParaManager().getSatelliteWrap().autoDiseqcStop();
@@ -920,7 +921,7 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
             }
             mStartSearch = success;
             if (success) {
-                PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
+                onSearchStarted(getContext());
                 startMonitoringSearch();
                 mFoundServiceNumber = 0;
                 mServiceList = null;

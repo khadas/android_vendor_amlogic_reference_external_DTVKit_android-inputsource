@@ -72,6 +72,7 @@
             android:name="tv.reference_plus_preload_category"
             android:value="soc_1p_app;soc_utility" />
         <uses-library android:name="droidlogic.software.core" />
+        <uses-library android:name="droidlogic.tv.software.core" />
         <uses-library android:name="droidlogic.dtvkit.software.core.tuner" />
 
         <!--<activity android:name=".MainActivity">

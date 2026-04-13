@@ -52,6 +52,7 @@ import com.droidlogic.settings.PropSettingManager;
 
 import org.dtvkit.inputsource.fvp.ClmManager;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.dtvkit.inputsource.searchguide.BrSearchEntity;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -66,7 +67,7 @@ import java.util.Map;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import droidlogic.dtvkit.tuner.TunerAdapter;
 
-public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchguide.DtvkitActivity {
+public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchguide.DtvkitActivity implements BrSearchEntity {
     private static final String TAG = "DtvkitDvbtSetup";
 
     private boolean mIsDvbt = false;
@@ -666,7 +667,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 Log.d(TAG, "command = " + command + ", args = " + args.toString());
                 DtvkitGlueClient.getInstance().request(command, args);
                 mStartSearch = true;
-                PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
+                onSearchStarted(getApplicationContext());
                 mParameterManager.saveChannelIdForSource(-1);
             } else {
                 stopMonitoringSearch();
@@ -781,7 +782,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             conflictHandler.setCallback(value -> updateChannelList());
             runOnUiThread(() -> { conflictHandler.show(toMode, jsonArray); });
         }
-        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+        onSearchStopped(getApplicationContext());
     }
 
     private void updateChannelList() {

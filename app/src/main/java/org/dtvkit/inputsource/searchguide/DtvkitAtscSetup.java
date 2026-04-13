@@ -40,6 +40,7 @@ import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import droidlogic.dtvkit.tuner.TunerAdapter;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.dtvkit.inputsource.searchguide.BrSearchEntity;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -51,7 +52,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-public class DtvkitAtscSetup extends DtvkitActivity {
+public class DtvkitAtscSetup extends com.droidlogic.dtvkit.inputsource.searchguide.DtvkitActivity implements BrSearchEntity {
     private static final String TAG = DtvkitAtscSetup.class.getSimpleName();
 
     private static final int DTV = 0;
@@ -454,7 +455,7 @@ public class DtvkitAtscSetup extends DtvkitActivity {
         // after startSearch then update status.
         if (mStartSearch) {
             UI.updateSearchButton(false);
-            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
+            onSearchStarted(getApplicationContext());
         }
     }
 
@@ -514,7 +515,7 @@ public class DtvkitAtscSetup extends DtvkitActivity {
         UI.setSearchProgressIndeterminate(true);
         stopMonitoringSearch();
         stopSearch();
-        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+        onSearchStopped(getApplicationContext());
         //update search results as After the search is finished, the lcn will be reordered
 
         int airCableType = (ATSC_T.equals(UI.mAntennaType)) ? 0: 1;

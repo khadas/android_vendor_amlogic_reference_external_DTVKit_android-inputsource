@@ -34,6 +34,7 @@ import com.droidlogic.settings.PropSettingManager;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.dtvkit.inputsource.fvp.ClmManager;
+import org.dtvkit.inputsource.searchguide.BrSearchEntity;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -43,7 +44,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
-public class DtvkitBackGroundSearch {
+public class DtvkitBackGroundSearch implements BrSearchEntity {
     private static final String TAG = "DtvkitBackGroundSearch";
 
     private final DataManager mDataManager;
@@ -254,7 +255,7 @@ public class DtvkitBackGroundSearch {
             stopSearch(false);
         }
         if (mStartSearch) {
-            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
+            onSearchStarted(mContext);
         }
     }
 
@@ -288,7 +289,7 @@ public class DtvkitBackGroundSearch {
     private void onSearchFinished() {
         mStartSearch = false;
         Log.i(TAG, "onSearchFinished");
-        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+        onSearchStopped(mContext);
         //update search results as After the search is finished, the lcn will be reordered
         try {
             mServiceList = DtvkitEpgSync.getServicesList();
@@ -499,7 +500,7 @@ public class DtvkitBackGroundSearch {
         } else if (!mStartSync && mStartSearch) {
             //If is in syncing, we do nothing wait sync finish
             stopSearch(false);
-            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+            onSearchStopped(mContext);
             onSearchTerminate();
         }
     }
@@ -671,14 +672,10 @@ public class DtvkitBackGroundSearch {
                 }
                 case DtvkitBackGroundSearch.SINGLE_FREQUENCY_SET_TARGET_REGION: {
                     mNeedSetTargetRegion = true;
-                    // live tv may use it
-                    PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "2");
                     break;
                 }
                 case DtvkitBackGroundSearch.SINGLE_FREQUENCY_SET_LCN_CONFLICT:
                     mNeedLcnConflict = true;
-                    // live tv may use it
-                    PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "2");
                     break;
             }
         }

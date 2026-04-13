@@ -38,6 +38,7 @@ import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.settings.PropSettingManager;
 import droidlogic.dtvkit.tuner.TunerAdapter;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.dtvkit.inputsource.searchguide.BrSearchEntity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -45,7 +46,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-public class DtvkitATvSetup extends com.droidlogic.dtvkit.inputsource.searchguide.DtvkitActivity {
+public class DtvkitATvSetup extends com.droidlogic.dtvkit.inputsource.searchguide.DtvkitActivity implements BrSearchEntity {
     private static final String TAG = DtvkitATvSetup.class.getSimpleName();
     private DataManager mDataManager;
     private boolean mStartSync = false;
@@ -321,7 +322,7 @@ public class DtvkitATvSetup extends com.droidlogic.dtvkit.inputsource.searchguid
         // after startSearch then update status.
         if (mStartSearch) {
             UI.updateSearchButton(false);
-            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
+            onSearchStarted(getApplicationContext());
         }
     }
 
@@ -404,7 +405,7 @@ public class DtvkitATvSetup extends com.droidlogic.dtvkit.inputsource.searchguid
         }
         stopMonitoringSearch();
         stopSearch();
-        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+        onSearchStopped(getApplicationContext());
         try {
             JSONArray aTvList = DtvkitEpgSync.getAtvServicesList();
             DtvkitEpgSync.setATvServicesToSync(aTvList);

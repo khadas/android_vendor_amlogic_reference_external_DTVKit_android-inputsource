@@ -23,12 +23,13 @@ import com.droidlogic.settings.PropSettingManager;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 
 import org.dtvkit.inputsource.fvp.ClmManager;
+import org.dtvkit.inputsource.searchguide.BrSearchEntity;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
 
-public class DtvKitDVBTCScanPresenter {
+public class DtvKitDVBTCScanPresenter implements BrSearchEntity {
     private static final String TAG = "DtvKitDVBTCScanPresenter";
 
     public static final String COMMAND_DVBT_AUTO_SCAN = "Dvbt.startSearch";
@@ -586,7 +587,11 @@ public class DtvKitDVBTCScanPresenter {
     }
 
     private void setDataProviderScanStatus(boolean isScan) {
-        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, isScan ? "1" : "0");
+        if (isScan) {
+            onSearchStarted(mContext);
+        } else {
+            onSearchStopped(mContext);
+        }
     }
 
     private void startProviderSyncMonitor() {

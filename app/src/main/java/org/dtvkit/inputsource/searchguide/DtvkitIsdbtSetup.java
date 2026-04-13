@@ -42,6 +42,7 @@ import com.droidlogic.settings.PropSettingManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import droidlogic.dtvkit.tuner.TunerAdapter;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.dtvkit.inputsource.searchguide.BrSearchEntity;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -52,7 +53,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-public class DtvkitIsdbtSetup extends DtvkitActivity {
+public class DtvkitIsdbtSetup extends com.droidlogic.dtvkit.inputsource.searchguide.DtvkitActivity implements BrSearchEntity {
     private static final String TAG = DtvkitIsdbtSetup.class.getSimpleName();
     private SEARCH_STAGE mSearchingStage = SEARCH_STAGE.NOT_START;
     private enum SEARCH_STAGE {
@@ -535,7 +536,7 @@ public class DtvkitIsdbtSetup extends DtvkitActivity {
         // after startSearch then update status.
         if (mStartSearch) {
             UI.updateSearchButton(false);
-            PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "1");
+            onSearchStarted(getApplicationContext());
         }
     }
 
@@ -647,7 +648,7 @@ public class DtvkitIsdbtSetup extends DtvkitActivity {
         }
         stopMonitoringSearch();
         stopSearch();
-        PropSettingManager.setProp(PropSettingManager.TV_SEARCHING_STATUS, "0");
+        onSearchStopped(getApplicationContext());
         //update search results as After the search is finished, the lcn will be reordered
         try {
             JSONArray dTvList = DtvkitEpgSync.getServicesList();

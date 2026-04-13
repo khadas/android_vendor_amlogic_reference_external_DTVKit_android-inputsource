@@ -82,6 +82,7 @@ import com.droidlogic.app.DroidAudioManager;
 import com.droidlogic.app.DataProviderManager;
 import com.droidlogic.app.SystemControlEvent;
 import com.droidlogic.app.SystemControlManager;
+import com.droidlogic.app.tv.DroidLogicTvUtils;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.model.Channel;
 import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
@@ -3078,7 +3079,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (mHbbTvManager != null) {
                     mHbbTvManager.setTuneChannelUri(null);
                 }
-                if (PropSettingManager.getInt(PropSettingManager.TV_SEARCHING_STATUS, 0) != 0) {
+                if (mDataManager.getIntParameters(DroidLogicTvUtils.TV_SEARCHING_STATE) != 0) {
                     //Channel switching will fail during background search
                     Log.i(TAG, "onTuneByHandlerThreadHandle : isBackGroundSearching");
                     Bundle event = new Bundle();
