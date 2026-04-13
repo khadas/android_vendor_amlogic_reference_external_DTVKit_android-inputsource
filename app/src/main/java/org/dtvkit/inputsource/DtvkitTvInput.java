@@ -554,7 +554,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (getParentalControlAge() != rating && isParentControlEnabled) {
                 setParentalControlAge(rating);
             }
-            if (DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ISDB && isParentControlEnabled) {
+            if (FeatureUtil.isReferencePlusTv() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_ISDB && isParentControlEnabled) {
                 int contentIndex = getBlockedRatingContentIndex();
                 if (getParentalControlContentIndex() != contentIndex) {
                     setParentalControlContentIndex(contentIndex);
@@ -2895,7 +2895,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else {
                     mCanPlay = false;
                 }
-                writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+                writeSysFs("/sys/class/input_filter/filter_mode", "0");
                 MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
             }
             return super.onSetSurface(surface);
@@ -3148,6 +3148,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private long originalStartPosition = TvInputManager.TIME_SHIFT_INVALID_TIME;
         private long startPosition = TvInputManager.TIME_SHIFT_INVALID_TIME;
         private long currentPosition = TvInputManager.TIME_SHIFT_INVALID_TIME;
+        private volatile long mLastSeekPositionMs = 0;
+        private volatile long mLastSeekRealtimeMs = 0;
+        // Workaround: position may be inaccurate right after seek.
+        // Use last seek target within this stabilization window.
+        private int mSeekStabilizationDurationMs = 1000;
         private float playSpeed = 0;
         private PlayerState playerState = PlayerState.STOPPED;
         private AvailableState timeshiftAvailable = new AvailableState();
@@ -5094,6 +5099,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public void onTimeShiftSeekTo(long timeMs) {
             Log.i(TAG, "onTimeShiftSeekTo: " + timeMs);
+            mLastSeekPositionMs = timeMs;
+            mLastSeekRealtimeMs = SystemClock.elapsedRealtime();
             if (mHandlerThreadHandle != null) {
                 mHandlerThreadHandle.removeMessages(MSG_TIMESHIFT_SEEK);
                 Message mess = mHandlerThreadHandle.obtainMessage(MSG_TIMESHIFT_SEEK, 0, 0, timeMs);
@@ -5134,6 +5141,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public long onTimeShiftGetCurrentPosition() {
             String comments = "";
+            if (SystemClock.elapsedRealtime() - mLastSeekRealtimeMs < mSeekStabilizationDurationMs) {
+                Log.d(TAG, "currentPosition = " + mLastSeekPositionMs + "(seek target)");
+                return mLastSeekPositionMs;
+            }
             if (startPosition == 0) /* Playing back recorded program */ {
                 if (playerState == PlayerState.PLAYING || playerState == PlayerState.BLOCKED) {
                     long e_t_l[] = playerGetElapsedAndTruncated();
@@ -5726,21 +5737,43 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     notifyContentBlocked(TvContentRating.UNRATED);
                                     return;
                                 }
-                                String ratedName = "ISDB_L";
-                                if (system != null) {
+                                if (ratingAge > 0 && system != null) {
                                     String nameFromSystem = system.getRatedNameByAge(ratingAge);
                                     if (!TextUtils.isEmpty(nameFromSystem)
                                             && !TextUtils.isDigitsOnly(nameFromSystem)) {
-                                        ratedName = nameFromSystem;
+                                        TvContentRating ageRating = TvContentRating.createRating(
+                                                "com.android.tv",
+                                                mCurrentRatingSystem,
+                                                nameFromSystem,
+                                                (String) null
+                                        );
+                                        notifyContentBlocked(ageRating);
+                                        return;
                                     }
                                 }
-                                TvContentRating rating = TvContentRating.createRating(
-                                        "com.android.tv",
-                                        mCurrentRatingSystem,
-                                        ratedName,
-                                        TvContractUtils.getSubRatings(mCurrentRatingSystem, contentValue)
-                                );
-                                notifyContentBlocked(rating);
+                                int userIndex = getParentalControlContentIndex();
+                                if (userIndex > 0) {
+                                    String contentRatingName = null;
+                                    if ((userIndex & 0x1) != 0 && (contentValue & 0x1) != 0) {
+                                        contentRatingName = "D";
+                                    } else if ((userIndex & 0x4) != 0 && (contentValue & 0x4) != 0) {
+                                        contentRatingName = "S";
+                                    } else if ((userIndex & 0x2) != 0 && (contentValue & 0x2) != 0) {
+                                        contentRatingName = "V";
+                                    }
+                                    if (contentRatingName != null) {
+                                        TvContentRating contentRating =
+                                                TvContentRating.createRating(
+                                                        "com.android.tv",
+                                                        "Content Ratings",
+                                                        mCurrentRatingSystem + "_" + contentRatingName,
+                                                        (String) null
+                                                );
+                                        notifyContentBlocked(contentRating);
+                                        return;
+                                    }
+                                }
+                                notifyContentBlocked(TvContentRating.UNRATED);
                             } else {
                                 int ratingAge = data.optInt("rating", 4);
                                 String Rating = String.format(Locale.UK, "DVB_%d", ratingAge);
@@ -5758,7 +5791,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             break;
                         case "badsignal":
-                            writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+                            writeSysFs("/sys/class/input_filter/filter_mode", "0");
                             MediaPlayerUtil.getInstance(getApplicationContext()).destroy();
                             notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL);
                             if (mIsPip) {
@@ -6035,7 +6068,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         // inputBundle.putString(ConstantManager.VALUE_CI_PLUS_EVENT_DETAIL, event);
                         sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, inputBundle);
                         mCiAuthenticatedStatus = true;
-                        writeSysFs("/sys/class/remote0/amremote0/filter", "1");
+                        writeSysFs("/sys/class/input_filter/filter_mode", "1");
                     } catch (Exception e) {
                         Log.d(TAG, "IgnoreUserInput Exception = " + e.getMessage());
                     }
@@ -6047,7 +6080,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         inputBundle.putString(ConstantManager.CI_PLUS_COMMAND, ConstantManager.VALUE_CI_PLUS_COMMAND_RECEIVE_INPUT);
                         sendBundleToAppByTif(ConstantManager.ACTION_CI_PLUS_INFO, inputBundle);
                         mCiAuthenticatedStatus = false;
-                        writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+                        writeSysFs("/sys/class/input_filter/filter_mode", "0");
                     } catch (Exception e) {
                         Log.d(TAG, "IgnoreUserInput Exception = " + e.getMessage());
                     }
@@ -6204,7 +6237,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         EWSEvent.putString("information_message",data.getString("information_message"));
                         notifySessionEvent(ConstantManager.ACTION_EWS_NOTIFY, EWSEvent);
                         String filterValue = (locationType == 1 || locationType == 2) ? "1" : "0";
-                        writeSysFs("/sys/class/remote0/amremote0/filter", filterValue);
+                        writeSysFs("/sys/class/input_filter/filter_mode", filterValue);
                     } catch (Exception e) {
                         Log.i(TAG,"EWSNotify error");
                     }
@@ -10172,34 +10205,37 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private int getBlockedRatingContentIndex() {
         List<TvContentRating> blockedRatings = mTvInputManager.getBlockedRatings();
-
-        boolean hasDrugs = false;
-        boolean hasSex = false;
-        boolean hasViolence = false;
-
+        boolean isContentRatings = false;
+        int dsvMask = 0;
         for (TvContentRating rating : blockedRatings) {
-            List<String> subRatings = rating.getSubRatings();
-            if (subRatings == null || subRatings.isEmpty()) continue;
-            for (String subRating : subRatings) {
-                if (subRating.contains("_TV_D")) {
-                    hasDrugs = true;
-                }
-                if (subRating.contains("_TV_S")) {
-                    hasSex = true;
-                }
-                if (subRating.contains("_TV_V")) {
-                    hasViolence = true;
-                }
+            String ratingStr = rating.flattenToString();
+            if (ratingStr == null) continue;
+            if (ratingStr.contains("Content Ratings")) {
+                isContentRatings = true;
+            }
+            if (ratingStr.contains("_TV_D")) {
+                dsvMask |= 1;   // D
+            }
+            if (ratingStr.contains("_TV_S")) {
+                dsvMask |= 2;   // S
+            }
+            if (ratingStr.contains("_TV_V")) {
+                dsvMask |= 4;   // V
             }
         }
-        if (hasDrugs && !hasSex && !hasViolence) return 1;
-        if (hasViolence && !hasDrugs && !hasSex) return 2;
-        if (hasViolence && hasDrugs && !hasSex) return 3;
-        if (hasSex && !hasDrugs && !hasViolence) return 4;
-        if (hasSex && hasDrugs && !hasViolence) return 5;
-        if (hasSex && hasViolence && !hasDrugs) return 6;
-        if (hasSex && hasViolence && hasDrugs) return 7;
-        return 0;
+        if (!isContentRatings) {
+            return 0;
+        }
+        switch (dsvMask) {
+            case 1: return 1; // D
+            case 2: return 4; // S
+            case 3: return 5; // D+S
+            case 4: return 2; // V
+            case 5: return 3; // D+V
+            case 6: return 6; // S+V
+            case 7: return 7; // D+S+V
+            default: return 0;
+        }
     }
 
     private int getCustomFeatureSubtitleCfg() {

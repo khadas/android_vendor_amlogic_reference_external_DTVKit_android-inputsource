@@ -48,7 +48,7 @@ public class DTvKitInputApp extends Application {
             new GlobalBroadcastManager(this).init();
             new GlobalSignalHandler(this).init();
         }
-        new SysSettingManager(this).writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+        new SysSettingManager(this).writeSysFs("/sys/class/input_filter/filter_mode", "0");
     }
 
     @Override

@@ -365,7 +365,7 @@ public class ContentRatingAtscManager {
                        system + "/" + rating);
             } else if (!TextUtils.isEmpty(system) && (value == 0)) {
                 return TvContentRating.unflattenFromString(DEFAULT_DOMAIN + "/" +
-                       system + "/NULL");
+                       system + "/Not Rated");
             }
             return null;
         } else {

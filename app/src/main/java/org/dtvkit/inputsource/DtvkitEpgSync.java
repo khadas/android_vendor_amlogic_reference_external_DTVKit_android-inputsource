@@ -1191,6 +1191,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         TvContentRating[] ratings_array = new TvContentRating[1];
         String ratingDomain = ContentRatingsParser.DOMAIN_SYSTEM_RATINGS;
         if (isISDBType) {
+            ArrayList<TvContentRating> ratingList = new ArrayList<>();
             int parentalRatingContentIndex = parentalRating / 16;
             int parentalRatingAge = parentalRating % 16;
             Map<String, String[]> ratingMap = new HashMap<>();
@@ -1198,10 +1199,12 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             ratingMap.put("BR_TV", new String[]{"BR_TV_L", "BR_TV_10", "BR_TV_12", "BR_TV_14", "BR_TV_16", "BR_TV_18"});
             ratingMap.put("PH_TV", new String[]{"PH_TV_GA", "PH_TV_PG10", "PH_TV_PG12", "PH_TV_PG14", "PH_TV_PG16", "PH_TV_PG18"});
             ratingMap.put("AR_TV", new String[]{"AR_TV_ATP", "AR_TV_SAM_13", "AR_TV_SAM_16", "AR_TV_SAM_18", "AR_TV_SAM_18"});
-            String iso3 = ParameterManager.getIso3NameByCountryCode(ParameterManager.getCurrentCountryCode());
+
+            String iso3 = ParameterManager.getIso3NameByCountryCode(
+                    ParameterManager.getCurrentCountryCode());
 
             String ratingSystemDefinition;
-            String[] ratingAgeArray;
+
             if ("phl".equalsIgnoreCase(iso3)) {
                 ratingSystemDefinition = "PH_TV";
             } else if (Arrays.asList("arg", "pry", "ury").contains(iso3.toLowerCase())) {
@@ -1211,28 +1214,48 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             } else {
                 ratingSystemDefinition = "BR_TV";
             }
-            ratingAgeArray = ratingMap.get(ratingSystemDefinition);
-
-            String ratingName = null;
+            String[] ratingAgeArray = ratingMap.get(ratingSystemDefinition);
             if (parentalRatingAge > 0 && parentalRatingAge <= ratingAgeArray.length) {
-                ratingName = ratingAgeArray[parentalRatingAge - 1];
-            }
-
-            TvContentRating rating = null;
-            if (!TextUtils.isEmpty(ratingName)) {
-                rating = TvContentRating.createRating(
+                String ratingName = ratingAgeArray[parentalRatingAge - 1];
+                TvContentRating ageRating = TvContentRating.createRating(
                         ratingDomain,
                         ratingSystemDefinition,
                         ratingName,
-                        TvContractUtils.getSubRatings(ratingSystemDefinition, parentalRatingContentIndex)
+                        (String) null
                 );
+                ratingList.add(ageRating);
+            }
+            String[] CONTENT_SUFFIX = {"D", "S", "V"};
+            int[][] INDEX_MAP = {
+                    {},         // 0 -> none
+                    {0},        // 1 -> D
+                    {2},        // 2 -> V
+                    {2, 0},     // 3 -> V+D
+                    {1},        // 4 -> S
+                    {1, 0},     // 5 -> S+D
+                    {2, 1},     // 6 -> V+S
+                    {2, 1, 0}   // 7 -> V+S+D
+            };
+
+            if (parentalRatingContentIndex >= 0 &&
+                    parentalRatingContentIndex < INDEX_MAP.length) {
+                int[] mapping = INDEX_MAP[parentalRatingContentIndex];
+                for (int index : mapping) {
+                    String contentRatingName =
+                            ratingSystemDefinition + "_" + CONTENT_SUFFIX[index];
+                    TvContentRating contentRating = TvContentRating.createRating(
+                            ratingDomain,
+                            "Content Ratings",
+                            contentRatingName,
+                            (String) null
+                    );
+                    ratingList.add(contentRating);
+                }
             }
 
-            if (rating != null) {
-                ratings_array[0] = rating;
-                Log.d(TAG, "parse ratings add rating:" + rating.flattenToString()
-                        + ", title=" + title
-                        + ", parentalRating=" + parentalRating);
+            if (!ratingList.isEmpty()) {
+                ratings_array = ratingList.toArray(
+                        new TvContentRating[ratingList.size()]);
             } else {
                 ratings_array = null;
             }

@@ -1299,27 +1299,4 @@ public class TvContractUtils {
         }
         editor.apply();
     }
-
-    public static String[] getSubRatings(String ratingSystemPrefix, int parentalRatingContentIndex) {
-        String[] CONTENT_SUFFIX = {"D", "S", "V"};
-        int[][] INDEX_MAP = {
-                {},         // 0 -> null
-                {0},        // 1 -> Drugs
-                {2},        // 2 -> Violence
-                {2, 0},     // 3 -> Violence & Drugs
-                {1},        // 4 -> Sex
-                {1, 0},     // 5 -> Sex & Drugs
-                {2, 1},     // 6 -> Violence & Sex
-                {2, 1, 0}   // 7 -> Violence & Sex & Drugs
-        };
-        if (parentalRatingContentIndex < 0 || parentalRatingContentIndex >= INDEX_MAP.length) {
-            return new String[0];
-        }
-        int[] mapping = INDEX_MAP[parentalRatingContentIndex];
-        String[] result = new String[mapping.length];
-        for (int i = 0; i < mapping.length; i++) {
-            result[i] = ratingSystemPrefix + "_" + CONTENT_SUFFIX[mapping[i]];
-        }
-        return result;
-    }
 }
