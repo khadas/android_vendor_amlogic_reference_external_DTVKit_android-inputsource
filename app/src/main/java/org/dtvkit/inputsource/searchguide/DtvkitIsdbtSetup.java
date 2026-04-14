@@ -887,7 +887,7 @@ public class DtvkitIsdbtSetup extends DtvkitActivity {
                 cb_network_search.setEnabled(enable);
                 spinner_search_mode.setEnabled(enable);
                 spinner_antenna_type.setEnabled(enable);
-                spinner_adtv_type.setEnabled(enable);
+                spinner_adtv_type.setEnabled(mAntennaType == 0 && enable);
                 spinner_search_method.setEnabled(enable);
                 btn_option.setEnabled(enable);
             });
