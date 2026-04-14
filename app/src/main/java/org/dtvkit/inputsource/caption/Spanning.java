@@ -128,7 +128,7 @@ public class Spanning extends ReplacementSpan {
         }
         if (!mWindow.justify.equalsIgnoreCase("full")) {
             draw_text(canvas, text, start, end, mRowStr.font_face, mRowStr.font_size * mRowStr.font_scale,
-                    (float) str_left, (float) (str_bottom),
+                    (float) str_left, (float) (str_bottom), (float) top,
                     mRowStr.fg_color, mRowStr.fg_opacity, mRowStr.fg_opacity_int,
                     mRowStr.underline,
                     mRowStr.edge_color, (float) mRowStr.edge_width, mRowStr.edge_type, fontpaint);
@@ -138,7 +138,7 @@ public class Spanning extends ReplacementSpan {
             mRow.character_gap = (double) canvasWidth / mRow.row_characters_count;
             for (int i = start; i < end; i++) {
                 draw_text(canvas, "" + text.charAt(i), 0, 1, mRowStr.font_face, mRowStr.font_size * mRowStr.font_scale,
-                        (float) prior_character_position, (float) (str_bottom),
+                        (float) prior_character_position, (float) (str_bottom), (float) top,
                         mRowStr.fg_color, mRowStr.fg_opacity, mRowStr.fg_opacity_int,
                         mRowStr.underline,
                         mRowStr.edge_color, (float) mRowStr.edge_width, mRowStr.edge_type, fontpaint);
@@ -158,7 +158,7 @@ public class Spanning extends ReplacementSpan {
 
     void draw_text(Canvas canvas, CharSequence text, int start, int end,
                    Typeface face, double font_size,
-                   float left, float bottom, int fg_color, String opacity, int opacity_int,
+                   float left, float bottom, float top, int fg_color, String opacity, int opacity_int,
                    boolean underline,
                    int edge_color, float edge_width, String edge_type, Paint paint) {
 
@@ -180,7 +180,11 @@ public class Spanning extends ReplacementSpan {
         paint.setAntiAlias(true);
         paint.setTextSize((float) font_size);
         Paint.FontMetrics fontMetrics = paint.getFontMetrics();
-        float distance = bottom - fontMetrics.descent;
+        // Vertical centering:
+        // Calculate the baseline for centering based on top and bottom
+        float textHeight = fontMetrics.descent - fontMetrics.ascent;
+        float cellHeight = bottom - top;
+        float distance = top + (cellHeight - textHeight) / 2 - fontMetrics.ascent;
         if (edge_type == null || edge_type.equalsIgnoreCase("none")) {
             paint.setColor(fg_color);
             paint.setAlpha(opacity_int);
@@ -220,11 +224,14 @@ public class Spanning extends ReplacementSpan {
             draw_str(canvas, text, start, end, left, distance, paint);
         }
         if (underline) {
+            paint.reset();
+            paint.setAntiAlias(true);
             paint.setStrokeWidth((float) (2.0));
             paint.setColor(fg_color);
-            canvas.drawLine(left, distance + edge_width * 2,
+            float underlineY = distance + fontMetrics.descent;
+            canvas.drawLine(left, underlineY,
                     (float) (left + mRowStr.string_length_on_paint),
-                    distance + edge_width * 2, paint);
+                    underlineY, paint);
         }
     }
 
