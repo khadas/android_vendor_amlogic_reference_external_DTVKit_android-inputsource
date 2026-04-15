@@ -37,8 +37,10 @@ public class NagraHandler extends CasHandler {
     private static final int CAS_REQUEST_INVOKE_SYSTEM_INFO = 3000;
     private static final int CAS_REQUEST_INVOKE_FACTORY_RESET = 3001;
     private static final int CAS_REQUEST_INVOKE_PROVISION_STATUS = 3002;
+    private static final int CAS_REQUEST_INVOKE_ENABLE_CONSUMPTION = 3005;
 
     private static final String NAGRA_FAC_RESET_ACTION = "action.nagra.reset";
+    private static final String NAGRA_ENABLE_CONSUMPTION_ACTION = "action.nagra.enable_consumption";
 
     public NagraHandler(@NonNull Context context,
                       @NonNull Handler handler) {
@@ -58,6 +60,13 @@ public class NagraHandler extends CasHandler {
                     if (NAGRA_FAC_RESET_ACTION.equals(updatedId)) {
                         mThreadHandler.postDelayed(() -> {
                             JSONObject ret = casRequest(CAS_REQUEST_INVOKE_FACTORY_RESET);
+                            if (ret != null) {
+                                handleCasProvider(ret);
+                            }
+                        }, 50);
+                    } else if (NAGRA_ENABLE_CONSUMPTION_ACTION.equals(updatedId)) {
+                        mThreadHandler.postDelayed(() -> {
+                            JSONObject ret = casRequest(CAS_REQUEST_INVOKE_ENABLE_CONSUMPTION);
                             if (ret != null) {
                                 handleCasProvider(ret);
                             }
@@ -212,6 +221,32 @@ public class NagraHandler extends CasHandler {
             }
             case CAS_REQUEST_INVOKE_FACTORY_RESET: {
                 String id = "cas.nagra.info.reset_ret";
+                int ret = -1;
+                //first try if from cas hal
+                JSONObject casRequestValue = casEvent.optJSONObject("status");
+                if (casRequestValue != null) {
+                    String casRequestResult = casRequestValue.optString("Status", "fail");
+                    if ("OK".equalsIgnoreCase(casRequestResult)) {
+                        ret = 1;
+                    } else {
+                        ret = 0;
+                    }
+                }
+                //then try if from jCas
+                if (ret == -1 && casEvent.has("result")) {
+                    ret = casEvent.optBoolean("result") ? 1 :0;
+                }
+                if (ret != -1) {
+                    boolean finalValue = ret == 1;
+                    mThreadHandler.postDelayed(() ->
+                                    mCasProviderManager.putCasSettingsValue(mContext,
+                                            id, String.valueOf(finalValue)),
+                            50);
+                }
+                break;
+            }
+            case CAS_REQUEST_INVOKE_ENABLE_CONSUMPTION: {
+                String id = "cas.nagra.info.enable_consumption_ret";
                 int ret = -1;
                 //first try if from cas hal
                 JSONObject casRequestValue = casEvent.optJSONObject("status");
