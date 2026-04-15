@@ -299,7 +299,180 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         public String handleTiasCommand(String command, String params) {
             //TBD handle tias private command
             Log.i(TAG, "handleTiasCommand command: " + command + " params: " + params);
-            return "";
+            String result = "";
+            switch (command) {
+                case "call_dtvkit_interface": {
+                    try {
+                        JSONObject jsonObject = new JSONObject(params);
+                        String method = jsonObject.getString("method");
+                        JSONArray request = jsonObject.getJSONArray("request");
+                        JSONObject response = DtvkitGlueClient.getInstance().request(method, request);
+                        if (response != null) {
+                            result = response.toString();
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
+                case "unSelectTrack": {
+                    try {
+                        JSONObject jsonObject = new JSONObject(params);
+                        int trackType = jsonObject.getInt("trackType");
+                        DtvkitTvInputSession session = getMainTunerSession();
+                        if (session != null) {
+                            session.onSelectTrack(trackType, null);
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
+                case "selectTrack": {
+                    try {
+                        JSONObject jsonObject = new JSONObject(params);
+                        int trackType = jsonObject.getInt("trackType");
+                        String trackId = jsonObject.getString("trackId");
+                        DtvkitTvInputSession session = getMainTunerSession();
+                        if (session != null) {
+                            session.onSelectTrack(trackType, trackId);
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
+                case "getDataInParameterManager": {
+                    try {
+                        JSONObject jsonObject = new JSONObject(params);
+                        String key = jsonObject.getString("key");
+                        String value_type  = jsonObject.getString("value_type");
+                        JSONObject response = new JSONObject();
+                        if (mParameterManager != null) {
+                            response.put("accepted", true);
+                            if (value_type != null && value_type.equals("int")) {
+                                int data = mParameterManager.getIntParameters(key);
+                                response.put("data", data);
+                            } else if (value_type != null && value_type.equals("string")) {
+                                String data = mParameterManager.getStringParameters(key);
+                                response.put("data", data);
+                            } else {
+                                Log.i(TAG, "unknown value type is " + value_type);
+                                response.put("data", "unknown value_type");
+                            }
+                        } else {
+                            response.put("accepted", false);
+                            response.put("data", "unknown value_type");
+                        }
+                        if (response != null) {
+                            result = response.toString();
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
+                case "saveDataInParameterManager": {
+                    try {
+                        JSONObject jsonObject = new JSONObject(params);
+                        String key = jsonObject.getString("key");
+                        String value_type  = jsonObject.getString("value_type");
+                        JSONObject response = new JSONObject();
+                        if (mParameterManager != null) {
+                            response.put("accepted", true);
+                            if (value_type != null && value_type.equals("int")) {
+                                int value  = jsonObject.getInt("value");
+                                mParameterManager.saveIntParameters(key, value);
+                                response.put("data", true);
+                            } else if (value_type != null && value_type.equals("string")) {
+                                String value = jsonObject.getString("value");
+                                mParameterManager.saveStringParameters(key, value);
+                                response.put("data", true);
+                            } else {
+                                Log.i(TAG, "unknown value type is " + value_type);
+                                response.put("data", false);
+                            }
+                        } else {
+                            response.put("accepted", false);
+                            response.put("data", false);
+                        }
+                        if (response != null) {
+                            result = response.toString();
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
+                case "getDataInAudioManager": {
+                    try {
+                        JSONObject jsonObject = new JSONObject(params);
+                        String key = jsonObject.getString("key");
+                        String value_type  = jsonObject.getString("value_type");
+                        JSONObject response = new JSONObject();
+                        DtvkitTvInputSession session = getMainTunerSession();
+                        if (session != null && session.mAudioManager != null) {
+                            response.put("accepted", true);
+                            if (value_type != null && value_type.equals("int")) {
+                                int data = Integer.parseInt(session.mAudioManager.getParameters(key));
+                                response.put("data", data);
+                            } else if (value_type != null && value_type.equals("string")) {
+                                String data = session.mAudioManager.getParameters(key);
+                                response.put("data", data);
+                            } else {
+                                Log.i(TAG, "unknown value type is " + value_type);
+                                response.put("data", "unknown value_type");
+                            }
+                        } else {
+                            response.put("accepted", false);
+                            response.put("data", "unknown value_type");
+                        }
+                        if (response != null) {
+                            result = response.toString();
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
+                case "setDataInAudioManager": {
+                    try {
+                        JSONObject jsonObject = new JSONObject(params);
+                        String key = jsonObject.getString("key");
+                        String value_type  = jsonObject.getString("value_type");
+                        JSONObject response = new JSONObject();
+                        DtvkitTvInputSession session = getMainTunerSession();
+                        if (session != null && session.mAudioManager != null) {
+                            response.put("accepted", true);
+                            if (value_type != null && value_type.equals("int")) {
+                                int value = jsonObject.getInt("value");
+                                //session.mAudioManager.setParameters(key+"="+value);
+                                response.put("data", true);
+                            } else if (value_type != null && value_type.equals("string")) {
+                                String value = jsonObject.getString("value");
+                                session.mAudioManager.setParameters(key+"="+value);
+                                response.put("data", true);
+                            } else {
+                                Log.i(TAG, "unknown value type is " + value_type);
+                                response.put("data", "unknown value_type");
+                            }
+                        } else {
+                            response.put("accepted", false);
+                            response.put("data", false);
+                        }
+                        if (response != null) {
+                            result = response.toString();
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
+                default:
+                    Log.d(TAG, "not handle tias command: " + command);
+                break;
+            }
+            return result;
         }
     };
 
