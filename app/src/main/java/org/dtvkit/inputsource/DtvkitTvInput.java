@@ -3708,12 +3708,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             if (mHbbTvManager != null) {
                 Log.d(TAG, "deInit HbbtvResource");
-                if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
-                   mHbbtvInited = false;
-                }
                 mHbbTvManager.releaseHbbTvResource();
-                // HbbTvManager.resetInstance();
-                // mHbbTvManager = null;
+                if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
+                    mHbbtvInited = false;
+                    HbbTvManagerWrapper.resetInstance();
+                    JarWrapperFactory.getInstance().releaseWrapper(HbbTvManagerWrapper.class);
+                    mHbbTvManager = null;
+                }
             }
         }
 

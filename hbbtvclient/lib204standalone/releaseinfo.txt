@@ -39,25 +39,25 @@ Date:   Fri Apr 10 11:33:09 2026 +0800
     Change-Id: I949fc02e6b7eb8c92a42ce8c350a027a4a117d44
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit 0f627510c1b31bd2a82339aeaad826b4a79976d5
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Thu Mar 26 20:46:34 2026 +0800
+commit a163209b9189eeb7ee11eeb007ba4198402b4331
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Fri Apr 17 13:37:25 2026 +0800
 
-    HBBTV: Generate UA when oncreate [2/6]
+    HBBTV: add relearwrapper in JarWrapperFactory [1/1]
     
-    PD#TV-208086
+    PD#TV-202134
     
     Problem:
-    Modification of useragent in JSON format
+    memory leak in hbbtvmanager
     
     Solution:
-    fix it
+    add relearwrapper in JarWrapperFactory
     
     Verify:
-    T6D
+    amazon
     
-    Change-Id: If557f6c3b5d7f294b37e2ff91a1301013132af48
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I185c239ee825add2edd576bc85726fdd75daf624
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
