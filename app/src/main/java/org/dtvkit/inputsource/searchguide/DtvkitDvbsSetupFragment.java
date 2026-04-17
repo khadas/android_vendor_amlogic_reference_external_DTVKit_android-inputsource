@@ -452,9 +452,18 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment {
     }
 
     @Override
+    public void onStop() {
+        super.onStop();
+        Log.d(TAG, "onStop started=" + mStartSearch);
+        if (mStartSearch) {
+            sendFinishSearch(false);
+        }
+    }
+
+    @Override
     public void onDestroyView() {
         super.onDestroyView();
-        mStartSearch = false;
+        Log.d(TAG, "onDestroyView");
         releaseHandler();
         stopMonitoringSync();
 

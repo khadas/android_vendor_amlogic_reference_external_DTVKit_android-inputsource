@@ -293,6 +293,9 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         super.onDestroy();
         Log.d(TAG, "onDestroy");
         releaseHandler();
+        if (mStartSearch) {
+            onSearchFinished(true);
+        }
         stopMonitoringSearch();
         stopMonitoringSync();
         if (null != mDtvKitScanSignalPresenter) {
@@ -737,11 +740,13 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             Log.i(TAG,"not handle ip scan");
             conflictHandler.regionSetup();
         } else {
+            Log.i(TAG,"normal finish search");
             onSearchFinished(skipConfirmNetwork);
         }
     }
 
     private void onSearchFinished(boolean skipConfirmNetwork) {
+        Log.i(TAG,"onSearchFinished skipConfirmNetwork=" + skipConfirmNetwork);
         mStartSearch = false;
         runOnUiThread(() -> findViewById(R.id.btn_terrestrial_start_search).setEnabled(false));
         updateSearchButton(true);

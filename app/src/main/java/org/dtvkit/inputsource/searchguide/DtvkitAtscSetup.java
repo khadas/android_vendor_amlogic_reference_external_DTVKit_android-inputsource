@@ -251,6 +251,9 @@ public class DtvkitAtscSetup extends DtvkitActivity {
         super.onDestroy();
         Log.d(TAG, "onDestroy");
         releaseHandler();
+        if (mStartSearch) {
+            onSearchFinished();
+        }
         stopMonitoringSearch();
         stopMonitoringSync();
         //if (null != mTunerAdapter) {

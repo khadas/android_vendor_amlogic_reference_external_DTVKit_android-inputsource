@@ -150,6 +150,9 @@ public class DtvkitATvSetup extends com.droidlogic.dtvkit.inputsource.searchguid
         super.onDestroy();
         Log.d(TAG, "onDestroy");
         releaseHandler();
+        if (mStartSearch) {
+            onSearchFinished();
+        }
         stopMonitoringSearch();
         stopMonitoringSync();
     }
