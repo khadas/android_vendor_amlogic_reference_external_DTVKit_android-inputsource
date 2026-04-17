@@ -47,7 +47,7 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
                 int total  = data.getInt("total");
                 int result = data.getInt("result");
                 int flag   = data.getInt("flag");
-                int id     = data.getInt("refid");
+                int id = data.getInt("refid");
                 int length = data.getInt("nbytes");
                 String fileData = data.getString("data");
                 Log.d(TAG,"hbbDSMCCFileRequestCallback total=" + total + " result=" + result + " flag=" + flag + " id=" + id + " length=" + length);
@@ -64,12 +64,10 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
                     dsmccResponseNotify(id, filePath);
                 } else {
                     if (total == 1) {
-                        byte fileByteData[] = hexStringToByteArray(fileData, length);
                         File file = new File(filePath);
                         try {
                         FileWriter writer = new FileWriter(file);
-                        String str = new String(fileByteData, "UTF-8");
-                        writer.write(str);
+                        writer.write(fileData);
                         writer.close();
                         } catch (IOException e) {
                             e.printStackTrace();
@@ -84,14 +82,12 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
                         }
                         if (flag == total) {
                             dsmccRequestFileFlag = 0;
-                            byte fileByteData[] = hexStringToByteArray(dsmccRequestFileData, dsmccRequestFileNbytes);
                             dsmccRequestFileData = "";
                             dsmccRequestFileNbytes = 0;
                             File file = new File(filePath);
                             try {
                             FileWriter writer = new FileWriter(file);
-                            String str = new String(fileByteData, "UTF-8");
-                            writer.write(str);
+                            writer.write(dsmccRequestFileData);
                             writer.close();
                             } catch (IOException e) {
                                 e.printStackTrace();
@@ -125,7 +121,13 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
             JSONArray args = new JSONArray();
             args.put(mRequest.getRequestId());
             DtvkitGlueClient.getInstance().request("Hbbtv.HBBDsmccCloseFile", args);
-        } catch (Exception e) {
+            File file = new File("/data/data/com.droidlogic.dtvkit.inputsource/"+ Integer.toString(mRequest.getRequestId()) +"dsmcc_file.json");
+            boolean deleted = false;
+            if (file.exists()) {
+                 deleted = file.delete();
+            }
+            Log.d(TAG, "removeDsmccRequest request deleted : " + deleted);
+            } catch (Exception e) {
             Log.e(TAG, "Hbbtv.HBBDsmccCloseFile = " + e.getMessage());
         }
     }

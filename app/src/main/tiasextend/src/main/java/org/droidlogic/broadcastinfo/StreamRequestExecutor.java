@@ -65,27 +65,20 @@ public class StreamRequestExecutor extends BroadcastRequestExecutor {
         Log.d(TAG, "streamEventRequestHandle request id : " + streamEventRequest.getRequestId() + " Uri :" + uri + " Event name :" + eventName);
         if (null != uri) {
             String url = uri.toString();
-            int firstSlash = url.indexOf("/");
-            int secondSlash = url.indexOf("/", firstSlash + 1);
-            int thirdSlash = url.indexOf("/", secondSlash + 1);
-            int firstDot = url.indexOf(".");
-            int secondDot = url.indexOf(".", firstDot + 1);
-            int thirdDot = url.indexOf(".", secondDot + 1);
-            Log.d(TAG, "DsmccRequest firstSlash : " + firstSlash + " secondSlash :" + secondSlash + " thirdSlash :" + thirdSlash);
-            Log.d(TAG, "DsmccRequest firstDot : " + firstDot + " secondDot :" + secondDot + " thirdDot :" + thirdDot);
             try {
                 JSONArray args = new JSONArray();
-                if (thirdSlash == -1)
-                {
-                    String eventId = url.substring(secondSlash + 1, firstDot);
-                    String astag   = url.substring(thirdDot+1);
-                    Log.d(TAG, "DsmccRequest eventId : " + eventId + " astag :" + astag);
-                    int a = Integer.parseInt(eventId, 16);
-                    int b = Integer.parseInt(astag  , 16);
+                if (url.startsWith("subscribeStreamEventId")) {
+                    String[] parts = url.split(":");
+                    if (parts.length != 3) {
+                        throw new IllegalArgumentException("URL missing componentTag or eventId");
+                    }
+                    int componentTag = Integer.parseInt(parts[1], 10);
+                    int eventId = Integer.parseInt(parts[2]  , 10);
+                    Log.d(TAG, "streamEventRequest eventId : " + eventId + " componentTag :" + componentTag);
                     args.put(streamEventRequest.getRequestId());
-                    args.put(eventName);
-                    args.put(b);
-                    args.put(a);
+                    args.put(streamEventRequest.getEventName());
+                    args.put(componentTag);
+                    args.put(eventId);
                     DtvkitGlueClient.getInstance().request("Hbbtv.HBBDsmccSubscribeEventId", args);
                 } else {
                     args.put(streamEventRequest.getRequestId());
@@ -94,25 +87,10 @@ public class StreamRequestExecutor extends BroadcastRequestExecutor {
                     DtvkitGlueClient.getInstance().request("Hbbtv.HBBDsmccSubscribeEventName", args);
                 }
             } catch (Exception e) {
-                Log.e(TAG, "Hbbtv.HBBDsmccRequestFile = " + e.getMessage());
+                Log.e(TAG, "Hbbtv.HBBDsmccSubscribeEvent = " + e.getMessage());
             }
         } else {
-            if (null != eventName) {
-                String[]eventArgs = eventName.split(":");
-                Log.d(TAG, "name = " + eventArgs[0] + "componentTag = " + eventArgs[1] + "eventId  = " + eventArgs[2]);
-                int componentTag = Integer.parseInt(eventArgs[1]);
-                int eventId = Integer.parseInt(eventArgs[2]);
-                try {
-                    JSONArray args = new JSONArray();
-                    args.put(streamEventRequest.getRequestId());
-                    args.put(eventArgs[0]);
-                    args.put(componentTag);
-                    args.put(eventId);
-                    DtvkitGlueClient.getInstance().request("Hbbtv.HBBDsmccSubscribeEventId", args);
-                } catch (Exception e) {
-                    Log.e(TAG, "Hbbtv.HBBDsmccRequestFile = " + e.getMessage());
-                }
-            }
+            Log.e(TAG, "uri is null");
         }
     }
 
