@@ -34,7 +34,7 @@ public class CaptionTool {
     public static final String ATV_CC_TRACK_INDEX = "atv_cc_index";
     public static final String DTV_CC_TRACK_INDEX = "dtv_cc_index";
     private static final String KEY_CC_WITH_MUTE_SWITCH = "cc_with_mute_switch";
-    private int mSubtitleEnable;
+    private int mSubtitleEnable = 1;
     private SubtitleStatusCallback mSubtitleStatusCb;
 
     public static CaptionTool getInstance() {
