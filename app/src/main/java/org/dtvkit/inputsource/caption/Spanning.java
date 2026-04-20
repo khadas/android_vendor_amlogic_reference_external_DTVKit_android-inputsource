@@ -83,6 +83,8 @@ public class Spanning extends ReplacementSpan {
         }
         //top + mCapScreen.max_font_height;
         double str_left, str_right;
+        //IMPORTANT: Cannot both match the effect of TG39 CC3/CC4 and Sarnoff C37SZE/C38SZE stream
+        //Default match sarnoff case. Remove the below line can match the TG39 case
         mRow.character_gap = (double) canvasWidth /mWindow.col_count;
 
         if (mWindow.justify.equalsIgnoreCase("right")) {
@@ -96,8 +98,8 @@ public class Spanning extends ReplacementSpan {
             str_right = str_left + mRowStr.string_length_on_paint;
         } else {
             double start_x = mRow.row_start_x;
-            if (mRowStr.isStartStr && mRow.row_str_count == 1 && mRowStr.str_start_x == 1) {
-                start_x = 0.0;//workaround for C13/C14
+            if (mRowStr.isStartStr && mRow.row_str_count == 1 && mRowStr.str_start_x == 1.0) {
+                start_x = 0.0;//workaround for sarnoff C13SYN/C14SYH
             }
             if (mRowStr.isStartStr) {
                 str_left = mRow.character_gap * start_x;

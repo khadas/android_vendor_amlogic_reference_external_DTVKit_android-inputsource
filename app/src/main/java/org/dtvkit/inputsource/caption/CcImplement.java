@@ -308,7 +308,7 @@ public class CcImplement {
 
             max_font_size = max_font_height;
 
-            fixed_char_width = safe_title_width / (cc_col_count + 1);
+            fixed_char_width = safe_title_width / cc_col_count;
 
             anchor_horizon = (width * 9 < height * 16) ? 160 : 210; //16:9 or 4:3
             anchor_vertical = 75;
@@ -740,6 +740,9 @@ public class CcImplement {
                     anchor_relative = windowStr.getBoolean("anchor_relative");
                     row_count = windowStr.getInt("row_count");
                     col_count = windowStr.getInt("column_count");
+                    if (ccVersion.matches("cea608") && col_count > 32) {
+                        col_count = 32;
+                    }
                     row_lock = windowStr.optBoolean("row_lock");
                     column_lock = windowStr.optBoolean("column_lock");
                     justify = windowStr.optString("justify", "left");
@@ -1201,7 +1204,7 @@ public class CcImplement {
                             n = rowStr_sizes;
                             rowStrArray = new RowStr[rowStr_sizes];
                             for (int i = 0; i < rowStr_sizes; i++)
-                                rowStrArray[i] = new RowStr();
+                                rowStrArray[i] = new RowStr(i);
                         }
                         if (n == 0) {
                             rowStrArray = null;
@@ -1235,6 +1238,7 @@ public class CcImplement {
 
                 class RowStr {
                     /* For parse json use */
+                    int rowIndex;
                     boolean italics;
                     boolean underline;
                     int edge_color;
@@ -1268,7 +1272,8 @@ public class CcImplement {
                     boolean use_caption_manager_style;
                     Rows mRow;
 
-                    RowStr() {
+                    RowStr(int index) {
+                        rowIndex = index;
                     }
 
                     void setRow(Rows row) {
@@ -1481,10 +1486,9 @@ public class CcImplement {
                         String measureData = data.replaceAll(" ","H");
                         max_single_font_width = window_paint.measureText("W");
                         string_length_on_paint = window_paint.measureText(measureData);
-                        if (ccVersion.matches("cea608") && data.trim().isEmpty()) {
+                        if (ccVersion.matches("cea608") && data.trim().isEmpty() && rowIndex == 0) {
+                            //workaround for sarnoff C13SY/C14SY CC1 case, atv CC3 might has little problem
                             string_length_on_paint = data.length() * caption_screen.fixed_char_width;
-                        } else {
-                            string_length_on_paint = window_paint.measureText(measureData);
                         }
                     }
 
