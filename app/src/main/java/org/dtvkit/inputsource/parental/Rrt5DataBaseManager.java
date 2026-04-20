@@ -129,6 +129,7 @@ public class Rrt5DataBaseManager {
             Log.i(TAG, "rrt5 obj is null");
             return null;
         }
+        clearAllMaps();
         RrtEvent rrtEvent = new RrtEvent();
         /*List<String> dimsNames = new ArrayList<>();
         List<String> abbrevValues = new ArrayList<>();
@@ -510,6 +511,13 @@ public class Rrt5DataBaseManager {
             e.printStackTrace();
         }
         ops.clear();
+    }
+
+    public void clearAllMaps() {
+        majorCnToDimsMap.clear();
+        dimsNameToIdMap.clear();
+        abbrevValueToIdMap.clear();
+        rrNameToIdMap.clear();
     }
 
     private static class Rrt5RatingInfo {

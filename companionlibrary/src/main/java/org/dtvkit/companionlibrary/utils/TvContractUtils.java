@@ -1286,7 +1286,7 @@ public class TvContractUtils {
     private static final String ATV_MTS_SETTINGS_PREFS_NAME = "atv_mts_settings_pref";
     public static int getAtvAudioOutModePrefs(Context context, String key){
         SharedPreferences sp = context.getSharedPreferences(ATV_MTS_SETTINGS_PREFS_NAME, Context.MODE_PRIVATE);
-        return sp.getInt(key, -1);
+        return sp.getInt(key, 0xFF);
     }
 
     public static void setAtvAudioOutModePrefs(Context context, String key, int value){

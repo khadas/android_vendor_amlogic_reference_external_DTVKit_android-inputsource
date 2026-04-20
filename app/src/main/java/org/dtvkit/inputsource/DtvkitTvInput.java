@@ -3039,16 +3039,12 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             Channel.isATV(newChannel) ? SystemControlManager.SourceInput.TV : SystemControlManager.SourceInput.DTV, 0, 0);
                 }
                 if (Channel.isATV(newChannel)) {
-                    playResult = playerPlay_ATV(newChannel);
-                    TvMTSSetting.MTSMode mode = mTvMTSSetting.getAtvMTSMode();
-                    if (mode != null) {
-                        InternalProviderData internalProviderData = newChannel.getInternalProviderData();
-                        String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, newChannel.getType(),
-                                newChannel.getOriginalNetworkId(), newChannel.getTransportStreamId(), newChannel.getServiceId(),
-                                newChannel.getScrambled());
-                        int channelOutMode = TvContractUtils.getAtvAudioOutModePrefs(getApplicationContext(), uniqueStr);
-                        setATVMtsMode(channelOutMode);
-                    }
+                    InternalProviderData internalProviderData = newChannel.getInternalProviderData();
+                    String uniqueStr = TvContractUtils.getUniqueStrForChannel(internalProviderData, newChannel.getType(),
+                            newChannel.getOriginalNetworkId(), newChannel.getTransportStreamId(), newChannel.getServiceId(),
+                            newChannel.getScrambled());
+                    int channelOutMode = TvContractUtils.getAtvAudioOutModePrefs(getApplicationContext(), uniqueStr);
+                    playResult = playerPlay_ATV(newChannel, channelOutMode);
                 } else {
                     playResult = playerPlay(INDEX_FOR_MAIN, dvbUri, mAudioADAutoStart,
                             mainMuteStatus, 0, previousUriStr, nextUriStr).equals("ok");
@@ -8704,7 +8700,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
 
     // atv player code start
-    private boolean playerPlay_ATV(Channel channel) {
+    private boolean playerPlay_ATV(Channel channel, int channelOutMode) {
         JSONArray array = new JSONArray();
         InternalProviderData data = channel.getInternalProviderData();
         if (data == null) {
@@ -8717,6 +8713,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             array.put(data.getInt("video_std")); //vstd
             array.put(data.getInt("audio_std")); //astd
             array.put(data.getInt("vfmt")); //vfmt
+            array.put(channelOutMode);
             Log.i(TAG, "AtvPlayer playerPlay:" + channel);
             DtvkitGlueClient.getInstance().request("AtvPlayer.play", array);
         } catch (Exception e) {

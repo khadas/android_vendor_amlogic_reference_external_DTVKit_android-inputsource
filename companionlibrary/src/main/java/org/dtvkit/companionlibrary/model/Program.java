@@ -301,7 +301,8 @@ public final class Program implements Comparable<Program> {
                 && Objects.equals(toRatings(mContentRatings), toRatings(program.mContentRatings))
                 && Arrays.equals(mCanonicalGenres, program.mCanonicalGenres)
                 && Objects.equals(mSeasonNumber, program.mSeasonNumber)
-                && Objects.equals(mEpisodeNumber, program.mEpisodeNumber);
+                && Objects.equals(mEpisodeNumber, program.mEpisodeNumber)
+                && Arrays.equals(mInternalProviderData, program.mInternalProviderData);
     }
 
     private String toRatings(TvContentRating[] ratings) {
