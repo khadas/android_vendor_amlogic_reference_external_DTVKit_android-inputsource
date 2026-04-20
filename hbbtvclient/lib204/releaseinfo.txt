@@ -1,43 +1,46 @@
 DTVKit/CERT hbbtv-client 204
-commit 154e86fd146dc9dd620def7aa48ea784835dadf6
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Thu Mar 26 20:50:05 2026 +0800
+commit 51e16ccd2f36255e4f697efd0b65cd015238e1b5
+Author: suxiang.hao <suxiang.hao@amlogic.com>
+Date:   Thu Apr 16 08:51:29 2026 +0000
 
-    HBBTV: Generate UA when oncreate [5/6]
+    dsmcc: ignore invalid dsmcc request [1/1]
     
-    PD#TV-208086
+    PD#TV-210498
     
     Problem:
-    Modification of useragent in JSON format
+    there is no file in dsmcc carousel
     
     Solution:
-    fix it
+    return error and load app from http
     
     Verify:
-    T6D
+    Anthem
     
-    Change-Id: I957844f5628077a5668f57135bd5c183c9de4268
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: Ibd72cdf7a24b051e2326ea0f5a606012b9e17c9b
+    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
+    (cherry picked from commit 1945b8241d20cd580944bdd58c72fa371a3331ae)
 DTVKit/CERT hbbtv-orb 204
-commit c52ce644e01b6f4ace767b990cfa3c4aa657b1de
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Thu Mar 26 20:48:39 2026 +0800
+commit 4005c00f8cebd0edd3d461ad59ec13ac46b4b8a3
+Author: suxiang.hao <suxiang.hao@amlogic.com>
+Date:   Wed Apr 15 07:28:15 2026 +0000
 
-    HBBTV: Generate UA when oncreate [4/6]
+    dashjs: dashjs sync [1/1]
     
-    PD#TV-208086
+    PD#TV-213486
+    PD#TV-213483
     
     Problem:
-    Modification of useragent in JSON format
+    ligada org.hbbtv_DASH-EVENT0210/org.hbbtv_DASH-EVENT0100 case failed
     
     Solution:
-    fix it
+    When endtime is greater than or equal to 0xffff, set it to the maximum value
+    revert number to 10
     
     Verify:
     T6D
     
-    Change-Id: I3e57a3f334bb77704295ea8b6d5b3d68e4350b95
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I53d0688c90eca49d533c0981f4fa750822715bf9
+    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit 0f627510c1b31bd2a82339aeaad826b4a79976d5
 Author: weixiong.wan <weixiong.wan@amlogic.com>
@@ -59,42 +62,42 @@ Date:   Thu Mar 26 20:46:34 2026 +0800
     Change-Id: If557f6c3b5d7f294b37e2ff91a1301013132af48
     Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
-commit f3168a3fe7c0ebc2b623ba4be0f4ab21aaa60792
+commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Thu Aug 21 03:30:48 2025 +0000
+Date:   Fri Mar 13 13:52:08 2026 +0800
 
-    HBBTV: AndroidJarDexLoader204 [5/6]
+    HBBTV: Integrating both webview_dvbi [4/5]
     
-    PD#SWPL-228185
+    PD#TV-208078
     
     Problem:
-    dvbi dynamic dexloader jar
+    standalone webview and chromium webview
     
     Solution:
-    edit Android.mk
+    standalone webview and chromium webview
     
     Verify:
-    T5W
+    T6D
     
-    Change-Id: I826d9b5cdc1f73d60702602b6d8fb8ea38251ea3
+    Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 9237b4b855f55dcb5bc0a3e8181d31dd0defe9b9
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Thu Mar 26 20:47:53 2026 +0800
+commit 25cb072bdcdbdfa3a23eb6f6b400e7bee36c63e2
+Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+Date:   Thu Mar 26 13:32:58 2026 +0800
 
-    HBBTV: Generate UA when oncreate [3/6]
+    OpApp: TA cmd code modification [1/1]
     
-    PD#TV-208086
+    PD#SWPL-261713
     
     Problem:
-    Modification of useragent in JSON format
+    cmd code modification
     
     Solution:
     fix it
     
     Verify:
-    T6D
+    anthem
     
-    Change-Id: I78eca2084a2704c1f9dbc36b0c4789cc01935295
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: Id0471169c18d3e740d34b98200100626c8875e94
+    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
