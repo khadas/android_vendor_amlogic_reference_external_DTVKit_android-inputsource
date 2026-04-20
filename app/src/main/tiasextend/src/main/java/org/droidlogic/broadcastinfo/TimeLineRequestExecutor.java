@@ -30,7 +30,15 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
     private static final int DATA_LENGTH_DEFAULT = 20;
     private Filter mTemiFilter = null;
     private String mSelector = null;
+    private Runnable mPtsRunnable = null;
+
+    // Toggle block: Switch between native Android Tuner filter and DTVKit Middleware API
+    private static final boolean USE_DTVKIT_FOR_TEMI = false;
+    private Runnable mTemiRunnable = null;
+    private int mDtvkitTemiFilterId = INVALID_ID;
+
     private int mTimeLineId = INVALID_ID;
+    private long mLastNotifyTimeMs = 0;
     private FilterCallback mFilterCallback = new FilterCallback() {
         @Override
         public void onFilterEvent(Filter filter, FilterEvent[] filterEvents) {
@@ -55,30 +63,168 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
 
     @Override
     void onHandleRequest() {
-        Log.d(TAG,"onHandleRequest");
-        requestTemiFilter();
+        Log.d(TAG, "onHandleRequest selector = " + mSelector);
+        if (mRequest instanceof TimelineRequest) {
+            mSelector = ((TimelineRequest)mRequest).getSelector();
+        }
+
+        if ("urn:dvb:css:timeline:pts".equals(mSelector)) {
+            requestPtsTimelineViaDtvkit();
+        } else if (mSelector != null && mSelector.startsWith("urn:dvb:css:timeline:temi")) {
+            requestTemiFilter();
+        } else {
+            Log.e(TAG, "Unsupported timeline selector: " + mSelector);
+        }
     }
 
     @Override
     void onRelease() {
-        if (null != mTemiFilter) {
-            try {
-                Log.d(TAG, "onRelease filter id : " + mTemiFilter.getId());
-                mTemiFilter.stop();
-                mTemiFilter.close();
-            } catch (Exception e) {
-                e.printStackTrace();
+        if (mExtractorHandler != null && mPtsRunnable != null) {
+            mExtractorHandler.removeCallbacks(mPtsRunnable);
+            mPtsRunnable = null;
+        }
+
+        if (USE_DTVKIT_FOR_TEMI) {
+            if (mExtractorHandler != null && mTemiRunnable != null) {
+                mExtractorHandler.removeCallbacks(mTemiRunnable);
+                mTemiRunnable = null;
             }
-            mTemiFilter = null;
+            if (mDtvkitTemiFilterId != INVALID_ID) {
+                try {
+                    JSONArray args = new JSONArray();
+                    args.put(mDtvkitTemiFilterId);
+                    DtvkitGlueClient.getInstance().request("Dvb.stopTEMITimelineMonitoring", args);
+                } catch (Exception e) {
+                    Log.e(TAG, "stopTEMITimelineMonitoring = " + e.getMessage());
+                }
+                mDtvkitTemiFilterId = INVALID_ID;
+            }
         } else {
-            Log.e(TAG, "onRelease filter not open");
+            if (null != mTemiFilter) {
+                try {
+                    Log.d(TAG, "onRelease filter id : " + mTemiFilter.getId());
+                    mTemiFilter.stop();
+                    mTemiFilter.close();
+                } catch (Exception e) {
+                    e.printStackTrace();
+                }
+                mTemiFilter = null;
+            } else {
+                Log.e(TAG, "onRelease filter not open");
+            }
+        }
+    }
+
+    private void requestPtsTimelineViaDtvkit() {
+        final TimelineRequest timeLineRequest = (TimelineRequest)mRequest;
+        final int intervalMillis = timeLineRequest.getIntervalMillis();
+
+        mPtsRunnable = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONArray args = new JSONArray();
+                    JSONObject response = DtvkitGlueClient.getInstance().request("Dvb.getCurrentPtsTimestamp", args);
+                    if (response != null && response.optBoolean("accepted", false) && response.has("data")) {
+                        JSONObject dataObj = response.getJSONObject("data");
+                        long ptsTicks = dataObj.getLong("pts");
+                        long wallClock = System.currentTimeMillis();
+                        int unitsPerSecond = dataObj.optInt("timescale", 90000);
+                        timelineResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, unitsPerSecond, ptsTicks, wallClock);
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "requestPtsTimeline = " + e.getMessage());
+                }
+
+                if (intervalMillis > 0 && mExtractorHandler != null) {
+                    mExtractorHandler.postDelayed(this, intervalMillis);
+                }
+            }
+        };
+
+        if (mExtractorHandler != null) {
+            mExtractorHandler.post(mPtsRunnable);
         }
     }
 
     private void requestTemiFilter() {
-        TimelineRequest timeLineRequest = (TimelineRequest)mRequest;
-        //mSelector = timeLineRequest.getSelector(); android T not have this method
         getTimeLineId(mSelector);
+        int componentTag = getComponentTag(mSelector);
+
+        if (USE_DTVKIT_FOR_TEMI) {
+            requestTemiFilterViaDtvkit(componentTag, mTimeLineId);
+        } else {
+            requestTemiFilterViaTuner();
+        }
+    }
+
+    private int getComponentTag(String selector) {
+        if (selector != null && selector.contains(":")) {
+            String[] eventArgs = selector.split(":");
+            if (eventArgs.length >= 2) {
+                try {
+                    return Integer.parseInt(eventArgs[eventArgs.length - 2]);
+                } catch (Exception e) {
+                    Log.e(TAG, "getComponentTag error = " + e.getMessage());
+                }
+            }
+        }
+        return INVALID_ID;
+    }
+
+    private void requestTemiFilterViaDtvkit(int componentTag, int timelineId) {
+        final TimelineRequest timeLineRequest = (TimelineRequest)mRequest;
+        final int intervalMillis = timeLineRequest.getIntervalMillis();
+        Log.d(TAG, "requestTemiFilterViaDtvkit componentTag: " + componentTag + ", timelineId: " + timelineId);
+
+        try {
+            JSONArray args = new JSONArray();
+            args.put(componentTag);
+            args.put(timelineId);
+            JSONObject response = DtvkitGlueClient.getInstance().request("Dvb.startTEMITimelineMonitoring", args);
+            if (response != null && response.optBoolean("accepted", false)) {
+                mDtvkitTemiFilterId = response.getInt("data");
+            } else {
+                timelineResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_ERROR, 0, 0, 0);
+                return;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "startTEMITimelineMonitoring = " + e.getMessage());
+            timelineResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_ERROR, 0, 0, 0);
+            return;
+        }
+
+        mTemiRunnable = new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    JSONArray args = new JSONArray();
+                    args.put(mDtvkitTemiFilterId);
+                    JSONObject response = DtvkitGlueClient.getInstance().request("Dvb.getCurrentTemiTimestamp", args);
+                    if (response != null && response.optBoolean("accepted", false) && response.has("data")) {
+                        JSONObject dataObj = response.getJSONObject("data");
+                        long ptsTicks = dataObj.getLong("timestamp");
+                        long wallClock = System.currentTimeMillis();
+                        int unitsPerSecond = dataObj.optInt("timescale", 90000);
+                        timelineResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_OK, unitsPerSecond, ptsTicks, wallClock);
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "getCurrentTemiTimestamp = " + e.getMessage());
+                }
+
+                if (intervalMillis > 0 && mExtractorHandler != null) {
+                    mExtractorHandler.postDelayed(this, intervalMillis);
+                }
+            }
+        };
+
+        if (mExtractorHandler != null) {
+            mExtractorHandler.post(mTemiRunnable);
+        }
+    }
+
+    private void requestTemiFilterViaTuner() {
+        TimelineRequest timeLineRequest = (TimelineRequest)mRequest;
         Log.d(TAG, "TimelineRequest request id : " + timeLineRequest.getRequestId() + " selector :" + mSelector
                 + " intervalMillis : " + timeLineRequest.getIntervalMillis() + " TimeLineId : " + mTimeLineId);
         try {
@@ -98,6 +244,7 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
             mTemiFilter.start();
         } catch (Exception e) {
             Log.e(TAG, "requestTemiFilter = " + e.getMessage());
+            timelineResponseNotify(BroadcastInfoResponse.RESPONSE_RESULT_ERROR, 0, 0, 0);
         }
     }
 
@@ -145,29 +292,42 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
         long wallClock = 0;
 
         if (0 != has_timestamp) {
-            unitsPerSecond = temiData[pos++] << 24;
-            unitsPerSecond += temiData[pos++] << 16;
-            unitsPerSecond += temiData[pos++] << 8;
-            unitsPerSecond += temiData[pos++];
+            unitsPerSecond = (temiData[pos++] << 24) |
+                             (temiData[pos++] << 16) |
+                             (temiData[pos++] << 8)  |
+                             (temiData[pos++]);
+
             if (1 == has_timestamp) {
-                ticks = temiData[pos++] << 24;
-                ticks += temiData[pos++] << 16;
-                ticks += temiData[pos++] << 8;
-                ticks += temiData[pos++];
+                ticks = (((long)temiData[pos++]) << 24) |
+                        (((long)temiData[pos++]) << 16) |
+                        (((long)temiData[pos++]) << 8)  |
+                        (((long)temiData[pos++]));
+                // confirm not overflow
+                ticks &= 0xFFFFFFFFL;
             } else if (2 == has_timestamp) {
-                ticks = temiData[pos++] << 24;
-                ticks += temiData[pos++] << 16;
-                ticks += temiData[pos++] << 8;
-                ticks += temiData[pos++];
-                ticks <<= 32;
-                ticks += temiData[pos++] << 24;
-                ticks += temiData[pos++] << 16;
-                ticks += temiData[pos++] << 8;
-                ticks += temiData[pos++];
+                ticks = (((long)temiData[pos++]) << 56) |
+                        (((long)temiData[pos++]) << 48) |
+                        (((long)temiData[pos++]) << 40) |
+                        (((long)temiData[pos++]) << 32) |
+                        (((long)temiData[pos++]) << 24) |
+                        (((long)temiData[pos++]) << 16) |
+                        (((long)temiData[pos++]) << 8)  |
+                        (((long)temiData[pos++]));
             }
         }
         Calendar calendar = Calendar.getInstance();
         wallClock  = calendar.getTimeInMillis() + (calendar.getTimeZone().getRawOffset());
+
+        TimelineRequest timeLineRequest = (TimelineRequest)mRequest;
+        int intervalMillis = timeLineRequest.getIntervalMillis();
+        long currentTimeMs = System.currentTimeMillis();
+
+        // control report frequency defined by intervalMillis
+        if (intervalMillis > 0 && (currentTimeMs - mLastNotifyTimeMs) < intervalMillis) {
+            Log.d(TAG, "parseTemiEvent: dropped due to intervalMillis throttling");
+            return;
+        }
+        mLastNotifyTimeMs = currentTimeMs;
 
         Log.d(TAG, "parseTemiEvent : timeLineId : " + timeLineId + " unitsPerSecond : 0x" + Integer.toHexString(unitsPerSecond)
             + " ticks : 0x" + Long.toHexString(ticks) + " wallClock : 0x" + Long.toHexString(wallClock));
