@@ -3933,9 +3933,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mHandlerThreadHandle != null) {
                 mHandlerThreadHandle.removeMessages(MSG_DATA_SERVICE_EVENT);
             }
-            resetCcIndex();
             Channel targetChannel = TvContractUtils.getChannel(mContentResolver, channelUri);
             if (FeatureUtil.isReferencePlusTv()) {
+                resetCcIndex();
                 if (ContentUris.parseId(channelUri) == -1) {
                     targetChannel = createDummyDTvChannel();
                 }

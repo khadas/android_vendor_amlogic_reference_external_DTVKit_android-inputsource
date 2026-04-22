@@ -117,6 +117,9 @@ public class CaptionTool {
         int ccIndex = getCcChannelIdFromTrack(trackId);
         if (ccIndex == -1) {
             stopAtvCC();
+            if (!FeatureUtil.isReferencePlusTv()) {
+                saveCcIndex(mContext, ccIndex, true);
+            }
         } else {
             startAtvCC(ccIndex);
             saveCcIndex(mContext, ccIndex, true);
