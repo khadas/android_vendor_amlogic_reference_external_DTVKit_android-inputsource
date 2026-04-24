@@ -255,6 +255,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     public final int SUBTITLE_CTL_HK_TTX_PAG = 0x10;
     public final int SUBTITLE_CTL_HK_CC = 0x20;
     public final int SUBTITLE_CTL_HK_MHEG5S = 0x40;
+    private static final String ACTION_HBBTV_RELOAD_REGULAR_APP = "hbbtv_reload_regular_app";
+    private static final String ACTION_HBBTV_CLOSE_TELETEXT_APP = "hbbtv_close_teletext_app";
     public final int Default_SubCtlFlg = (SUBTITLE_CTL_HK_DVB_SUB | SUBTITLE_CTL_HK_SCTE27
             | SUBTITLE_CTL_HK_TTX_SUB | SUBTITLE_CTL_HK_TTX_PAG
             /*SUBTITLE_CTL_HK_CC*/);
@@ -294,6 +296,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private GingaManager mGingaManager = null;
     private volatile int mSupportGingaMethod = NOT_SUPPORT_GINGA;
     private final Map<String, IBinder> mCustomizationExtensionBinderMap = new ConcurrentHashMap<>();
+    private TiasInteractionImpl mTiasInteraction = null;
     private TiasInteractionImpl.CommandDispatcher mTiasCommandHandler = new TiasInteractionImpl.CommandDispatcher() {
         @Override
         public String handleTiasCommand(String command, String params) {
@@ -1434,7 +1437,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void prepareCustomizationExtension() {
         Log.d(TAG, "prepareCustomizationExtension ");
-        IBinder binder = new TiasInteractionImpl(mTiasCommandHandler);
+        mTiasInteraction = new TiasInteractionImpl(mTiasCommandHandler);
+        IBinder binder = mTiasInteraction;
         Log.d(TAG, "prepareCustomizationExtension: " + ITiasInteraction.NAME + " IBinder : " + binder);
         mCustomizationExtensionBinderMap.put(ITiasInteraction.NAME, binder);
     }
@@ -4435,6 +4439,49 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             });
         }
 
+        /**
+         * Unified TIS → TIAS command bridge when TIAF is enabled ({@code vendor.tv.dtv.hbbtv.support.tiaf}).
+         * Path: {@code ITiasCallback.tiasExecuteCommand} → {@code AmlTvIAppSession.onTisCommandHandle}
+         * → {@code AmlHbbtvStrategy.handlePrivateCommand}. When TIAF is disabled, legacy TIS code should
+         * call {@link HbbTvManagerWrapper} directly (e.g. {@code reloadApplication} / {@code closeTeletextApplication}).
+         *
+         * @param command Same string as {@code tiasExecuteCommand} first argument (e.g. teletext actions).
+         * @param params JSON object string; use "{}" or null when no parameters.
+         * @return {@code true} if response JSON contains {@code "success": true}; {@code false} if TIAF is off or bridge fails.
+         */
+        private boolean sendTisToTiasCommand(String command, String params) {
+            if (!FeatureUtil.getSupportTvInterActiveViewFramework()) {
+                Log.w(TAG, "sendTisToTiasCommand skipped (TIAF off), command=" + command);
+                return false;
+            }
+            String jsonParams = (params == null || params.trim().isEmpty()) ? "{}" : params.trim();
+            Log.d(TAG, "sendTisToTiasCommand command=" + command + ", params=" + jsonParams);
+            TiasInteractionImpl tias = DtvkitTvInput.this.mTiasInteraction;
+            if (tias == null) {
+                Log.e(TAG, "sendTisToTiasCommand failed: mTiasInteraction is null");
+                return false;
+            }
+            String result = tias.executeTiasCommand(command, jsonParams);
+            boolean success = false;
+            if (result != null && !result.isEmpty()) {
+                try {
+                    JSONObject jsonObject = new JSONObject(result);
+                    success = jsonObject.optBoolean("success", false);
+                } catch (Exception e) {
+                    Log.d(TAG, "sendTisToTiasCommand parse result exception " + e.getMessage());
+                }
+            } else {
+                Log.w(TAG, "sendTisToTiasCommand empty result for command=" + command);
+            }
+            Log.d(TAG, "sendTisToTiasCommand done command=" + command + ", success=" + success + ", raw=" + result);
+            return success;
+        }
+
+        /** Same as {@link #sendTisToTiasCommand(String, String)} with empty JSON params {@code "{}"}. */
+        private boolean sendTisToTiasCommand(String command) {
+            return sendTisToTiasCommand(command, "{}");
+        }
+
         // return old status
         private boolean controlSubtitle(boolean start, int indexId) {
             boolean opened = playerGetSubtitlesOn();
@@ -5287,10 +5334,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         mMainHandle.removeMessages(MSG_SET_TELETEXT_MIX_NORMAL);
                         mMainHandle.sendEmptyMessage(MSG_SET_TELETEXT_MIX_NORMAL);
                         notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, null);
-                        reloadHbbTvApplication();
+                        if (FeatureUtil.getSupportTvInterActiveViewFramework()) {
+                            sendTisToTiasCommand(ACTION_HBBTV_RELOAD_REGULAR_APP);
+                        } else if (mHbbTvManager != null) {
+                            reloadHbbTvApplication();
+                        }
                     } else {
                         controlTTx(true, -1);
-                        closeHbbtvTeleTextApplication();
+                        if (FeatureUtil.getSupportTvInterActiveViewFramework()) {
+                            sendTisToTiasCommand(ACTION_HBBTV_CLOSE_TELETEXT_APP);
+                        } else if (mHbbTvManager != null) {
+                            closeHbbtvTeleTextApplication();
+                        }
                         if (playerIsTeletextStarted()) {
                             notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, playerGetSelectedTeleTextTrackId());
                         } else {
