@@ -2158,7 +2158,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
             mTuned = false;
             mRecordingStarted = false;
-            resetRecordingPath();
+            resetRecordingPath(true);
             numActiveRecordings = recordingGetNumActiveRecordings();
             Log.i(TAG, "numActiveRecordings: " + numActiveRecordings);
 
@@ -5973,7 +5973,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             sendBundleToAppByTif("signal_invalid_service", null);
                             break;
                         case "nodata":
-                            if (TvContract.Channels.TYPE_ISDB_T.equals(EpgSyncJobService.getChannelTypeFilter())) {
+                            boolean isDateService = TvContractUtils.getBooleanFromChannelInternalProviderData(
+                                    mTunedChannel, Channel.KEY_IS_DATA_SERVICE, false);
+                            if (isDateService) {
+                                Bundle msg = new Bundle();
+                                msg.putInt("tune_video_unavailable", 8);
+                                notifyTvMessage(TvInputManager.TV_MESSAGE_TYPE_OTHER, msg);
+                                mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_DATA_SERVICE_EVENT, MSG_DATA_SERVICE_EVENT_PERIOD);
+                            } else if (TvContract.Channels.TYPE_ISDB_T.equals(EpgSyncJobService.getChannelTypeFilter())) {
                                 sendBundleToAppByTif("signal_no_data", null);
                             }
                             if (FeatureUtil.isReferencePlusTv()) {
@@ -7549,7 +7556,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private void tryStartTimeshifting() {
             boolean success = false;
             if (FeatureUtil.getFeatureSupportTimeshifting()) {
-                resetRecordingPath();
+                resetRecordingPath(true);
                 initDvrTimeshiftTuner();
                 if (timeshiftRecorderState == RecorderState.STOPPED) {
                     numActiveRecordings = recordingGetNumActiveRecordings();
@@ -8537,6 +8544,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private void resetRecordingPath() {
+        resetRecordingPath(false);
+    }
+
+    private void resetRecordingPath(boolean handleError) {
         String path = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
         String newPath;
 
@@ -8544,7 +8555,29 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         newPath = SysSettingManager.getRecordPath(path);
         Log.d(TAG, "resetRecordingPath path : " + path + " |newPath : " + newPath);
         recordingAddDiskPath(newPath);
-        recordingSetDefaultDisk(newPath);
+        JSONObject result = recordingSetDefaultDisk(newPath);
+        handleSetDiskResult(result == null ? null : result.optJSONObject("data"), handleError);
+    }
+
+    private void handleSetDiskResult(JSONObject data, boolean handleError) {
+        if (!handleError || data == null) return;
+        boolean success = data.optBoolean("result", true);
+        int reason = data.optInt("reason", -1);
+        if (success) return;
+        switch (reason) {
+            case ConstantManager.ERROR_RECORD_USB_STORAGE_FULL:
+                runOnMainThread(() -> {
+                    showToast(R.string.dvr_msg_insufficient_space);
+                });
+                break;
+            case ConstantManager.ERROR_RECORD_USB_READ_ONLY_FS:
+                runOnMainThread(() -> {
+                    showToast(R.string.dvr_msg_read_only);
+                });
+                break;
+            default:
+                break;
+        }
     }
 
     private String getChannelInternalDvbUri(Channel channel) {
@@ -10502,17 +10535,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
-    private boolean recordingSetDefaultDisk(String disk_path) {
+    private JSONObject recordingSetDefaultDisk(String disk_path) {
+        JSONObject result = null;
         try {
             Log.d(TAG, "setDefaultDisk: " + disk_path);
             JSONArray args = new JSONArray();
             args.put(disk_path);
-            DtvkitGlueClient.getInstance().request("Recording.setDefaultDisk", args);
-            return true;
+            result = DtvkitGlueClient.getInstance().request("Recording.setDefaultDisk", args);
         } catch (Exception e) {
             Log.e(TAG, "recordingSetDefaultDisk = " + e.getMessage());
-            return false;
         }
+        return result;
     }
 
     private boolean recordingAddDiskPath(String diskPath) {

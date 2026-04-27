@@ -202,6 +202,10 @@ public class ConstantManager {
     public static final int ADB_TELETEXT_TYPE_SCHEDULE = 0x04;
     public static final int ADB_TELETEXT_TYPE_SUBTITLE_HARD_HEARING = 0x05;
 
+    //recording
+    public static final int ERROR_RECORD_USB_STORAGE_FULL = 28;
+    public static final int ERROR_RECORD_USB_READ_ONLY_FS = 30;
+
     //add define for atv
     public static final String ACTION_ATV_SET_MTS_MODE = "action_atv_set_mts_mode";
     public static final String ACTION_ATV_SET_MTS_OUTPUT_MODE = "action_atv_set_output_mode";

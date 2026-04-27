@@ -139,7 +139,7 @@ public class ContentRatingSystem {
         String name = "";
         int bestMatch = 0;
         for (Rating rating : mRatings) {
-            if (rating.getAgeHint() <= age) {
+            if (rating.getAgeHint() == age) {
                 if (bestMatch <= rating.getAgeHint()) {
                     bestMatch = rating.getAgeHint();
                     name = rating.getName();

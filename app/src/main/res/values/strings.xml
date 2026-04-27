@@ -175,4 +175,7 @@
     <string name="atv">Analog</string>
     <string name="antenna">Antenna</string>
     <string name="pip">PIP</string>
+
+    <string name="dvr_msg_insufficient_space">Disk space not enough,recording aborted</string>
+    <string name="dvr_msg_read_only">The storage device is read-only. Please check the USB drive.</string>
 </resources>
