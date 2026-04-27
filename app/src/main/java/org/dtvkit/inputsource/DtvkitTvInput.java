@@ -472,6 +472,29 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     break;
                 }
+                case "requestParentalControlApproval":
+                    try {
+                        DtvkitTvInputSession session = getMainTunerSession();
+                        if (params == null ) {
+                            Log.d(TAG, "requestParentalControlApproval params is null");
+                            if (session != null) {
+                                session.notifySessionEvent("request_parental_control_approval", null);
+                            }
+                        } else {
+                            JSONObject jsonObject = new JSONObject(params);
+                            String key = jsonObject.getString("key");
+                            String value  = jsonObject.getString("value");
+                            Bundle eventBundle = new Bundle();
+                            eventBundle.putString("key", key);        //parental control system
+                            eventBundle.putString("value", value);    //parental control system rating
+                            if (session != null) {
+                                session.notifySessionEvent("request_parental_control_approval", eventBundle);
+                            }
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
                 default:
                     Log.d(TAG, "not handle tias command: " + command);
                 break;
