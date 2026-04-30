@@ -11,9 +11,9 @@ import com.droidlogic.dtvkit.inputsource.DtvkitTvInput;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.amlogic.wrapper.JarWrapperFactory;
 
+import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.app.tv.DroidLogicTvUtils;
 import org.droidlogic.dtvkit.DtvkitHelper;
-import com.droidlogic.settings.SysSettingManager;
 import org.dtvkit.inputsource.utils.UserHandleDataSync;
 
 import droidlogic.dtvkit.tuner.TunerAdapter;
@@ -47,7 +47,7 @@ public class DTvKitInputApp extends Application {
             new GlobalBroadcastManager(this).init();
             new GlobalSignalHandler(this).init();
         }
-        new SysSettingManager(this).writeSysFs("/sys/class/input_filter/filter_mode", "0");
+        SystemControlManager.getInstance().writeSysFs("/sys/class/input_filter/filter_mode", "0");
         DroidLogicTvUtils.resetSearchStatus(getApplicationContext());
     }
 

@@ -781,6 +781,7 @@ public class ParameterManager {
         try {
             JSONObject resultObj = getCountries();
             Locale[] allLocale = Locale.getAvailableLocales();
+            Log.d(TAG, "allLocale size = " + allLocale.length);
             JSONArray data = null;
             if (resultObj != null) {
                 data = (JSONArray)resultObj.get("data");
@@ -792,7 +793,6 @@ public class ParameterManager {
                     if (countryName.equalsIgnoreCase("twn")) {
                         countryName = "Taiwan(China)";
                     } else if (allLocale != null && allLocale.length > 0) {
-                        Log.d(TAG, "allLocale size = " + allLocale.length);
                         for (Locale one : allLocale) {
                             try {
                                 String iso3Country = one.getISO3Country();

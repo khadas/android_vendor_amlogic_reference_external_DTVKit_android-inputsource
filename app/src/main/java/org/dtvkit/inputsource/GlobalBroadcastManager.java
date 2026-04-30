@@ -173,16 +173,8 @@ public class GlobalBroadcastManager {
             }
             String mountPath = intent.getData().getPath();
             if (SysSettingManager.isStoragePath(mountPath)) {
-                if (FeatureUtil.getFeatureSupportTunerFramework()) {
-                    mountPath = mountPath + "/" + SysSettingManager.PVR_DEFAULT_FOLDER;
-                } else {
-                    mountPath = SysSettingManager.convertStoragePathToMediaPath(mountPath)
-                            + "/" + SysSettingManager.PVR_DEFAULT_FOLDER;
-                }
-            } else {
-                return;
+                addDiskToPvrModule(SysSettingManager.getRecordPath(mountPath + "/" + SysSettingManager.PVR_DEFAULT_FOLDER));
             }
-            addDiskToPvrModule(mountPath);
         }
     };
 

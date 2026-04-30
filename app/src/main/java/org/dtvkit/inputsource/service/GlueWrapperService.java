@@ -574,7 +574,7 @@ public class GlueWrapperService extends Service {
             if ("formatUsb".equals(cmd)) {
                 SysSettingManager sysSettingManager = new SysSettingManager(getApplicationContext());
                 String deviceId = sysSettingManager.getStorageDeviceId(args[0]);
-                if (sysSettingManager.formatStorageByDiskId(deviceId)) {
+                if (sysSettingManager.formatStorageById(deviceId)) {
                     return "ok";
                 }
             } else if ("setScreenColorForSignalChange".equals(cmd)) {

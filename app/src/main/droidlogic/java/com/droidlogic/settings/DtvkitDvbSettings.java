@@ -40,17 +40,15 @@ import android.widget.Toast;
 import com.amlogic.wrapper.HbbTvManagerWrapper;
 import com.amlogic.wrapper.JarWrapperFactory;
 import com.droidlogic.app.DataProviderManager;
-import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
-import org.droidlogic.dtvkit.DtvkitHelper;
 import com.droidlogic.dtvkit.inputsource.DtvkitBackGroundSearch;
 import com.droidlogic.dtvkit.inputsource.R;
-import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.fragment.PasswordCheckUtil;
 
 import org.droidlogic.dtvkit.DtvkitGlueClient;
+import org.droidlogic.dtvkit.DtvkitHelper;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -68,12 +66,10 @@ public class DtvkitDvbSettings extends Activity {
     private static final boolean DEBUG = true;
 
     private DtvkitGlueClient mDtvkitGlueClient = DtvkitGlueClient.getInstance();
-    private SystemControlManager mSysControlManager = SystemControlManager.getInstance();
     private ParameterManager mParameterManager = null;
     private SysSettingManager mSysSettingManager = null;
-    private List<String> mStoragePathList = new ArrayList<String>();
-    private List<String> mStorageNameList = new ArrayList<String>();
-    private Object mStorageLock = new Object();
+    private List<String> mStorageList = new ArrayList<>();
+    private final Object mStorageLock = new Object();
     private boolean needClearAudioLangSetting = false;
     private boolean needSyncChannels = false;
 
@@ -120,7 +116,7 @@ public class DtvkitDvbSettings extends Activity {
                 case MSG_HIDE_DIALOG:
                     if (msg.obj != null) {
                         String volumeId = (String)msg.obj;
-                        String formattedPath = mSysSettingManager.getStorageRawPathByVolumeId(volumeId);
+                        String formattedPath = mSysSettingManager.getRecordPathByVolumeId(volumeId);
                         Log.d(TAG, "formattedPath = " + formattedPath);
                         if (!TextUtils.isEmpty(formattedPath)) {
                             mParameterManager.saveStringParameters(ParameterManager.KEY_PVR_RECORD_PATH, formattedPath);
@@ -456,25 +452,21 @@ public class DtvkitDvbSettings extends Activity {
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
                 String saved = mParameterManager.getStringParameters(ParameterManager.KEY_PVR_RECORD_PATH);
                 String current = getCurrentStoragePath(position);
+                if (!SysSettingManager.isMediaPath(current) && !SysSettingManager.isStoragePath(current)) {
+                    return;
+                }
                 Log.d(TAG, "pvr_path onItemSelected previous = " + saved + ", new = " + current);
-                if (true == FeatureUtil.getFeatureSupportTunerFramework()) {
-                    if (mSysSettingManager.isStoragePath(current) && !SysSettingManager.isStorageFatFormat(mSysSettingManager.getStorageFsType(current))) {
-                        Log.d(TAG, "pvr_path onItemSelected is not fat and need to be formatted");
-                        showFormatConfirmDialog(DtvkitDvbSettings.this, current);
+                if (SysSettingManager.isStorageFatFormat(mSysSettingManager.getStorageFsType(current))) {
+                    if (saved.contains(current)) {
                         return;
                     }
                 } else {
-                    if (mSysSettingManager.isMediaPath(current) && !SysSettingManager.isStorageFatFormat(mSysSettingManager.getStorageFsType(current))) {
-                        Log.d(TAG, "pvr_path onItemSelected is not fat and need to be formatted");
-                        showFormatConfirmDialog(DtvkitDvbSettings.this, current);
-                        return;
-                    }
-                }
-                if (TextUtils.equals(current, saved)) {
-                    Log.d(TAG, "pvr_path onItemSelected same path");
+                    showFormatConfirmDialog(DtvkitDvbSettings.this, current);
                     return;
                 }
-                mParameterManager.saveStringParameters(ParameterManager.KEY_PVR_RECORD_PATH, current);
+                Log.d(TAG, "pvr_path update to " + current + "/" + SysSettingManager.PVR_DEFAULT_FOLDER);
+                mParameterManager.saveStringParameters(ParameterManager.KEY_PVR_RECORD_PATH,
+                        current + "/" + SysSettingManager.PVR_DEFAULT_FOLDER);
             }
 
             @Override
@@ -531,7 +523,7 @@ public class DtvkitDvbSettings extends Activity {
             }
         });
 
-        Boolean enableFactoryUI = mSysControlManager.getPropertyBoolean("vendor.tv.dtvkit.debug_menu", false);
+        boolean enableFactoryUI = PropSettingManager.getBoolean("vendor.tv.dtvkit.debug_menu", false);
         if (enableFactoryUI) {
             factorySettings.setVisibility(View.VISIBLE);
             FactorySettings.FactorySettingsCallback factoryCallback = new FactorySettings.FactorySettingsCallback() {
@@ -619,20 +611,21 @@ public class DtvkitDvbSettings extends Activity {
         select = mParameterManager.getHearingImpairedSwitchStatus() ? 1 : 0;
         hearing_impaired.setSelection(select);
         //add pvr path select
-        list = mStorageNameList;
-        adapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_item, list);
+        List<String> devicesList = mStorageList;
+        if (devicesList.isEmpty()) {
+            devicesList.add("None");
+        }
+        Log.i(TAG, "devicesList = " + devicesList);
+        adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, devicesList);
         adapter.setDropDownViewResource(android.R.layout.simple_list_item_single_choice);
         pvr_path.setAdapter(adapter);
         String devicePath = mParameterManager.getStringParameters(ParameterManager.KEY_PVR_RECORD_PATH);
-        if (!mSysSettingManager.isDeviceExist(devicePath)) {
-            select = 0;
-        } else {
-            select = getCurrentStoragePosition(devicePath);
-        }
+        select = getCurrentStoragePosition(devicePath);
         pvr_path.setSelection(select);
+
         String pvrRecordMode = PropSettingManager.getString(PropSettingManager.PVR_RECORD_MODE, PropSettingManager.PVR_RECORD_MODE_CHANNEL);
-        recordFrequency.setChecked(PropSettingManager.PVR_RECORD_MODE_FREQUENCY.equals(pvrRecordMode) ? true : false);
-        adSupport.setChecked(mParameterManager.getIntParameters(ParameterManager.TV_KEY_AD_SWITCH) == 1 ? true : false);
+        recordFrequency.setChecked(PropSettingManager.PVR_RECORD_MODE_FREQUENCY.equals(pvrRecordMode));
+        adSupport.setChecked(mParameterManager.getIntParameters(ParameterManager.TV_KEY_AD_SWITCH) == 1);
         if (mParameterManager.needConfirmNetWorkInformation(mParameterManager.getNetworksOfRegion())) {
             networkUpdateContainer.setVisibility(View.VISIBLE);
         } else {
@@ -657,37 +650,33 @@ public class DtvkitDvbSettings extends Activity {
 
     private void updateStorageList() {
         synchronized(mStorageLock) {
-            mStorageNameList = mSysSettingManager.getStorageDeviceNameList();
-            mStoragePathList = mSysSettingManager.getStorageDevicePathList();
+            mStorageList = new ArrayList<>(mSysSettingManager.getUsbStorages().values());
         }
+        Log.d(TAG, "updateStorageList size=" + mStorageList.size());
     }
 
-    private int getCurrentStoragePosition(String name) {
-        int result = 0;
-        boolean found = false;
+    private int getCurrentStoragePosition(String path) {
         synchronized(mStorageLock) {
-            if (mStoragePathList != null && mStoragePathList.size() > 0) {
-                for (int i = 0; i < mStoragePathList.size(); i++) {
-                    if (TextUtils.equals(mStoragePathList.get(i), name)) {
-                        result = i;
-                        found = true;
-                        break;
-                    }
+            for (int i = 0; i < mStorageList.size(); i++) {
+                if (path.contains(mStorageList.get(i))) {
+                    Log.d(TAG, "getCurrentStoragePosition " + path + " " + i);
+                    return i;
                 }
             }
         }
-        if (!found) {
-            mParameterManager.saveStringParameters(ParameterManager.KEY_PVR_RECORD_PATH, mSysSettingManager.getAppDefaultPath());
-        }
-        return result;
+        Log.d(TAG, "getCurrentStoragePosition def = 0");
+        return 0;
     }
 
     private String getCurrentStoragePath(int position) {
-        String result = null;
+        String name = "None";
         synchronized(mStorageLock) {
-            result = mStoragePathList.get(position);
+            if (position >= 0 && position < mStorageList.size()) {
+                name = mStorageList.get(position);
+            }
         }
-        return result;
+        Log.d(TAG, "getCurrentStoragePath " + position + " " + name);
+        return name;
     }
 
     private void sendMessageToHandler(int msg, int arg1, int arg2, Object obj, int delay) {
@@ -699,14 +688,12 @@ public class DtvkitDvbSettings extends Activity {
     }
 
     private void formatStorage(String rawPath) {
-        if (mSysSettingManager != null && mSysSettingManager.isMediaPath(rawPath)) {
-            registerStorageStatusReceiver();
-            mCurrentFormattingDeviceId = mSysSettingManager.getStorageDeviceId(rawPath);
-            mCurrentFormattingVolumeId = mSysSettingManager.getStorageVolumeId(rawPath);
-            mSysSettingManager.formatStorageByDiskId(mCurrentFormattingDeviceId);
-        } else {
-            Log.d(TAG, "formatStorage null volumeId");
+        if (TextUtils.isEmpty(rawPath) || SysSettingManager.PVR_DEFAULT_PATH.equals(rawPath)) {
+            return;
         }
+        registerStorageStatusReceiver();
+        String volumeId = mSysSettingManager.getStorageVolumeId(rawPath);
+        mSysSettingManager.formatStorageById(volumeId);
     }
 
     private void showFormatConfirmDialog(final Context context, final String rawPath) {
@@ -1006,7 +993,7 @@ public class DtvkitDvbSettings extends Activity {
                 Log.d(TAG, "value = " + value);
                 if (value > 23 || value < 0) {
                     Log.d(TAG, "input time isn't correct!");
-                    Toast.makeText(DtvkitDvbSettings.this, "input time is wrong, please re-enter", 1).show();
+                    Toast.makeText(DtvkitDvbSettings.this, "input time is wrong, please re-enter", Toast.LENGTH_SHORT).show();
                     hour.setText("");
                 }
             }
@@ -1044,13 +1031,13 @@ public class DtvkitDvbSettings extends Activity {
             public void onTextChanged(CharSequence s, int start, int before,int count) {
                 Log.d(TAG, "minute onTextChanged start= " + start + "before =" + before + "count =" + count);
                 String strValue = s.toString();
-                if (strValue.equals(""))
+                if (strValue.isEmpty())
                     return;
                 int value = Integer.parseInt(strValue);
                 Log.d(TAG, "value = " + value);
                 if (value > 59 || value < 0) {
                     Log.d(TAG, "input time isn't correct!");
-                    Toast.makeText(DtvkitDvbSettings.this, "input time is wrong, please re-enter", 1).show();
+                    Toast.makeText(DtvkitDvbSettings.this, "input time is wrong, please re-enter", Toast.LENGTH_SHORT).show();
                     minute.setText("");
                 }
             }

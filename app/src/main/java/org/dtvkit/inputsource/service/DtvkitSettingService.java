@@ -192,7 +192,7 @@ public class DtvkitSettingService extends Service {
         public String getStoragePath() throws RemoteException {
             String savedPath = mParameterManager.getStringParameters(ParameterManager.KEY_PVR_RECORD_PATH);
             if (SysSettingManager.isMediaPath(savedPath)) {
-                savedPath = SysSettingManager.convertMediaPathToMountedPath(savedPath);
+                savedPath = SysSettingManager.toMountedPath(savedPath);
             }
             if (savedPath != null && savedPath.indexOf(SysSettingManager.PVR_DEFAULT_FOLDER) != -1) {
                 savedPath = savedPath.substring(0, savedPath.indexOf(SysSettingManager.PVR_DEFAULT_FOLDER) - 1);
@@ -206,7 +206,7 @@ public class DtvkitSettingService extends Service {
             Log.d(TAG, "setStoragePath = " + path);
             if (false == FeatureUtil.getFeatureSupportTunerFramework()) {
                 if (SysSettingManager.isStoragePath(path)) {
-                    path = SysSettingManager.convertStoragePathToMediaPath(path);
+                    path = SysSettingManager.toMediaPath(path);
                 }
             }
             if (path != null && !path.endsWith(SysSettingManager.PVR_DEFAULT_FOLDER)) {

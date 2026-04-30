@@ -2,7 +2,6 @@ package com.droidlogic.settings;
 
 import android.app.AlertDialog;
 import android.content.BroadcastReceiver;
-import android.content.ComponentName;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -11,7 +10,6 @@ import android.content.IntentFilter;
 import android.database.Cursor;
 import android.media.tv.TvContract;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.HandlerThread;
@@ -26,7 +24,6 @@ import android.widget.Button;
 import android.widget.TextView;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import java.util.List;
@@ -36,7 +33,6 @@ import org.json.JSONObject;
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
 import com.droidlogic.dtvkit.companionlibrary.model.Channel;
 import com.droidlogic.dtvkit.companionlibrary.model.InternalProviderData;
-import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 import com.droidlogic.dtvkit.inputsource.R;
 import com.droidlogic.fragment.ParameterManager;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
@@ -290,23 +286,14 @@ public class FactorySettings {
     private String getValidExternalStoragePath() {
         SysSettingManager sysSettingManager = new SysSettingManager(mContext);
         List<String> storageList = sysSettingManager.getStorageDevicePathList();
-        String removeablePath = null;
+        String removablePath = "";
         for (String path: storageList) {
-            if (sysSettingManager.isMediaPath(path)) {
-                String mountedPath = sysSettingManager.convertMediaPathToMountedPath(path);
-                if (sysSettingManager.isMountedPathAvailable(mountedPath)) {
-                    if (true == FeatureUtil.getFeatureSupportTunerFramework())
-                        removeablePath = mountedPath;
-                    else
-                        removeablePath = path;
-                    break;
-                } else {
-                    removeablePath = null;
-                }
+            if (SysSettingManager.isMountedPathAvailable(path)) {
+                removablePath = SysSettingManager.getRecordPath(path);
+                break;
             }
         }
-        sysSettingManager = null;
-        return removeablePath;
+        return removablePath;
     }
 
     private boolean doRestoreDefaults() {

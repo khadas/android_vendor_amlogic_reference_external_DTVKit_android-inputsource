@@ -2479,7 +2479,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 pathExist = 1;
             }
             if (SysSettingManager.isMediaPath(currentPath)) {
-                currentPath = SysSettingManager.convertMediaPathToMountedPath(currentPath);
+                currentPath = SysSettingManager.toMountedPath(currentPath);
             }
             try {
                 data.put(RecordedProgram.RECORD_FILE_PATH, currentPath);
@@ -8482,15 +8482,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void resetRecordingPath() {
         String path = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
-        boolean changed = false;
         String newPath;
 
         //To support upgrade between dtvkit server and atf, need change pvr path
-        if (FeatureUtil.getFeatureSupportTunerFramework()) {
-            newPath = SysSettingManager.convertMediaPathToMountedPath(path);
-        } else {
-            newPath = SysSettingManager.convertStoragePathToMediaPath(path);
-        }
+        newPath = SysSettingManager.getRecordPath(path);
         Log.d(TAG, "resetRecordingPath path : " + path + " |newPath : " + newPath);
         recordingAddDiskPath(newPath);
         recordingSetDefaultDisk(newPath);
@@ -11110,8 +11105,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private void writeSysFs(String path, String value) {
-        if (null != mSysSettingManager)
-            mSysSettingManager.writeSysFs(path, value);
+        if (null != mSystemControlManager)
+            mSystemControlManager.writeSysFs(path, value);
     }
 
     private void userDataStatus(boolean status) {
