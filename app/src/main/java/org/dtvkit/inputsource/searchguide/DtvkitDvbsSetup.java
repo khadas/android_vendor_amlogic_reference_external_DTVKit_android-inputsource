@@ -1,6 +1,5 @@
 package com.droidlogic.dtvkit.inputsource.searchguide;
 
-import android.app.Activity;
 import android.app.Fragment;
 import android.app.FragmentManager;
 import android.app.FragmentTransaction;
@@ -37,9 +36,9 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-public class DtvkitDvbsSetup extends DtvkitActivity {
+public class DtvkitDvbsSetup extends com.droidlogic.dtvkit.inputsource.searchguide.DtvkitActivity {
     private static final String TAG = DtvkitDvbsSetup.class.getSimpleName();
-    private SearchStageFragment fragment = null;
+    private SearchStageFragment mCurFragment = null;
     private DataPresenter mDataPresenter = null;
     private boolean manualDiseqc = false;
     private boolean manualTKGS = false;
@@ -64,7 +63,7 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
                 showFragment(DataPresenter.FRAGMENT_MANUAL_DISEQC);
             }
         }
-        if (fragment == null) {
+        if (mCurFragment == null) {
             showFragment(DataPresenter.FRAGMENT_SEARCH_UI);
         }
         /************For tuner framework***************/
@@ -96,12 +95,12 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         Log.i(TAG, "onKeyDown " + keyCode);
-        if (fragment != null) {
-            if (DataPresenter.FRAGMENT_OPERATOR_SUB_LIST.equals(fragment.getTitle())
+        if (mCurFragment != null) {
+            if (DataPresenter.FRAGMENT_OPERATOR_SUB_LIST.equals(mCurFragment.getTitle())
                     && keyCode == KeyEvent.KEYCODE_BACK) {
                 showFragment(DataPresenter.FRAGMENT_OPERATOR_LIST);
                 return true;
-            } else if (fragment.handleKeyDown(keyCode, event)) {
+            } else if (mCurFragment.handleKeyDown(keyCode, event)) {
                 return true;
             }
         }
@@ -118,36 +117,41 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
             case DataPresenter.FRAGMENT_OPERATOR_LIST:
             case DataPresenter.FRAGMENT_OPERATOR_SUB_LIST:
             case DataPresenter.FRAGMENT_SERVICE_LIST:
-                fragment = SimpleListFragment.newInstance(title);
+                mCurFragment = SimpleListFragment.newInstance(title);
                 break;
             case DataPresenter.FRAGMENT_SEARCH_UI:
-                fragment = DtvkitDvbsSetupFragment.newInstance(title);
-                fragment.setParameterManager(mDataPresenter.getParameterManager());
-                fragment.setDialogManager(mDataPresenter.getDialogManager());
+                Fragment fg = getFragmentManager().findFragmentByTag(title);
+                if (fg instanceof DtvkitDvbsSetupFragment) {
+                    mCurFragment = (DtvkitDvbsSetupFragment) fg;
+                } else {
+                    mCurFragment = DtvkitDvbsSetupFragment.newInstance(title);
+                }
+                mCurFragment.setParameterManager(mDataPresenter.getParameterManager());
+                mCurFragment.setDialogManager(mDataPresenter.getDialogManager());
                 Bundle bundle = new Bundle();
                 bundle.putBoolean("manualDiseqc", manualDiseqc);
                 bundle.putBoolean("manualTKGS", manualTKGS);
-                fragment.setArguments(bundle);
+                mCurFragment.setArguments(bundle);
                 break;
             case DataPresenter.FRAGMENT_MANUAL_DISEQC:
-                fragment = new ScanDishSetupFragment();
+                mCurFragment = new ScanDishSetupFragment();
                 Bundle b = new Bundle();
                 b.putInt("operator_code", DataPresenter.getOperateType());
-                fragment.setArguments(b);
-                fragment.setTitle(title);
-                fragment.setParameterManager(mDataPresenter.getParameterManager());
-                fragment.setDialogManager(mDataPresenter.getDialogManager());
+                mCurFragment.setArguments(b);
+                mCurFragment.setTitle(title);
+                mCurFragment.setParameterManager(mDataPresenter.getParameterManager());
+                mCurFragment.setDialogManager(mDataPresenter.getDialogManager());
                 break;
             case DataPresenter.FRAGMENT_REGIONAL_CHANNELS:
-                fragment = SimpleListFragment.newInstance(title, true);
+                mCurFragment = SimpleListFragment.newInstance(title, true);
                 break;
             default:
                 return;
         }
-        if (fragment instanceof SimpleListFragment && data != null) {
-            ((SimpleListFragment) fragment).updateDataWithExtra(data);
+        if (mCurFragment instanceof SimpleListFragment && data != null) {
+            ((SimpleListFragment) mCurFragment).updateDataWithExtra(data);
         }
-        fragment.setListener(mOnNextListener);
+        mCurFragment.setListener(mOnNextListener);
         Log.d(TAG, "showFragment set params");
         mHandler.post(() -> {
             if (title.equals(DataPresenter.FRAGMENT_SEARCH_UI)) {
@@ -157,7 +161,7 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
                     }
                     getFragmentManager().beginTransaction()
                             .addToBackStack(title)
-                            .add(android.R.id.content, fragment)
+                            .add(android.R.id.content, mCurFragment, title)
                             .commit();
                 }
             } else {
@@ -167,7 +171,7 @@ public class DtvkitDvbsSetup extends DtvkitActivity {
                 }
                 getFragmentManager().beginTransaction()
                         .addToBackStack(title)
-                        .add(android.R.id.content, fragment)
+                        .add(android.R.id.content, mCurFragment, title)
                         .commit();
             }
         });

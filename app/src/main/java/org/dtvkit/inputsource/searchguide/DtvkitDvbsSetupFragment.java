@@ -67,7 +67,7 @@ import java.util.Locale;
 
 public class DtvkitDvbsSetupFragment extends SearchStageFragment implements BrSearchEntity {
     private final String TAG = DtvkitDvbsSetupFragment.class.getSimpleName();
-    private static final int REQUEST_CODE_SET_UP_SETTINGS = 1;
+
     private DataManager mDataManager;
     private boolean mStartSync = false;
     private boolean mStartSearch = false;
@@ -508,8 +508,10 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment implements BrSe
             if (mStartSearch) {
                 sendFinishSearch(false);
             }
-            mThreadHandler.removeMessages(MSG_FINISH);
-            mThreadHandler.sendEmptyMessage(MSG_FINISH);
+            if (mThreadHandler != null) {
+                mThreadHandler.removeMessages(MSG_FINISH);
+                mThreadHandler.sendEmptyMessage(MSG_FINISH);
+            }
             return true;
         }
         return false;
@@ -599,8 +601,10 @@ public class DtvkitDvbsSetupFragment extends SearchStageFragment implements BrSe
             }
         }
         if (sync) {
-            mThreadHandler.removeMessages(MSG_FINISH_SEARCH);
-            Log.d(TAG, "sendFinishSearch result=" + mThreadHandler.sendEmptyMessage(MSG_FINISH_SEARCH));
+            if (mThreadHandler != null) {
+                mThreadHandler.removeMessages(MSG_FINISH_SEARCH);
+                Log.d(TAG, "sendFinishSearch result=" + mThreadHandler.sendEmptyMessage(MSG_FINISH_SEARCH));
+            }
         }
     }
 
