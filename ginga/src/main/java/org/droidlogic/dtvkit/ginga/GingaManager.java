@@ -27,6 +27,7 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.view.KeyEvent;
 import android.view.Display;
+import android.view.InputDevice;
 import android.view.WindowManager;
 
 import com.droidlogic.dtvkit.companionlibrary.model.Channel;
@@ -91,6 +92,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
     private Handler mGingaWorkHandle = null;
     private boolean mServiceTuned = false;
     private boolean mGingaAuthority = false;
+    private boolean longKeyPressed = false;
 
     private static final class MInstanceHolder {
         static final GingaManager mInstance = new GingaManager();
@@ -218,22 +220,39 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
         //mKeySets.clear(); //only rely on mirakulo to update keyset
     }
 
+    // work around for AML remoter
+    // Back in remoter, KeyCode is KEYCODE_CLEAR, mapping to KEYCODE_BACK
+    // Exit in remoter, KeyCode is KEYCODE_BACK , mapping to KEYCODE_ESCAPE
+    private int refactorKeyCode(int keyCode, KeyEvent event) {
+        int code = keyCode;
+        if (KeyEvent.KEYCODE_CLEAR == keyCode) {
+            code = KeyEvent.KEYCODE_BACK;
+        } else if (KeyEvent.KEYCODE_BACK == keyCode) {
+            code = KeyEvent.KEYCODE_ESCAPE;
+        }
+        return code;
+    }
+
     public boolean gingaOnKeyDown(int keyCode, KeyEvent event) {
         Log.d(TAG, "gingaOnKeyDown keyCode : " + keyCode + "mKeySets : " + mKeySets);
         if (!checkAndWaitService()) {
             return false;
         }
-
-        //work around for change KEYCODE_ESCAPE and KEYCODE_BACK KEY
-        if (KeyEvent.KEYCODE_BACK == keyCode) {
-            keyCode = KeyEvent.KEYCODE_ESCAPE;
-        } else if (KeyEvent.KEYCODE_CLEAR == keyCode) {
-            keyCode = KeyEvent.KEYCODE_BACK;
-        }
-
-        if (mKeySets.contains(keyCode)) {
+        if (mKeySets.contains(keyCode)
+                || (!mKeySets.isEmpty() && KeyEvent.KEYCODE_CLEAR == keyCode)) {
+            int refactorCode = keyCode;
+            InputDevice device = InputDevice.getDevice(event.getDeviceId());
+            if (device != null && device.getVendorId() == 1 && device.getProductId() == 1) {
+                refactorCode = refactorKeyCode(keyCode, event);
+            } else {
+                if (KeyEvent.KEYCODE_BACK == keyCode) {
+                    longKeyPressed = event.getRepeatCount() > 3;
+                    // we need to diff long press or short press
+                    return true;
+                }
+            }
             try {
-                if (GINGA_HANDLE_KEY == mAstrotvService.gingaKeyPressed(keyCode)) {
+                if (GINGA_HANDLE_KEY == mAstrotvService.gingaKeyPressed(refactorCode)) {
                     return true;
                 }
             } catch (RemoteException e) {
@@ -248,15 +267,28 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
         if (!checkAndWaitService()) {
             return false;
         }
-        //work around for change KEYCODE_ESCAPE and KEYCODE_BACK KEY
-        if (KeyEvent.KEYCODE_BACK == keyCode) {
-            keyCode = KeyEvent.KEYCODE_ESCAPE;
-        } else if (KeyEvent.KEYCODE_CLEAR == keyCode) {
-            keyCode = KeyEvent.KEYCODE_BACK;
-        }
-        if (mKeySets.contains(keyCode)) {
+        boolean doPressed = false;
+        if (mKeySets.contains(keyCode)
+                || (!mKeySets.isEmpty() && KeyEvent.KEYCODE_CLEAR == keyCode)) {
+            int refactorCode = keyCode;
+            InputDevice device = InputDevice.getDevice(event.getDeviceId());
+            if (device != null && device.getVendorId() == 1 && device.getProductId() == 1) {
+                refactorCode = refactorKeyCode(keyCode, event);
+            } else {
+                if (KeyEvent.KEYCODE_BACK == keyCode) {
+                    doPressed = true;
+                    if (longKeyPressed) {
+                        refactorCode = KeyEvent.KEYCODE_ESCAPE;
+                    }
+                }
+            }
+            longKeyPressed = false;
             try {
-                if (GINGA_HANDLE_KEY == mAstrotvService.gingaKeyReleased(keyCode)) {
+                if (doPressed) {
+                    Log.d(TAG, "gingaOnKeyUp doPressed : " + keyCode + "=>" + refactorCode);
+                    mAstrotvService.gingaKeyPressed(refactorCode);
+                }
+                if (GINGA_HANDLE_KEY == mAstrotvService.gingaKeyReleased(refactorCode)) {
                     return true;
                 }
             } catch (RemoteException e) {
@@ -524,6 +556,7 @@ public class GingaManager implements GingaModuleInteractive, GingaSettingInterac
                 bundle.putParcelableArray("result", getISDBTransportStreamArray());
                 break;
             case GingaModuleInteractive.UPDATE_KEY_SETS:{
+                    mKeySets.clear();
                     int[] keySetsArray = data.getIntArray("key_set");
                     for (int keyCode : keySetsArray) {
                         mKeySets.add(keyCode);
