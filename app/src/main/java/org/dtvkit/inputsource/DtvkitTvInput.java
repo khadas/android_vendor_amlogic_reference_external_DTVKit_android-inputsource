@@ -472,7 +472,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     break;
                 }
-                case "requestParentalControlApproval":
+                case "requestParentalControlApproval": {
                     try {
                         DtvkitTvInputSession session = getMainTunerSession();
                         if (params == null ) {
@@ -495,6 +495,43 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
                     }
                     break;
+                }
+                case "tracks_list_update_ui": {
+                    try {
+                        DtvkitTvInputSession session = getMainTunerSession();
+                        if (params == null ) {
+                            Log.e(TAG, "it's an invalid situation");
+                        } else {
+                            JSONObject jsonObject = new JSONObject(params);
+                            String method = jsonObject.getString("method");
+                            if (method!= null && method.equals("notifyTracksChanged")) {
+                                if (params2 != null) {
+                                    List<TvTrackInfo> trackList = params2.getParcelableArrayList("tracks");
+                                    if (session != null) {
+                                        session.notifyTracksChanged(trackList);
+                                    } else {
+                                        Log.e(TAG, "session is null");
+                                    }
+                                } else {
+                                    Log.e(TAG, "tracks is null");
+                                }
+                            } else if (method!= null && method.equals("notifyTrackSelected")) {
+                                int trackType  = jsonObject.getInt("trackType");
+                                String trackId = jsonObject.getString("trackId");
+                                if (session != null) {
+                                    session.notifyTrackSelected(trackType, trackId);
+                                } else {
+                                    Log.e(TAG, "session is null");
+                                }
+                            } else {
+                                Log.e(TAG, "invalid case and method is " + method);
+                            }
+                        }
+                    } catch(Exception e) {
+                        Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                    }
+                    break;
+                }
                 default:
                     Log.d(TAG, "not handle tias command: " + command);
                 break;
