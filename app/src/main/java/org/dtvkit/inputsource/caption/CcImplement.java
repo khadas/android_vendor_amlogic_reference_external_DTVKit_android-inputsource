@@ -56,8 +56,8 @@ public class CcImplement {
     private final Context context;
     boolean use_default = false;
 
-    private Typeface mono_serif_tf;
-    private Typeface mono_serif_it_tf;
+    private Typeface mono_sans_serif_tf;
+    private Typeface mono_sans_serif_it_tf;
     private Typeface serif_tf;
     private Typeface serif_it_tf;
     private Typeface casual_tf;
@@ -68,6 +68,8 @@ public class CcImplement {
     private Typeface small_capital_it_tf;
     private Typeface prop_sans_tf;
     private Typeface prop_sans_it_tf;
+    private Typeface mono_serif_tf;
+    private Typeface mono_serif_it_tf;
 
     public enum CcFlashType {
         NORMAL,
@@ -91,8 +93,8 @@ public class CcImplement {
         porter_screen = new PorterDuffXfermode(PorterDuff.Mode.SCREEN);
 
         if (cf != null) {
-            mono_serif_tf = cf.mono_serif_tf;
-            mono_serif_it_tf = cf.mono_serif_it_tf;
+            mono_sans_serif_tf = cf.mono_sans_serif_tf;
+            mono_sans_serif_it_tf = cf.mono_sans_serif_it_tf;
             casual_tf = cf.casual_tf;
             casual_it_tf = cf.casual_it_tf;
             prop_sans_tf = cf.prop_sans_tf;
@@ -103,6 +105,8 @@ public class CcImplement {
             cursive_it_tf = cf.cursive_it_tf;
             serif_tf = cf.serif_tf;
             serif_it_tf = cf.serif_it_tf;
+            mono_serif_tf = cf.mono_serif_tf;
+            mono_serif_it_tf = cf.mono_serif_it_tf;
         }
     }
 
@@ -134,20 +138,26 @@ public class CcImplement {
         Typeface convert_face;
         if (font_face == null) {
             if (italics)
-                return mono_serif_it_tf;
+                return mono_sans_serif_it_tf;
             else
-                return mono_serif_tf;
+                return mono_sans_serif_tf;
         }
 
         String font_face_no_caps = font_face.toLowerCase();
         switch (font_face_no_caps) {
             case "default":
             case "sans-serif-monospace":
-            case "serif-monospace":
-            case "mono_serif":
             case "droid sans mono":
             case "mono_sans":
             case "source code pro": {
+                if (italics)
+                    convert_face = mono_sans_serif_it_tf;
+                else
+                    convert_face = mono_sans_serif_tf;
+                break;
+            }
+            case "serif-monospace":
+            case "mono_serif": {
                 if (italics)
                     convert_face = mono_serif_it_tf;
                 else
@@ -200,9 +210,9 @@ public class CcImplement {
             }
             default: {
                 if (italics)
-                    return mono_serif_it_tf;
+                    return mono_sans_serif_it_tf;
                 else
-                    return mono_serif_tf;
+                    return mono_sans_serif_tf;
             }
         }
         return convert_face;
@@ -1408,8 +1418,8 @@ public class CcImplement {
                                 if (cc_setting.user_flash_type == CcFlashType.FOREGROUND) {
                                     edge_color = 0;
                                     edge_type = "none";
-                                    fg_color = 0;
-                                    fg_opacity_int = 0;
+                                    fg_color = cc_setting.background_color;
+                                    fg_opacity_int = cc_setting.background_opacity;
                                 } else if (cc_setting.user_flash_type == CcFlashType.BACKGROUND) {
                                     bg_color = 0;
                                     bg_opacity_int = 0;
