@@ -5776,6 +5776,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                         notifyTimeShiftStatusChanged(TvInputManager.TIME_SHIFT_STATUS_AVAILABLE);
                                     });
                                 }
+                            } else {
+                                if (mHandlerThreadHandle != null) {
+                                    mHandlerThreadHandle.removeMessages(MSG_GET_SIGNAL_STRENGTH);
+                                    mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_GET_SIGNAL_STRENGTH, MSG_GET_SIGNAL_STRENGTH_PERIOD);
+                                }
                             }
                             ContentRatingSystem system = mContentRatingsManager
                                 .getContentRatingSystem("com.android.tv" + "/" + mCurrentRatingSystem);
@@ -5966,6 +5971,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             sendBundleToAppByTif("signal_scrambled_service", null);
                             if (FeatureUtil.isReferencePlusTv()) {
                                 notifyVideoUnavailable(TvInputManager.VIDEO_UNAVAILABLE_REASON_CAS_UNKNOWN);
+                            }
+                            if (mHandlerThreadHandle != null) {
+                                mHandlerThreadHandle.removeMessages(MSG_GET_SIGNAL_STRENGTH);
+                                mHandlerThreadHandle.sendEmptyMessageDelayed(MSG_GET_SIGNAL_STRENGTH, MSG_GET_SIGNAL_STRENGTH_PERIOD);
                             }
                             break;
                         case "not_running":
