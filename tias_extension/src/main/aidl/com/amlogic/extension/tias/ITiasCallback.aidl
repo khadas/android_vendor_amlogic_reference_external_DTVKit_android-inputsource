@@ -17,6 +17,7 @@
 package com.amlogic.extension.tias;
 
 import android.os.IBinder;
+import android.os.Bundle;
 
 /**
  * Callback interface for tis to communicate back from tias
@@ -28,7 +29,7 @@ interface ITiasCallback {
      * @param params Optional parameters
      * @return String result from tias
      */
-    String tiasExecuteCommand(in String command, in String params);
+    String tiasExecuteCommand(in String command, in String params, in Bundle data);
 
     /**
      * tias receive message from tis

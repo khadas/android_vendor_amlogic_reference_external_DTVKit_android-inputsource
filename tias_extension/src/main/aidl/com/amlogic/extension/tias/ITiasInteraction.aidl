@@ -17,7 +17,9 @@
 package com.amlogic.extension.tias;
 
 import android.os.IBinder;
+import android.os.Bundle;
 import com.amlogic.extension.tias.ITiasCallback;
+
 /**
  * TIAS interface for tis-tias communication
  */
@@ -41,7 +43,7 @@ interface ITiasInteraction {
      * @param messageType Message type from tias
      * @param messageData Message data from tias, can change to json data
      */
-    void onSendMessageToTis(in String messageType, in String messageData);
+    void onSendMessageToTis(in String messageType, in String messageData, in Bundle data);
 
     /**
      * Generic method to execute commands on tis
@@ -49,5 +51,5 @@ interface ITiasInteraction {
      * @param params Optional parameters
      * @return String result from tis
      */
-    String tisExecuteCommand(in String command, in String params);
+    String tisExecuteCommand(in String command, in String params, in Bundle data);
 }

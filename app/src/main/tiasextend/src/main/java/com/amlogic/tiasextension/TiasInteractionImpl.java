@@ -16,6 +16,7 @@
 package com.amlogic.tiasextension;
 
 import android.os.IBinder;
+import android.os.Bundle;
 import android.os.RemoteException;
 import android.util.Log;
 
@@ -94,18 +95,18 @@ public class TiasInteractionImpl extends ITiasInteraction.Stub implements ITiasI
     }
 
     @Override
-    public void onSendMessageToTis(String messageType, String messageData) {
+    public void onSendMessageToTis(String messageType, String messageData, Bundle data) {
         if (DEBUG) Log.d(TAG, "onSendMessageToTis: " + messageType + ", " + messageData);
         //TBD: handle TIAS message
     }
 
     @Override
-    public String tisExecuteCommand(String command, String params) {
+    public String tisExecuteCommand(String command, String params, Bundle data) {
         if (DEBUG) Log.d(TAG, "tisExecuteCommand: " + command + ", " + params);
         String result = "";
         try {
             if (null != mTisCommandDispatcher) {
-                result = mTisCommandDispatcher.handleTiasCommand(command, params);
+                result = mTisCommandDispatcher.handleTiasCommand(command, params, data);
             } else {
                 Log.e(TAG, "not register CommandDispatcher");
             }
@@ -115,14 +116,14 @@ public class TiasInteractionImpl extends ITiasInteraction.Stub implements ITiasI
         return result;
     }
 
-    public String executeTiasCommand(String command, String params) {
+    public String executeTiasCommand(String command, String params, Bundle data) {
         if (DEBUG) Log.d(TAG, "executeTiasCommand: " + command + ", " + params);
         if (mTiasCallback == null) {
             Log.e(TAG, "executeTiasCommand failed: mTiasCallback is null");
             return null;
         }
         try {
-            return mTiasCallback.tiasExecuteCommand(command, params);
+            return mTiasCallback.tiasExecuteCommand(command, params, data);
         } catch (Exception e) {
             Log.d(TAG, "executeTiasCommand error: " + e);
             return null;
@@ -141,6 +142,6 @@ public class TiasInteractionImpl extends ITiasInteraction.Stub implements ITiasI
     }
 
     public interface CommandDispatcher {
-        default String handleTiasCommand(String command, String params) {return "";}
+        default String handleTiasCommand(String command, String params, Bundle data) {return "";}
     }
 }

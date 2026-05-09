@@ -300,7 +300,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private TiasInteractionImpl mTiasInteraction = null;
     private TiasInteractionImpl.CommandDispatcher mTiasCommandHandler = new TiasInteractionImpl.CommandDispatcher() {
         @Override
-        public String handleTiasCommand(String command, String params) {
+        public String handleTiasCommand(String command, String params, Bundle params2) {
             //TBD handle tias private command
             Log.i(TAG, "handleTiasCommand command: " + command + " params: " + params);
             String result = "";
@@ -4489,7 +4489,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.e(TAG, "sendTisToTiasCommand failed: mTiasInteraction is null");
                 return false;
             }
-            String result = tias.executeTiasCommand(command, jsonParams);
+            String result = tias.executeTiasCommand(command, jsonParams, null);//TBD if not need Bundle data, input null
             boolean success = false;
             if (result != null && !result.isEmpty()) {
                 try {
@@ -5096,7 +5096,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else if ((TextUtils.equals("action.guide.info.menu.visibility.changed", action)) && null != data) {
                 String view = data.getString("extra_target_view");
                 String isSHow = data.getString("extra_visibility_action");
-                mHbbTvManager.notifySystemUIShown(TextUtils.equals("show", isSHow) ? true : false);
+                if (null != mHbbTvManager) {
+                    mHbbTvManager.notifySystemUIShown(TextUtils.equals("show", isSHow) ? true : false);
+                }
             }
         }
 
