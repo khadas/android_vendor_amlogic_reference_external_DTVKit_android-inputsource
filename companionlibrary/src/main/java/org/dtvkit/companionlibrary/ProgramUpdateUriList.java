@@ -38,6 +38,17 @@ public class ProgramUpdateUriList {
         }
     }
 
+    public static synchronized void addUris(@Nullable java.util.List<String> list) {
+        if (list != null && !list.isEmpty()) {
+            Log.i(TAG, "add " + list.size() + " uris manually");
+            for (String uri : list) {
+                if (!TextUtils.isEmpty(uri)) {
+                    mUriList.put(uri, false);
+                }
+            }
+        }
+    }
+
     public static synchronized String getNextSyncUri() {
         String ret = null;
         int i = 0;

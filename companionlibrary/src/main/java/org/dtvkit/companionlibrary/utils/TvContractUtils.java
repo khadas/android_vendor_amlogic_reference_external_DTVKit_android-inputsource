@@ -98,7 +98,7 @@ public class TvContractUtils {
      * @param channels The updated list of channels.
      */
     public static boolean updateChannels(EpgSyncJobService context, String inputId,
-            final List<Channel> channels, PersistableBundle extras) {
+            final List<Channel> channels, PersistableBundle extras, List<String> outInsertedUris) {
         // hold a map from Unique String to row ID for existing channels.
         ArrayList<Pair<String, Long>> channelMap = new ArrayList<>();
         // hold a map from Unique String to old InternalProviderData for existing channels.
@@ -151,7 +151,7 @@ public class TvContractUtils {
             handleUpdateOrInsert(ops, channelMap, checkData, channelUseSettingValueMap, context, inputId,
                     channels.stream()
                             .filter(channel -> source.equals(toSignalType(channel.getType())))
-                            .collect(Collectors.toList()), source, extras);
+                            .collect(Collectors.toList()), source, extras, outInsertedUris);
             // 3.delete channels that no need
             handleChannelDelete(ops, channelMap, context);
             // 4.delete old programs
@@ -307,7 +307,7 @@ public class TvContractUtils {
             ArrayList<ContentProviderOperation> ops, ArrayList<Pair<String, Long>> channelMap,
             LongSparseArray<String> checkData,
             ArrayMap<String, ArrayMap<String, Object>> channelUseSettingValueMap, Context context,
-            String inputId, List<Channel> channels, String signalType, PersistableBundle extras) {
+            String inputId, List<Channel> channels, String signalType, PersistableBundle extras, List<String> outInsertedUris) {
         int numberToUpdate = 0;
         int numberToStable = 0;
         int numberToInsert = 0;
@@ -399,6 +399,14 @@ public class TvContractUtils {
                                     .build());
                 if (DEBUG) {
                     Log.d(TAG, "Adding channel " + channel.getDisplayName());
+                }
+                if (outInsertedUris != null && internalProviderData != null) {
+                    try {
+                        String dvbUri = (String) internalProviderData.get("dvbUri");
+                        if (!TextUtils.isEmpty(dvbUri)) {
+                            outInsertedUris.add(dvbUri);
+                        }
+                    } catch (Exception ignored) {}
                 }
             } else {
                 if (null == searchMode) {

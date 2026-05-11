@@ -384,10 +384,10 @@ public class EpgSyncTask {
             }
             Log.i(TAG, "Send SYNC_FINISHED broadcast");
             LocalBroadcastManager.getInstance(mMainService.getApplicationContext()).sendBroadcast(intent);
-            //String signallType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE);
-            //if (reason == 0 && !"ATV".equals(signallType)) {
-            //    getEventList();
-            //}
+            String signallType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE);
+            if (reason == 0 && !"ATV".equals(signallType)) {
+                getEventList();
+            }
         }
 
         private boolean isCancelled() {
@@ -440,7 +440,12 @@ public class EpgSyncTask {
                             }
                         }
                     }
-                    mUpdateChannelDb = TvContractUtils.updateChannels(mMainService, mInputId, tvChannels, mBundle);
+                    List<String> newlyInsertedUris = new ArrayList<>();
+                    mUpdateChannelDb = TvContractUtils.updateChannels(mMainService, mInputId, tvChannels, mBundle, newlyInsertedUris);
+                    if (!newlyInsertedUris.isEmpty()) {
+                        Log.i(TAG, "New channels inserted: " + newlyInsertedUris.size() + ", adding to ProgramUpdateUriList");
+                        ProgramUpdateUriList.addUris(newlyInsertedUris);
+                    }
                 } catch (Exception e) {
                     e.printStackTrace();
                     return ERROR_EPG_SYNC_CANCELED;

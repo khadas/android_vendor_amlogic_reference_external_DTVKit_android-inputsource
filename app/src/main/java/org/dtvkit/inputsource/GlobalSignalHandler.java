@@ -30,6 +30,7 @@ import android.os.PowerManager;
 import android.util.Log;
 
 import com.droidlogic.dtvkit.companionlibrary.EpgSyncJobService;
+import com.droidlogic.dtvkit.companionlibrary.utils.TvContractUtils;
 import com.droidlogic.dtvkit.inputsource.DtvkitEpgSync;
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import com.droidlogic.fragment.ParameterManager;
@@ -38,6 +39,7 @@ import com.droidlogic.settings.PropSettingManager;
 import org.droidlogic.dtvkit.DtvkitGlueClient;
 import org.dtvkit.inputsource.pvr.PvrListSync;
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class GlobalSignalHandler {
     private static final String TAG = GlobalSignalHandler.class.getSimpleName();
@@ -105,6 +107,8 @@ public class GlobalSignalHandler {
             case "DvbUpdatedChannel":
                 Log.i(TAG, "DvbUpdatedChannel");
                 checkAndUpdateLcn();
+                int dvbSource = getCurrentDvbSource();
+                EpgSyncJobService.setChannelTypeFilter(TvContractUtils.dvbSourceToChannelTypeString(dvbSource));
                 Bundle parameters = new Bundle();
                 parameters.putString(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_MODE,
                         EpgSyncJobService.BUNDLE_VALUE_SYNC_SEARCHED_MODE_MANUAL);
@@ -172,5 +176,16 @@ public class GlobalSignalHandler {
                 mContext, 0, intent, PendingIntent.FLAG_IMMUTABLE);
         Log.d(TAG, "buildPendingIntent = " + pendingIntent);
         return pendingIntent;
+    }
+
+    private int getCurrentDvbSource() {
+        int source = ParameterManager.SIGNAL_COFDM;
+        try {
+            JSONObject sourceReq = DtvkitGlueClient.getInstance().request("Dvb.GetDvbSource", new JSONArray());
+            if (sourceReq != null) {
+                source = sourceReq.optInt("data");
+            }
+        } catch (Exception ignored) {}
+        return source;
     }
 }

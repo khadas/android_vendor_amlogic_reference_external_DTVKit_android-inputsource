@@ -781,8 +781,20 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                             data.put("genre", !TextUtils.isEmpty(content_level_1) ? content_level_1 : content_level_2);
                         }
                     } else if (genres.length == 0) {
-                        boolean isUKOrAU = "aus".equalsIgnoreCase(mCurrentCountryName) || "gbr".equalsIgnoreCase(mCurrentCountryName);
-                        String genreStr  = !TextUtils.isEmpty(content_level_2) && (content_value <= 0xff || !isUKOrAU) ? content_level_2 : content_level_1;
+                        boolean useLevel1PriorityCountry =
+                                "fin".equalsIgnoreCase(mCurrentCountryName)
+                                        || "dnk".equalsIgnoreCase(mCurrentCountryName)
+                                        || "swe".equalsIgnoreCase(mCurrentCountryName)
+                                        || "nor".equalsIgnoreCase(mCurrentCountryName)
+                                        || "irl".equalsIgnoreCase(mCurrentCountryName);
+
+                        boolean isUKOrAU = "gbr".equalsIgnoreCase(mCurrentCountryName) || "aus".equalsIgnoreCase(mCurrentCountryName);
+                        String genreStr;
+                        if (useLevel1PriorityCountry) {
+                            genreStr = !TextUtils.isEmpty(content_level_1) ? content_level_1 : content_level_2;
+                        } else {
+                            genreStr = !TextUtils.isEmpty(content_level_2) && (content_value <= 0xff || !isUKOrAU) ? content_level_2 : content_level_1;
+                        }
                         if (!TextUtils.isEmpty(genreStr)) {
                             data.put("genre", genreStr);
                         }
@@ -902,6 +914,9 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         try {
             JSONArray args = new JSONArray();
             args.put(dvbUri); // uri
+            args.put(0L); // startUtc default 0
+            args.put(0xFFFFFFFFL); // endUtc default UINT32_MAX
+            args.put(true); // includeExpired default false
             JSONArray events = DtvkitGlueClient.getInstance()
                     .request("Dvb.getListOfEvents", args)
                     .getJSONArray("data");
@@ -1221,7 +1236,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                         ratingDomain,
                         ratingSystemDefinition,
                         ratingName,
-                        (String) null
+                        (String[]) null
                 );
                 ratingList.add(ageRating);
             }
@@ -1247,7 +1262,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                             ratingDomain,
                             "Content Ratings",
                             contentRatingName,
-                            (String) null
+                            (String[]) null
                     );
                     ratingList.add(contentRating);
                 }
@@ -1266,17 +1281,33 @@ public class DtvkitEpgSync extends EpgSyncJobService {
 
             Log.d(TAG, "parentalRating:" + parentalRating);
             int adjustedRating = parentalRating + 3;
+            if (adjustedRating < ratingKeys[0]) {
+                adjustedRating = ratingKeys[0];
+            }
+
+            if (adjustedRating > ratingKeys[ratingKeys.length - 1]) {
+                adjustedRating = ratingKeys[ratingKeys.length - 1];
+            }
             int ratingIndex = -1;
             for (int i = 0; i < ratingKeys.length; i++) {
-                if (ratingKeys[i] == adjustedRating) {
+                if (adjustedRating >= ratingKeys[i]) {
                     ratingIndex = i;
+                } else {
                     break;
                 }
             }
-            if (ratingIndex >= 0) {
+            if (ratingIndex >= 0 && ratingIndex < DVB_ContentRating.length) {
                 TvContentRating r = TvContentRating.createRating(
-                        ratingDomain, "SG_TV", DVB_ContentRating[ratingIndex], (String) null);
+                        ratingDomain,
+                        "SG_TV",
+                        DVB_ContentRating[ratingIndex],
+                        (String[]) null
+                );
                 ratings_array[0] = r;
+
+                Log.d(TAG, "Mapped rating -> "
+                        + DVB_ContentRating[ratingIndex]
+                        + " (key=" + ratingKeys[ratingIndex] + ")");
             } else {
                 Log.e(TAG, "Invalid parentalRating value: " + parentalRating);
                 ratings_array = null;
@@ -1287,7 +1318,7 @@ public class DtvkitEpgSync extends EpgSyncJobService {
             parentalRating += 3;
             if (parentalRating >= 4 && (parentalRating <= 19 || ("esp".equals(mCurrentCountryName) && parentalRating <= 34))) {
                 TvContentRating r = TvContentRating.createRating(ratingDomain,
-                    ratingSystemDefinition, "DVB_" + (parentalRating), (String) null);
+                    ratingSystemDefinition, "DVB_" + (parentalRating),  (String[]) null);
                 if (r != null) {
                     ratings_array[0] = r;
                 }
