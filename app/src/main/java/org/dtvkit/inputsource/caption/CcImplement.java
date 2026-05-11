@@ -933,7 +933,7 @@ public class CcImplement {
                                 bufferedContent.add(tempContent.get(bufferSize-1));
                                 mTextView.startPortScroll((float) (caption_screen.max_font_height)*direction, 200);
                             }
-                        }else if (bufferedContent.size() == currRow+2) {
+                        } else if (bufferedContent.size() == currRow + 2) {
                             //Log.d("TAG","bufferedContent.get(1)"+bufferedContent.get(1)+" "+tempContent.get(0)+" "+bufferedContent.get(2));
                             if (bufferedContent.get(1).toString().equals(tempContent.get(0).toString())) {
                                 //reprint
@@ -1098,7 +1098,9 @@ public class CcImplement {
                 float gap = caption_screen.window_border_width;
                 shadow_paint.setColor(Color.GRAY);
                 shadow_paint.setAlpha(0x90);
-                if (border_type.equalsIgnoreCase("none")) {
+                if (border_type.equalsIgnoreCase("none") ||
+                    fill_opacity.equalsIgnoreCase("transparent") ) {
+                    cc_log("border_type none or fill_opacity transparent, skip draw window border");
                     return;
                 }
                 if (border_type.equalsIgnoreCase("raised") ||
