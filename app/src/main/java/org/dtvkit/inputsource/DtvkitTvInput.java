@@ -5659,6 +5659,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 notifyContentAllowed();
                                 if (type.equals("ATV")) {
                                     setBlockMute(false);
+                                    updateAtvRatingData(data);
                                 }
                                 notifyVideoAvailable();
                             }
@@ -5726,7 +5727,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                             ContentRatingAtscManager.createRating(region, rating_system, value, mRrt5DataBaseManager);
 
                                 if (locked_rating != null) {
-                                    updateAtvRatingData(locked_rating);
+                                    updateAtvRatingData(data);
                                     notifyContentBlocked(locked_rating);
                                 } else {
                                     notifyContentBlocked(TvContentRating.UNRATED);
@@ -5918,23 +5919,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                             break;
                         case "rating":
-                            int region = 0;
-                            String rating_system = " ";
-                            boolean locked = false;
-                            int value = 0;
-                            try {
-                                region = data.getInt("region");
-                                rating_system = data.getString("rating_system");
-                                value = data.getInt("value");
-                            } catch (JSONException e) {
-                                Log.e(TAG, e.getMessage());
-                            }
-                            Log.d(TAG, "region:" + region + " rating_system:" + rating_system
-                                + " value:" + value);
-
-                            TvContentRating locked_rating =
-                                        ContentRatingAtscManager.createRating(region, rating_system, value, mRrt5DataBaseManager);
-                            updateAtvRatingData(locked_rating);
+                            updateAtvRatingData(data);
                             break;
                         default:
                             Log.i(TAG, "Unhandled state: " + state);
@@ -7061,13 +7046,22 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         }
 
-        private void updateAtvRatingData(TvContentRating rating) {
+        private void updateAtvRatingData(JSONObject data) {
+
+            int region = data.optInt("region", -1);
+            String rating_system = data.optString("rating_system","");
+            int value = data.optInt("value",-1);
+            if (region == -1 && value == -1) {
+                return;
+            }
+
+            TvContentRating rating =
+                    ContentRatingAtscManager.createRating(region, rating_system, value, mRrt5DataBaseManager);
             if (rating == null || mTunedChannel == null) {
                 return;
             }
 
             String rating_info = rating.flattenToString();
-
             try {
                 InternalProviderData internalProviderData = mTunedChannel.getInternalProviderData();
                 Object savedRating_info = internalProviderData.get("content_ratings");
