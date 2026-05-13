@@ -445,6 +445,41 @@ public class DtvkitSettingService extends Service {
             mHbbTvUISetting.setAvailabilityOfDistinctiveIdentifierEnabled(enabled);
         }
 
+        @Override
+        public void resetDistinctiveIdentifier() {
+            mHbbTvUISetting.resetDistinctiveIdentifier();
+        }
+
+        @Override
+        public int getHbbTvCookiesPosition() {
+            return mHbbTvUISetting.getHbbTvCookiesPosition();
+        }
+
+        @Override
+        public void setHbbTvCookiesPosition(int position) {
+             mHbbTvUISetting.setHbbTvCookiesPosition(position);
+        }
+
+        @Override
+        public boolean isHbbTvPersistentStorageEnabled() {
+            return mHbbTvUISetting.isHbbTvPersistentStorageEnabled();
+        }
+
+        @Override
+        public void setHbbTvPersistentStorageEnabled(boolean enabled) {
+            mHbbTvUISetting.setHbbTvPersistentStorageEnabled(enabled);
+        }
+
+        @Override
+        public boolean isHbbTvBlockingTrackingWebsitesEnabled() {
+            return mHbbTvUISetting.isHbbTvBlockingTrackingWebsitesEnabled();
+        }
+
+        @Override
+        public void setHbbTvBlockingTrackingWebsitesEnabled(boolean enabled){
+            mHbbTvUISetting.setHbbTvBlockingTrackingWebsitesEnabled(enabled);
+        }
+
         private String requestExt(String resource, String args) {
             if (resource.startsWith("Ext.ChanMgr.")) {
                 if (mChannelMgr == null) {

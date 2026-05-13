@@ -103,4 +103,18 @@ interface IDtvkitSetting {
     boolean isAvailabilityOfDistinctiveIdentifierEnabled();
 
     void setAvailabilityOfDistinctiveIdentifierEnabled(boolean enabled);
+
+    void resetDistinctiveIdentifier();
+
+    int getHbbTvCookiesPosition();
+
+    void setHbbTvCookiesPosition(int position);
+
+    boolean isHbbTvPersistentStorageEnabled();
+
+    void setHbbTvPersistentStorageEnabled(boolean enabled);
+
+    boolean isHbbTvBlockingTrackingWebsitesEnabled();
+
+    void setHbbTvBlockingTrackingWebsitesEnabled(boolean enabled);
 }

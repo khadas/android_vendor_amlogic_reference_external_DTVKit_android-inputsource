@@ -1,66 +1,63 @@
 DTVKit/CERT hbbtv-client 204
-commit 51e16ccd2f36255e4f697efd0b65cd015238e1b5
-Author: suxiang.hao <suxiang.hao@amlogic.com>
-Date:   Thu Apr 16 08:51:29 2026 +0000
+commit a3bb1149a0458fac76b9b4060b5d2e7a970c5c04
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Thu May 14 07:10:15 2026 +0000
 
-    dsmcc: ignore invalid dsmcc request [1/1]
+    hbbtv--client: add UI setting interface [4/5]
     
-    PD#TV-210498
+    PD#TV-181963
     
     Problem:
-    there is no file in dsmcc carousel
+    add hbbtv setting interface
     
     Solution:
-    return error and load app from http
+    hbbtv setting interface
     
     Verify:
-    Anthem
+    T6X
     
-    Change-Id: Ibd72cdf7a24b051e2326ea0f5a606012b9e17c9b
-    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
-    (cherry picked from commit 1945b8241d20cd580944bdd58c72fa371a3331ae)
+    Change-Id: Ie1c308d74448fa7c17663cbb0a58d03374f8f2dd
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 4005c00f8cebd0edd3d461ad59ec13ac46b4b8a3
-Author: suxiang.hao <suxiang.hao@amlogic.com>
-Date:   Wed Apr 15 07:28:15 2026 +0000
+commit 610f28af48199916ab50c3005e10d2386984e031
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Thu May 14 07:12:42 2026 +0000
 
-    dashjs: dashjs sync [1/1]
+    hbbtv--orb: add UI setting interface [5/5]
     
-    PD#TV-213486
-    PD#TV-213483
+    PD#TV-181963
     
     Problem:
-    ligada org.hbbtv_DASH-EVENT0210/org.hbbtv_DASH-EVENT0100 case failed
+    add hbbtv setting interface
     
     Solution:
-    When endtime is greater than or equal to 0xffff, set it to the maximum value
-    revert number to 10
+    hbbtv setting interface
     
     Verify:
-    T6D
+    T6X
     
-    Change-Id: I53d0688c90eca49d533c0981f4fa750822715bf9
-    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
+    Change-Id: I45a6dc59b7be42f9cf57b2c9adc2153db5f7e902
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit a163209b9189eeb7ee11eeb007ba4198402b4331
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Fri Apr 17 13:37:25 2026 +0800
+commit ece69b9c01c4b7df9730ac97dde3371bc1175560
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Wed May 13 07:30:45 2026 +0000
 
-    HBBTV: add relearwrapper in JarWrapperFactory [1/1]
+    hbbtv--wrapper: add UI setting interface [2/5]
     
-    PD#TV-202134
+    PD#TV-181963
     
     Problem:
-    memory leak in hbbtvmanager
+    add hbbtv setting interface
     
     Solution:
-    add relearwrapper in JarWrapperFactory
+    hbbtv setting interface
     
     Verify:
-    amazon
+    T6X
     
-    Change-Id: I185c239ee825add2edd576bc85726fdd75daf624
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: I427c90926033f0ed0c25b3dc2fe8135be396db89
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -82,22 +79,23 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 25cb072bdcdbdfa3a23eb6f6b400e7bee36c63e2
-Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
-Date:   Thu Mar 26 13:32:58 2026 +0800
+commit 472b068d8e59f1d258aa274430d5f75d5e2e4690
+Author: bo.han <bo.han@amlogic.com>
+Date:   Thu May 14 14:14:21 2026 +0800
 
-    OpApp: TA cmd code modification [1/1]
+    Freely: OpApp [1/2]
     
-    PD#SWPL-261713
+    PD#SWPL-265435
+    PD#SWPL-265416
     
     Problem:
-    cmd code modification
+    pipeline missing
     
     Solution:
-    fix it
+    develop
     
     Verify:
-    anthem
+    T6D
     
-    Change-Id: Id0471169c18d3e740d34b98200100626c8875e94
-    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+    Change-Id: Ic68c929516516e2dd3418622d9cd7f149a02f8ad
+    Signed-off-by: bo.han <bo.han@amlogic.com>
