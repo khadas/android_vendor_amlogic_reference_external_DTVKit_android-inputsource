@@ -168,11 +168,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.auto_setup);
-        /************For tuner framework***************/
-        if (FeatureUtil.getFeatureSupportTunerFramework()) {
-            Tuner tuner = new Tuner(this, null, TvInputService.PRIORITY_HINT_USE_CASE_TYPE_SCAN);
-            mTunerAdapter = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_SCAN);
-        }
         mDataManager = new DataManager(this);
         mParameterManager = new ParameterManager(this, DtvkitGlueClient.getInstance());
         mPvrStatusConfirmManager = new PvrStatusConfirmManager(this, mDataManager);
@@ -195,19 +190,23 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 mThreadHandler.sendEmptyMessageDelayed(MSG_START_BY_AUTOMATIC_MODE, 2000);
             }
         }
+    }
 
+    @Override
+    protected void onStart() {
+        super.onStart();
+        /************For tuner framework***************/
+        if (FeatureUtil.getFeatureSupportTunerFramework()) {
+            Tuner tuner = new Tuner(this, null, TvInputService.PRIORITY_HINT_USE_CASE_TYPE_SCAN);
+            mTunerAdapter = new TunerAdapter(tuner, TunerAdapter.TUNER_TYPE_SCAN);
+        }
+        Log.d(TAG, "onStart");
         if (!isPipOrFccEnable()) {
             mDtvKitScanSignalPresenter = new DtvKitScanSignalPresenter(mParameterManager, mDataManager, mIsDvbt);
             mDtvKitScanSignalPresenter.registerUpdateView(
                     (strength, quality) -> setStrengthAndQualityStatus(String.format(Locale.ENGLISH, "Strength: %d%%", strength),
                             String.format(Locale.ENGLISH, "Quality: %d%%", quality)));
         }
-    }
-
-    @Override
-    protected void onStart() {
-        super.onStart();
-        Log.d(TAG, "onStart");
         mChannelFreqTable = mParameterManager.getChannelTable(ParameterManager.getCurrentCountryCode(), mIsDvbt, mDataManager.getIntParameters(DataManager.KEY_DVBT_TYPE) == 1);
         if (!mIsDvbt) {
             mOperatorList = mParameterManager.getOperatorsTypeList(ParameterManager.SIGNAL_QAM);
@@ -267,10 +266,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             setResult(RESULT_CANCELED, mSyncFinish ? intent : null);
         }
         sendScanFinishBroadcast();
-        if (null != mTunerAdapter) {
-            mTunerAdapter.release();
-            mTunerAdapter = null;
-        }
         super.finish();
     }
 
@@ -279,6 +274,13 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         super.onStop();
         Log.d(TAG, "onStop");
         mOperatorList = null;
+        if (null != mDtvKitScanSignalPresenter) {
+            mDtvKitScanSignalPresenter.releaseSignalCheckResource();
+        }
+        if (null != mTunerAdapter) {
+            mTunerAdapter.release();
+            mTunerAdapter = null;
+        }
         if (mStartSearch) {
             //onSearchFinished();
             sendFinishSearch(true);
@@ -299,9 +301,6 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         }
         stopMonitoringSearch();
         stopMonitoringSync();
-        if (null != mDtvKitScanSignalPresenter) {
-            mDtvKitScanSignalPresenter.releaseSignalCheckResource();
-        }
     }
 
     private void initHandler() {
