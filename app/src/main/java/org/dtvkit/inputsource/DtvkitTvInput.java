@@ -6388,11 +6388,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         JSONArray jsonArray = data.getJSONArray("result");
                         String msg = jsonArray.getJSONObject(0).getString("msg");
                         mMainHandle.post(()-> showTKGSUserMsgDialog(getApplicationContext(), msg));
+                        boolean needRetune = jsonArray.getJSONObject(0).optBoolean("need_retune", true);
+                        if (needRetune) {
+                            sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
+                            notifySessionEvent(ConstantManager.ACTION_TKGS_FINISH_TUNE_UPDATE, null);
+                        }
                     } catch (JSONException e) {
                         e.printStackTrace();
                     }
-                    sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
-                    notifySessionEvent(ConstantManager.ACTION_TKGS_FINISH_TUNE_UPDATE, null);
                 } else if (signal.equals("FVP_LINER_IP_SERVICE_DONE")) {
                     //TBD: to sync IP Channel URI
                      if (!mIsPip) {
@@ -6504,7 +6507,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 mTunedChannel.getScrambled());
                         int channelOutMode = TvContractUtils.getAtvAudioOutModePrefs(getApplicationContext(), uniqueStr);
                         TvMTSSetting.MTSMode mtsMode = mTvMTSSetting.getAtvMTSMode();
-                        if (channelOutMode > 0 && channelOutMode != mtsMode.getOut().getValue()) {
+                        if (mtsMode != null && channelOutMode != 0xFF && channelOutMode != mtsMode.getOut().getValue()) {
                             List<TvMTSSetting.Mode> mtsModeList = mtsMode.getOutList();
                             for (TvMTSSetting.Mode mode : mtsMode.getOutList()) {
                                 if (channelOutMode == mode.getValue()) {
