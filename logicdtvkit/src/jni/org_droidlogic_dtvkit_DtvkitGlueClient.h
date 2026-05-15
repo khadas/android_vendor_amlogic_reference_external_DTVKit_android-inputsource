@@ -33,8 +33,10 @@ using ::aidl::android::hardware::common::Ashmem;
 
 
 using namespace android;
+#if !defined(SUPPORT_TUNER_FRAMEWORK) && !defined(DTVKIT_AIDL)
 using ::android::hardware::hidl_memory;
 using ::android::hardware::hidl_string;
+#endif
 using android::Mutex;
 
 enum {
@@ -55,7 +57,9 @@ typedef struct datablock_s {
     #ifdef DTVKIT_AIDL
     Ashmem mem;
     #else
+    #ifndef SUPPORT_TUNER_FRAMEWORK
     hidl_memory mem;
+    #endif
     #endif
 } datablock_t;
 

@@ -8,14 +8,7 @@ LOCAL_SRC_FILES := \
     org_droidlogic_dtvkit_DtvkitGlueClient.cpp \
     AmPesFilter.cpp
 
-LOCAL_C_INCLUDES += frameworks/base/core/jni/include \
-    system/libhidl/transport/include/hidl \
-    system/libhidl/libhidlmemory/include \
-    system/libhidl/libhidlcache/include \
-    system/libhidl/transport/token/1.0/utils/include \
-    hardware/libhardware/include \
-    $(LOCAL_PATH)/../../../app/src/main/client \
-    system/libfmq/include
+LOCAL_C_INCLUDES += system/libfmq/include
 
 LOCAL_MODULE := libdtvkit_jni
 LOCAL_LICENSE_KINDS := SPDX-license-identifier-Apache-2.0
@@ -23,15 +16,10 @@ LOCAL_LICENSE_CONDITIONS := notice
 LOCAL_HEADER_LIBRARIES := jni_headers
 
 LOCAL_SHARED_LIBRARIES := \
-    android.hidl.memory@1.0 \
     libbase \
     libcutils \
     libutils \
     liblog \
-    libhardware \
-    libhidlbase \
-    libhidltransport \
-    libhidlmemory \
     libjsoncpp
 
 ifeq ($(PRODUCT_SUPPORT_TUNER_FRAMEWORK), true)
@@ -41,18 +29,27 @@ ifeq ($(PRODUCT_SUPPORT_TUNER_FRAMEWORK), true)
     LOCAL_CFLAGS += -DSUPPORT_TUNER_FRAMEWORK
 else
     LOCAL_MULTILIB := both
-    LOCAL_SHARED_LIBRARIES += \
-    vendor.amlogic.hardware.dtvkitserver@1.0 \
-    libdtvkithidlclient
 ifeq ($(shell test $(PLATFORM_SDK_VERSION) -ge 35 && echo OK),OK)
     $(warning "Build on Android V+, DTVKIT AIDL ENABLE")
     LOCAL_CFLAGS += -DDTVKIT_AIDL
 
-    LOCAL_SHARED_LIBRARIES += vendor.amlogic.hardware.dtvkitserver-V1-ndk
+    LOCAL_SHARED_LIBRARIES += vendor.amlogic.hardware.dtvkitserver-V1-ndk libbinder_ndk
     LOCAL_STATIC_LIBRARIES := libfmq android.hardware.common.fmq-V1-ndk
-    LOCAL_C_INCLUDES += $(LOCAL_PATH)/../../../app/src/main/client/aidl
+else
+    LOCAL_C_INCLUDES += system/libhidl/transport/include/hidl \
+    system/libhidl/libhidlmemory/include \
+    system/libhidl/libhidlcache/include \
+    system/libhidl/transport/token/1.0/utils/include \
 
+    LOCAL_SHARED_LIBRARIES += \
+    vendor.amlogic.hardware.dtvkitserver@1.0 \
+    android.hidl.memory@1.0 \
+    libhidlbase \
+    libhidltransport \
+    libhidlmemory
 endif
+    LOCAL_SHARED_LIBRARIES += libdtvkithidlclient
+    LOCAL_C_INCLUDES += $(LOCAL_PATH)/../../../app/src/main/client/aidl
 endif
 
 ifeq ($(PRODUCT_DTVKIT_SUPPORT_ISDBT),true)

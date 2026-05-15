@@ -33,13 +33,17 @@
 #include <memory>
 #include <json/json.h>
 
+#if !defined(SUPPORT_TUNER_FRAMEWORK) && !defined(DTVKIT_AIDL)
 #include <android/hidl/memory/1.0/IMemory.h>
 #include <hidlmemory/mapping.h>
+#endif
 #include "org_droidlogic_dtvkit_DtvkitGlueClient.h"
 #include "AmPesFilter.h"
 
 using namespace android;
+#if !defined(SUPPORT_TUNER_FRAMEWORK) && !defined(DTVKIT_AIDL)
 using ::android::hidl::memory::V1_0::IMemory;
+#endif
 using ::android::sp;
 static JavaVM   *gJavaVM = NULL;
 sp<DTVKitClientJni> mpDtvkitJni;
@@ -70,6 +74,7 @@ static jmethodID notifyPesFilterData;
 #define FMQ_QUEUE_SIZE 188
 #define MAP_INSERT_ITEM(__MAP__, __KEY__, __VALUE__) __MAP__.insert(std::make_pair(__KEY__, __VALUE__))
 
+#define NELEM(x) ((int) (sizeof(x) / sizeof((x)[0])))
 
 static void postMixVideoEvent(int event);
 
