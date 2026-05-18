@@ -118,6 +118,7 @@ import org.dtvkit.inputsource.caption.CustomerFont;
 import org.dtvkit.inputsource.cas.CasHelper;
 import org.dtvkit.inputsource.eas.AtscEasHandler;
 import org.dtvkit.inputsource.parental.ContentRatingAtscManager;
+import org.dtvkit.inputsource.HbbtvUseragent;
 
 import com.droidlogic.dtvkit.inputsource.parental.Rrt5DataBaseManager;
 import com.droidlogic.dtvkit.inputsource.parental.RrtEvent;
@@ -953,11 +954,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         CasHelper.getInstance().init(this);
         Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
+
         runOnMainThread(() -> {
+            if (FeatureUtil.getSupportTvInterActiveViewFramework()) {
+                HbbtvUseragent hbbtvUseragent =  HbbtvUseragent.getInstance();
+                hbbtvUseragent.setUserAgentToJson("none", "none");
+            } else {
                 OpAppManagerWrapper opAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
-                String modelName = "none";
-                String stuffix = "none";
-                opAppManager.setUserAgentToJson(modelName, stuffix);
+                opAppManager.setUserAgentToJson("none", "none");
+            }
         });
         prepareCustomizationExtension();
     }
