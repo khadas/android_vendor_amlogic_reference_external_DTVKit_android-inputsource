@@ -26,7 +26,9 @@ LOCAL_SRC_FILES := $(call all-subdir-java-files) \
     ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/DtvkitAudioManager.java \
     ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/ISdbCcImplement.java \
     ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/MhegOverlayView.java \
-    ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/SubtitleServerView.java
+    ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/SubtitleServerView.java \
+    ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/arib/AribCaption.java \
+    ../../../logicdtvkit/src/main/java/org/droidlogic/dtvkit/arib/AribCaptionView.java
 
 LOCAL_REQUIRED_MODULES := droidlogic.dtvkit.atf.wrapper.xml droidlogic.dtvkit.atf.wrapper.compat.xml
 LOCAL_VENDOR_MODULE := true

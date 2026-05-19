@@ -6,7 +6,6 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
-import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.icu.text.SimpleDateFormat;
@@ -16,19 +15,15 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.Message;
 import android.os.SystemProperties;
-import android.text.SpannableStringBuilder;
 import android.text.TextUtils;
 import android.util.Log;
-import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
-import android.widget.TextView;
 
-import org.json.JSONArray;
+import org.droidlogic.dtvkit.arib.AribCaption;
+import org.droidlogic.dtvkit.arib.AribCaptionView;
 import org.json.JSONException;
-import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -38,10 +33,10 @@ import java.util.Locale;
 public class SubtitleServerView extends FrameLayout {
     private final String TAG = "SubtitleServerView";
     private final Paint mPaint = new Paint();
-    Rect displayRect;
+    private Rect displayRect;
     private final Handler mHandler;
     private final ImageView imageView;
-    private final TextView textView;
+    private AribCaptionView mAribCaptionView;
     int mPauseExDraw = 0;
     boolean mTtxTransparent = false;
     int mCcVisibility = View.VISIBLE;
@@ -62,15 +57,15 @@ public class SubtitleServerView extends FrameLayout {
         public void run() {
             setBackgroundColor(Color.TRANSPARENT);
             imageView.setImageBitmap(null);
-            textView.setText(null);
+            if (mAribCaptionView != null) {
+                mAribCaptionView.setCaption(null);
+            }
             mPaint.setColor(Color.TRANSPARENT);
         }
     };
 
     private class AriBRunnable implements Runnable {
-        ISdbCcImplement ccImplement;
         String jsonText;
-        boolean updated;
         boolean DEBUG;
 
         public AriBRunnable() {
@@ -78,35 +73,20 @@ public class SubtitleServerView extends FrameLayout {
         }
 
         public void setData(String data) {
-            updated = true;
             jsonText = data;
-            // Log.d(TAG, "debug setData:" + text);
             if (DEBUG) {
                 dumpFile(null, jsonText, getContext());
             }
         }
         @Override
         public void run() {
-            if (ccImplement == null) {
-                ccImplement = new ISdbCcImplement(displayRect, DEBUG);
-            }
-            if (updated) {
-                mHandler.removeCallbacks(this);
-                try {
-                    SpannableStringBuilder ss = ccImplement.getSpannable(displayRect, new JSONObject(jsonText));
-                    textView.setTranslationX(ccImplement.getDisplayPosition()[0]);
-                    textView.setTranslationY(ccImplement.getDisplayPosition()[1]);
-                    textView.setText(ss, TextView.BufferType.SPANNABLE);
-                } catch (JSONException e) {
-                    e.printStackTrace();
+            try {
+                AribCaption aribCaption = AribCaption.fromJson(jsonText);
+                if (mAribCaptionView != null) {
+                    mAribCaptionView.setCaption(aribCaption);
                 }
-            } else {
-                textView.setText(ccImplement.doFlashing(), TextView.BufferType.SPANNABLE);
-            }
-            updated = false;
-            invalidate();
-            if (ccImplement.containFlashingChar()) {
-                mHandler.postDelayed(this, 500);
+            } catch (JSONException e) {
+                Log.e(TAG, "Arib run error:" + e.getMessage());
             }
         }
     }
@@ -321,13 +301,8 @@ public class SubtitleServerView extends FrameLayout {
         mHandler = mainHandler;
         imageView = new ImageView(context);
         addView(imageView);
-        textView = new TextView(context);
-        textView.setTextSize(TypedValue.COMPLEX_UNIT_PX, 10);
-        textView.setTypeface(Typeface.MONOSPACE);
-        //textView.setLineSpacing(0f, 0.9f);
-        textView.setIncludeFontPadding(false);
-        textView.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        addView(textView);
+        mAribCaptionView = new AribCaptionView(context);
+        addView(mAribCaptionView);
         setWillNotDraw(false);
         mPaint.setColor(Color.TRANSPARENT);
         DtvkitGlueClient.getInstance().setSubtileListener(mSubListener);
@@ -419,8 +394,7 @@ public class SubtitleServerView extends FrameLayout {
     public String toString() {
         return super.toString() + "\n" +
                 "displayRect=" + displayRect +
-                ", imageView=" + imageView +
-                ", textView=" + textView +
+                ", aribView=" + mAribCaptionView +
                 ", ccVisibility=" + mCcVisibility +
                 '}';
     }
