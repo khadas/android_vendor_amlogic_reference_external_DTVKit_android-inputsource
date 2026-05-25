@@ -5106,12 +5106,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 sendStopBroadcastIndependentAppMessage();
             } else if ((TextUtils.equals("set_hbbtv_visibility", action)) && null != data) {
                 sendSetHbbtvVisibilityMessage(data);
-            } else if ((TextUtils.equals("action.guide.info.menu.visibility.changed", action)) && null != data) {
+            } else if (TextUtils.equals("action.guide.info.menu.visibility.changed", action) && null != data) {
                 String view = data.getString("extra_target_view");
                 String isSHow = data.getString("extra_visibility_action");
                 if (null != mHbbTvManager) {
                     mHbbTvManager.notifySystemUIShown(TextUtils.equals("show", isSHow) ? true : false);
                 }
+            } else if (TextUtils.equals("action.KEY_INTERCEPT_STATE_CHANGED", action) && data != null) {
+                boolean enabled = data.getBoolean("key_intercept_enabled", false);
+                writeSysFs("/sys/class/input_filter/filter_mode", enabled ? "1" : "0");
             }
         }
 
@@ -6336,7 +6339,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         EWSEvent.putString("information_message",data.getString("information_message"));
                         notifySessionEvent(ConstantManager.ACTION_EWS_NOTIFY, EWSEvent);
                         String filterValue = (locationType == 1 || locationType == 2) ? "1" : "0";
-                        writeSysFs("/sys/class/input_filter/filter_mode", filterValue);
+                        if (FeatureUtil.isReferencePlusTv()) {
+                            writeSysFs("/sys/class/input_filter/filter_mode", filterValue);
+                        }
                     } catch (Exception e) {
                         Log.i(TAG,"EWSNotify error");
                     }
@@ -6379,7 +6384,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                     }
                 } else if (signal.equals("EWSClose")) {
-                    writeSysFs("/sys/class/remote0/amremote0/filter", "0");
+                    writeSysFs("/sys/class/input_filter/filter_mode", "0");
                     notifySessionEvent(ConstantManager.ACTION_EWS_CLOSE, new Bundle());
                 } else if (signal.equals("hbbNotifyAuthUrlUpdated")) {
                     if (!mIsPip) {

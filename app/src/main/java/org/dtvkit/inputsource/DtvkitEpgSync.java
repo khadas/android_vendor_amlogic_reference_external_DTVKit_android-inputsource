@@ -914,9 +914,12 @@ public class DtvkitEpgSync extends EpgSyncJobService {
         try {
             JSONArray args = new JSONArray();
             args.put(dvbUri); // uri
-            args.put(0L); // startUtc default 0
-            args.put(0xFFFFFFFFL); // endUtc default UINT32_MAX
-            args.put(true); // includeExpired default false
+            int dvbSource = TvContractUtils.dvbSourceToInt(getChannelTypeFilter());
+            if (dvbSource == SIGNAL_ATSC_T || dvbSource == SIGNAL_ATSC_C) {
+                args.put(0L); // startUtc default 0
+                args.put(0xFFFFFFFFL); // endUtc default UINT32_MAX
+                args.put(true); // includeExpired,  default false
+            }
             JSONArray events = DtvkitGlueClient.getInstance()
                     .request("Dvb.getListOfEvents", args)
                     .getJSONArray("data");
