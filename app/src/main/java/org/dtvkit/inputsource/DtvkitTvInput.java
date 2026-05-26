@@ -3122,15 +3122,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     Log.d(TAG,"do tune init hbbtv");
                     if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
                         initHbbtvResource();
+                        if (mHbbTvManager != null) {
+                            mHbbTvManager.setTuneChannelUri(channelUri);
+                        }
+                        mHbbtvInited = true;
                     } else {
                         Log.d(TAG, "User is locked, delay init hbbtv resource");
-                        getMainHandle().sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
-                                MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
+                        if (getMainHandle() != null) {
+                            getMainHandle().removeMessages(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
+                            Message message = getMainHandle().obtainMessage(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
+                            message.obj = channelUri;
+                            getMainHandle().sendMessageDelayed(message, MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
+                        }
                     }
-                    if (mHbbTvManager != null) {
-                        mHbbTvManager.setTuneChannelUri(channelUri);
-                    }
-                    mHbbtvInited = true;
                 });
             }
             if (playResult) {
@@ -7344,12 +7348,23 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                         break;
                     case MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE:
-                        if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
-                            initHbbtvResource();
-                        } else {
-                            mMainHandle.sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
-                                    MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
+                        if (!mHbbtvInited) {
+                            Uri channelUri = null;
+                            channelUri = (Uri) msg.obj;
+                            if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
+                                initHbbtvResource();
+                                if (mHbbTvManager != null) {
+                                    mHbbTvManager.setTuneChannelUri(channelUri);
+                                }
+                                mHbbtvInited = true;
+                            } else {
+                                session.mMainHandle.removeMessages(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
+                                Message msg1 = session.mMainHandle.obtainMessage(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
+                                msg1.obj = channelUri;
+                                session.mMainHandle.sendMessageDelayed(msg1, MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
+                            }
                         }
+                        break;
                     case MSG_CAPTION_SWITCH_SUBTITLE_ENABLED:
                         if (mView != null) {
                             if (msg.arg1 == 1) {
