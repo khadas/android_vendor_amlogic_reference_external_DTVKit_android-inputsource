@@ -5639,7 +5639,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (mTunedChannel == null) {
                                     return;
                                 }
-                                notifyContentAllowed();
                                 if (mTuneInfo.update) {
                                     mTuneInfo.dvbUri = dvbUri;
                                     mTuneInfo.update = false;
@@ -5652,6 +5651,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     Log.d(TAG, "onVideoAvailable & onContentAllowed callback to send");
                                     sendBundleToAppByTif(ConstantManager.KEY_TVINPUTINFO_VIDEO_CODEC, getRealVideoCodec());
                                 }
+                                notifyContentAllowed();
                                 if (mIsPip) {
                                     Log.d(TAG, "dvblive PIP only need video status");
                                     return;
