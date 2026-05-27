@@ -64,8 +64,12 @@ public class TiasInteractionImpl extends ITiasInteraction.Stub implements ITiasI
         DtvkitGlueClient.getInstance().unregisterSignalHandler(mSignalHandler);
     };
 
-    public TiasInteractionImpl(CommandDispatcher tisCommandDispatcher) {
-        mTisCommandDispatcher = tisCommandDispatcher;
+    public TiasInteractionImpl() {
+        Log.d(TAG,"create TiasInteractionImpl");
+    }
+
+    public void setCommandDispatcher(CommandDispatcher tisCommandDispatcher) {
+         mTisCommandDispatcher = tisCommandDispatcher;
     }
 
     @Override

@@ -1492,7 +1492,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     private void prepareCustomizationExtension() {
         Log.d(TAG, "prepareCustomizationExtension ");
-        mTiasInteraction = new TiasInteractionImpl(mTiasCommandHandler);
+        mTiasInteraction = TiasInteractionProvider.getTiasInteractionInstance();
+        mTiasInteraction.setCommandDispatcher(mTiasCommandHandler);
+        //mTiasInteraction = new TiasInteractionImpl(mTiasCommandHandler);
         IBinder binder = mTiasInteraction;
         Log.d(TAG, "prepareCustomizationExtension: " + ITiasInteraction.NAME + " IBinder : " + binder);
         mCustomizationExtensionBinderMap.put(ITiasInteraction.NAME, binder);

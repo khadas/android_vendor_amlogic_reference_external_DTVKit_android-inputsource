@@ -15,8 +15,8 @@ import android.os.RemoteException;
 import android.support.v4.content.LocalBroadcastManager;
 import android.util.Log;
 
-import com.amlogic.wrapper.HbbTvUISettingWrapper;
-import com.amlogic.wrapper.JarWrapperFactory;
+//import com.amlogic.wrapper.HbbTvUISettingWrapper;
+//import com.amlogic.wrapper.JarWrapperFactory;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.dtvkit.IDtvKitCallbackListener;
 import com.droidlogic.dtvkit.IDtvkitSetting;
@@ -36,6 +36,9 @@ import org.dtvkit.inputsource.utils.ChannelMgr;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import com.droidlogic.dtvkit.inputsource.HbbTvUISetting;
+import com.droidlogic.dtvkit.inputsource.TIASHbbTvUISetting;
+import com.droidlogic.dtvkit.inputsource.TISHbbTvUISetting;
 
 import java.io.File;
 import java.util.List;
@@ -53,7 +56,7 @@ public class DtvkitSettingService extends Service {
     private static final String GINGA_IGNORE_AUTO_FLAG = "persist.vendor.tv.ginga_ignore_auto";
     private static final String GINGA_AUTH_FLAG = "persist.vendor.tv.ginga.auth";
     protected ParameterManager mParameterManager;
-    protected HbbTvUISettingWrapper mHbbTvUISetting;
+    protected HbbTvUISetting mHbbTvUISetting;
     protected DtvKitScheduleManager mDtvKitScheduleManager;
     protected GingaSettingInteractive mGingaSettingInteractive;
     public static final String SYS_TESTMODE_ENABLE = "persist.vendor.sys.testmode.enable";
@@ -65,7 +68,11 @@ public class DtvkitSettingService extends Service {
         super.onCreate();
         mParameterManager = new ParameterManager(this, DtvkitGlueClient.getInstance());
         if (FeatureUtil.getFeatureSupportHbbTV() && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
-            mHbbTvUISetting = JarWrapperFactory.getInstance().getWrapper(HbbTvUISettingWrapper.class);
+            if (FeatureUtil.getSupportTvInterActiveViewFramework()) {
+                mHbbTvUISetting = new TIASHbbTvUISetting();
+            } else {
+                mHbbTvUISetting = new TISHbbTvUISetting();
+            }
         }
         mDtvKitScheduleManager = new DtvKitScheduleManager(this, DtvkitGlueClient.getInstance(), false);
     }
