@@ -46,8 +46,10 @@ public class SubtitleServerView extends FrameLayout {
     boolean mTtxTransparent = false;
     int mCcVisibility = View.VISIBLE;
 
-    static final int SUBTITLE_SUB_TYPE_TTX = 8;
-    static final int SUBTITLE_SUB_TYPE_ARIB = 12;
+    //subtitle type defines, refer to aml_subtitle.h
+    static final int SUBTITLE_SUB_TYPE_TTX_PAGE = 4; //TTX_PAGE:4, TTX_SUB:2
+    static final int SUBTITLE_SUB_TYPE_TTX_SUB = 2;
+    static final int SUBTITLE_SUB_TYPE_ARIB = 5;
     static final int MSG_SUBTITLE_SHOW_CLOSED_CAPTION = 5;
     protected static final int MSG_SET_TELETEXT_MIX_NORMAL = 6;
     protected static final int MSG_SET_TELETEXT_MIX_TRANSPARENT = 7;
@@ -142,7 +144,8 @@ public class SubtitleServerView extends FrameLayout {
                 return;
             }
             boolean ttxPageTmpTrans = (xStart == 1); // ttx use dst_x as transparent flag
-            if (parserType == SUBTITLE_SUB_TYPE_TTX) {
+            if (parserType == SUBTITLE_SUB_TYPE_TTX_PAGE
+                    || parserType == SUBTITLE_SUB_TYPE_TTX_SUB) {
                 xStart = 120;//ttx fixed with 480x525 shown in 720x480
                 yStart = 0;
                 srcWidth = 480;
@@ -178,7 +181,8 @@ public class SubtitleServerView extends FrameLayout {
             }
             FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(overlay_dst.width(), overlay_dst.height());
             imageView.setLayoutParams(lp);
-            if (parserType == SUBTITLE_SUB_TYPE_TTX) {
+            if (parserType == SUBTITLE_SUB_TYPE_TTX_PAGE
+                    || parserType == SUBTITLE_SUB_TYPE_TTX_SUB) {
                 imageView.setScaleType(ImageView.ScaleType.FIT_XY);
             } else {
                 imageView.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -212,7 +216,7 @@ public class SubtitleServerView extends FrameLayout {
                 if (SystemProperties.getBoolean("vendor.dtv.subtitle_save", false)) {
                     dumpFile(bitmap, null, getContext());
                 }
-                final boolean teletextStarted = (parserType == SUBTITLE_SUB_TYPE_TTX);
+                final boolean teletextStarted = (parserType == SUBTITLE_SUB_TYPE_TTX_PAGE);
                 mHandler.removeCallbacks(mNormalRunnable);
                 if (mCcVisibility == View.VISIBLE || teletextStarted) {
                     mHandler.post(() -> {

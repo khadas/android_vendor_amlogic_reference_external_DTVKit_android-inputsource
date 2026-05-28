@@ -68,8 +68,9 @@ static jmethodID notifyServerStateCallback;
 static jmethodID notifySectionFilterData;
 static jmethodID notifyPesFilterData;
 
-#define CALLBACK_SUB_TYPE_CLOSED_CAPTION 10
-#define SUBTITLE_SUB_TYPE_ARIB 12
+//subtitle type defines, refer to aml_subtitle.h
+#define CALLBACK_SUB_TYPE_CLOSED_CAPTION 6
+#define SUBTITLE_SUB_TYPE_ARIB 5
 
 #define FMQ_QUEUE_SIZE 188
 #define MAP_INSERT_ITEM(__MAP__, __KEY__, __VALUE__) __MAP__.insert(std::make_pair(__KEY__, __VALUE__))
