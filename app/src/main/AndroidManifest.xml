@@ -54,6 +54,10 @@
     <uses-permission android:name="com.mirakulo.astrotv.service.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
     <uses-permission android:name="com.mirakulo.service.AstroTvPlugin" />
     <permission android:name="com.amlogic.tv.permission.MANAGE_OPAPP" android:protectionLevel="signature"/>
+    <permission
+        android:name="com.amlogic.permission.SEND_USERAGENT"
+        android:protectionLevel="signature|privileged" />
+    <uses-permission android:name="com.amlogic.permission.SEND_USERAGENT" />
 
     <application
         android:allowBackup="true"

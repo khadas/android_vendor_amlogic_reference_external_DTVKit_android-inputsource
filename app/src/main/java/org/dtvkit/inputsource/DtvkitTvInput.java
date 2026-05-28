@@ -259,6 +259,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     public final int SUBTITLE_CTL_HK_MHEG5S = 0x40;
     private static final String ACTION_HBBTV_RELOAD_REGULAR_APP = "hbbtv_reload_regular_app";
     private static final String ACTION_HBBTV_CLOSE_TELETEXT_APP = "hbbtv_close_teletext_app";
+    private static final String ACTION_DTVKIT_TO_APP = "com.amlogic.interactive.ACTION_DTVKIT_TO_APP";
     public final int Default_SubCtlFlg = (SUBTITLE_CTL_HK_DVB_SUB | SUBTITLE_CTL_HK_SCTE27
             | SUBTITLE_CTL_HK_TTX_SUB | SUBTITLE_CTL_HK_TTX_PAG
             /*SUBTITLE_CTL_HK_CC*/);
@@ -905,6 +906,36 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     }
 
+    public void sendBroadcastUseragentToTias(Context context, HbbtvUseragent hbbtvUseragent) {
+        try {
+            // 1. Create Intent
+            Intent broadcastIntent = new Intent();
+
+            // 2. Set Action
+            broadcastIntent.setAction("com.amlogic.interactive.broadcast.useragent");
+
+            // 3. add data
+            broadcastIntent.putExtra("chromium-useragent", hbbtvUseragent.getChromiumUserAgent());
+            broadcastIntent.putExtra("hbbtv", hbbtvUseragent.getHbbtvUserAgent());
+            broadcastIntent.putExtra("fvp", hbbtvUseragent.getFvpUserAgent());
+            broadcastIntent.putExtra("suffix", hbbtvUseragent.getSuffix());
+
+            // 4. set receiver package name
+            broadcastIntent.setPackage("com.amlogic.interactive");
+
+            // 5. include stopped applications
+            broadcastIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+
+            // 6. send broadcast
+            context.sendBroadcast(broadcastIntent, "com.amlogic.permission.SEND_USERAGENT");
+
+            Log.d(TAG, "Broadcast sent successfully, Action: " + broadcastIntent.getAction());
+
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to send broadcast", e);
+        }
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -959,6 +990,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (FeatureUtil.getSupportTvInterActiveViewFramework()) {
                 HbbtvUseragent hbbtvUseragent =  HbbtvUseragent.getInstance();
                 hbbtvUseragent.setUserAgentToJson("none", "none");
+                sendBroadcastUseragentToTias(DtvkitTvInput.this, hbbtvUseragent);
             } else {
                 OpAppManagerWrapper opAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
                 opAppManager.setUserAgentToJson("none", "none");

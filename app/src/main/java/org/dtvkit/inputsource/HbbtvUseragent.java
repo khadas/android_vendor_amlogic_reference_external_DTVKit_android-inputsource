@@ -35,6 +35,7 @@ public class HbbtvUseragent {
     private static HbbtvUseragent sInstance;
 
     private String mUserAgent;
+    private String mChromiumUA;
     private String mUserAgentHbbTV;
     private String mUserAgentFVP;
     private String mSuffix;
@@ -133,7 +134,7 @@ public class HbbtvUseragent {
             // Extract values from config with defaults
             mUserAgentHbbTV = config.optString("hbbtv", "none");
             mUserAgentFVP = config.optString("fvp", "none");
-            String chromiumUA = config.optString("chromium-useragent",
+            mChromiumUA = config.optString("chromium-useragent",
                 "Mozilla/5.0 (Linux; Android 14; daisy Build/AP2A.240905.003.F1; WV) AppleWebKit/537.36 (KHTML,like Gecko) Version/4.0 Chrome/122.0.6261.27 Mobile Safari/537.36");
             // If suffix is "none", set to null; otherwise use suffix or empty string
             mSuffix = (suffix != null && "none".equals(suffix)) ? null : suffix;
@@ -142,16 +143,16 @@ public class HbbtvUseragent {
             mModelname = determineModelName(modelName, isZeasnPlatform);
 
             // Process chromium UA based on platform and hbbtv status
-            chromiumUA = processChromiumUA(chromiumUA, mModelname, mUserAgentHbbTV, isZeasnPlatform);
+            mChromiumUA = processChromiumUA(mChromiumUA, mModelname, mUserAgentHbbTV, isZeasnPlatform);
 
             // Generate final user agent based on different scenarios
-            mUserAgent = generateFinalUserAgent(chromiumUA, mUserAgentHbbTV, mUserAgentFVP,
+            mUserAgent = generateFinalUserAgent(mChromiumUA, mUserAgentHbbTV, mUserAgentFVP,
                 modelName, suffix, isZeasnPlatform, config);
 
             Log.i(TAG, "setUserAgentToJson mUserAgent = " + mUserAgent);
 
             // Write updated configuration back to JSON file
-            writeUpdatedConfigToFile(chromiumUA, mUserAgentHbbTV, mUserAgentFVP, mSuffix);
+            writeUpdatedConfigToFile(mChromiumUA, mUserAgentHbbTV, mUserAgentFVP, mSuffix);
 
         } catch (Exception e) {
             Log.e(TAG, "setUserAgentToJson error: " + e.getMessage());
@@ -532,6 +533,22 @@ public class HbbtvUseragent {
             Log.e(TAG, "Failed to delete config file: " + e.getMessage(), e);
             return false;
         }
+    }
+
+    public String getChromiumUserAgent() {
+        return mChromiumUA;
+    }
+
+    public String getHbbtvUserAgent() {
+        return mUserAgentHbbTV;
+    }
+
+    public String getFvpUserAgent() {
+        return mUserAgentFVP;
+    }
+
+    public String getSuffix() {
+        return mSuffix;
     }
 
     public String getUseragent() {
