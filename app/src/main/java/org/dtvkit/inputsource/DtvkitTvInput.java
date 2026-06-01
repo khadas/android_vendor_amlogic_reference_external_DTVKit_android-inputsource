@@ -534,6 +534,35 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     break;
                 }
+                case "replaceUIElements": {
+                    DtvkitTvInputSession session = getMainTunerSession();
+                    if (session != null) {
+                        session.notifyTvMessage(TvInputManager.TV_MESSAGE_TYPE_OTHER, params2);
+                    } else {
+                        Log.d(TAG,"session is null");
+                    }
+                    break;
+                }
+                case "loadApplicationStatus": {
+                    DtvkitTvInputSession session = getMainTunerSession();
+                    if (session != null) {
+                        session.notifySessionEvent(ConstantManager.ACTION_HBBTV_APPLICATION_RUNNING, params2);
+                    } else {
+                        Log.d(TAG,"session is null");
+                    }
+                    break;
+                }
+                case "sendAppExitCommand": {
+                    DtvkitTvInputSession session = getMainTunerSession();
+                    if (session != null) {
+                        session.notifyTvMessage(TvInputManager.TV_MESSAGE_TYPE_OTHER, params2);
+                    } else {
+                        Log.d(TAG,"session is null");
+                    }
+                    break;
+                }
+
+
                 default:
                     Log.d(TAG, "not handle tias command: " + command);
                 break;
