@@ -3994,7 +3994,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         Log.d(TAG,"terminate Bi application");
                         mHbbTvManager.releaseHbbTvApplication(mCurrentBiAppUrl);
                     }
-                    if (mCurrentAppPrivateAction != null &&mCurrentAppPrivateAction.equals("com.amazon.tv.opappmanager.OPEN_OPAPP")) {
+                    if (mCurrentAppPrivateAction != null && (mCurrentAppPrivateAction.equals("com.amazon.tv.opappmanager.OPEN_OPAPP") ||
+                        mCurrentAppPrivateAction.equals("com.tv.opappmanager.OPEN_OPAPP"))) {
                         Log.d(TAG,"terminate Bi application Kill the app before entering the live");
                         mHbbTvManager.terminateBBCApplication();
                     }
@@ -5182,7 +5183,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.d(TAG, "action_video_bound : rect = " + rect);
                 layoutSurface(rect.left, rect.top, rect.right, rect.bottom);
                 //playerSetRectangle(x, y, width, height);
-            } else if (TextUtils.equals("com.amazon.tv.opappmanager.OPEN_OPAPP", action)) {
+            } else if ((TextUtils.equals("com.amazon.tv.opappmanager.OPEN_OPAPP", action)) ||
+                (TextUtils.equals("com.tv.opappmanager.OPEN_OPAPP", action))) {
                 mCurrentAppPrivateAction = action;
                 if (false == mHbbtvInited) {
                     sendOpAppLoadMessage(data, 2000);
@@ -5190,7 +5192,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     sendOpAppLoadMessage(data, 0);
                     Log.d(TAG, "not need load opapp after hbbtv init");
                 }
-            } else if ((TextUtils.equals("com.amazon.tv.livetv.LAUNCH_HBBTV_BI", action)) && null != data) {
+            } else if (((TextUtils.equals("com.amazon.tv.livetv.LAUNCH_HBBTV_BI", action)) ||
+                (TextUtils.equals("com.tv.livetv.LAUNCH_HBBTV_BI", action))) && null != data) {
                 mCurrentBiAppUrl = data.getString("url");
                 Log.d(TAG,"mCurrentBiAppUrl = " + mCurrentBiAppUrl);
                 if (false == sendInitHbbtvDelayMessage(data, MSG_HBBTV_LAUNCH_BI)) {
@@ -5198,7 +5201,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 } else {
                     Log.d(TAG, "need load B-I App after hbbtv init");
                 }
-            } else if(TextUtils.equals("com.amazon.tv.livetv.STOP_HBBTV_BI", action)) {
+            } else if ((TextUtils.equals("com.amazon.tv.livetv.STOP_HBBTV_BI", action)) ||
+                (TextUtils.equals("com.tv.livetv.STOP_HBBTV_BI", action))) {
                 sendStopBroadcastIndependentAppMessage();
             } else if ((TextUtils.equals("set_hbbtv_visibility", action)) && null != data) {
                 sendSetHbbtvVisibilityMessage(data);
