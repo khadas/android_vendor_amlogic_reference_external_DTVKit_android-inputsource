@@ -1,63 +1,170 @@
+ref-o/platform/chromium/src
+commit 11192bba7f85f7d2de9e52d8639cf017b120b08a
+Author: Junjie Huang <junjie.huang1@amlogic.com>
+Date:   Mon May 25 04:10:47 2026 +0800
+
+    standalone_webview: fix HbbTV exit flash via SurfaceView lifecycle [1/1]
+    
+    PD#SWPL-245906
+    
+    Problem:
+    When exiting a Standalone WebView HbbTV session the previous EGL frame
+    (or the new autostart session's first frame) briefly flashes on the
+    broadcast video display. Three code paths trigger this:
+    
+    Path A (exit via setHiddenFlag INVISIBLE):
+    BrowserView sets the WebView INVISIBLE via setHiddenFlag() and loads
+    about:blank. The SurfaceView EGL buffer retains the last HbbTV frame,
+    which flashes on the broadcast video underneath.
+    
+    Path B (in-app cross-origin navigation while VISIBLE):
+    When the HbbTV app navigates to a new URL while the WebView is visible
+    the old renderer stops compositing but the EGL buffer retains its last
+    frame. setHiddenFlag is not involved so Path A fix does not apply.
+    
+    Path C (renderer continues after clearSurface):
+    Even after clearSurface() the Chromium renderer continues submitting
+    new frames to the still-attached SurfaceView for up to ~1s, because
+    super.setVisibility(INVISIBLE) on the parent ViewGroup does NOT detach
+    the SurfaceView from SurfaceFlinger immediately. These in-flight frames
+    appear as flash even after the buffer was cleared.
+    
+    Solution:
+    1. Add ContextManager::ClearSurface() virtual method. ContextManagerGL
+    implements it with glClearColor(0,0,0,0)+glClear+eglSwapBuffers.
+    Vulkan override is intentionally empty (swap chain handles it).
+    2. Expose clearSurface() (sync) and clearSurfaceAsync() (fire-and-
+    forget) through JNI in ContextManager.java.
+    3. In WebViewCoreImpl.onVisibilityChanged(INVISIBLE), call
+    clearSurfaceAsync() to handle Path A.
+    4. In HardwareWebView.surfaceDestroyed(), call clearSurface()
+    fire-and-forget before releasing the surface.
+    5. Add clearSurface() (sync) and clearSurfaceAsync() to WebView (SA
+    public API) and propagate through WebViewCoreImpl to HardwareWebView.
+    6. Add hideHardwareView() / showHardwareView() to WebViewCoreImpl and
+    WebView public API. These directly call setVisibility(INVISIBLE/VISIBLE)
+    on the HardwareWebView SurfaceView, immediately detaching it from
+    SurfaceFlinger and stopping renderer frame submission (Path C fix).
+    This is the key difference from setting visibility on the parent
+    ViewGroup, which has a delayed SurfaceFlinger effect.
+    
+    Verify:
+    Tested on 482000000.ts (German DVB-C stream) with ARD/Phoenix HbbTV:
+    - 12 consecutive screencap frames after BACK press: all 0.00% colored
+    - HbbTV auto-loads correctly after exit (showHardwareView restores view)
+    - MIT-xperts Tests 1-11 all pass
+    
+    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
+    Change-Id: If47c797acdc6041d376eae3467e6c0474236ee19
+    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
 DTVKit/CERT hbbtv-client 204
-commit 1bbd723a2e74e2039055d3a88ce10e03a1b1676c
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Fri Apr 3 17:05:03 2026 +0800
+commit 007d087727632a81a868c8fd45e308305f3f835d
+Author: qiujuan liang <qiujuan.liang@amlogic.com>
+Date:   Wed Apr 15 15:04:39 2026 +0800
 
-    HBBTV: set amazon UA [1/1]
+    hbbtv: memory leak when play dtvt then to home then to then app [1/1]
     
-    PD#
+    PD#SWPL-243196
     
     Problem:
-    use amazon UA
+    1.  close webview and other leak
     
     Solution:
-    fix it
+    close webview and other leak
     
     Verify:
-    T6D
+    t3x
     
-    Change-Id: Ia098fa962a624c7dcd67ab209a12c8ae6edf5e1f
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: Ia1b9a683273c39d6b32d8a52ba0c1318b5665e27
+    Signed-off-by: qiujuan liang <qiujuan.liang@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 1c1ab2f59d3312d4f5441002c0fe70f650f73d47
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Fri Apr 10 11:33:09 2026 +0800
+commit c087df5587fdf0a29fcb5b7b9e0a8b1914015eac
+Author: Junjie Huang <junjie.huang1@amlogic.com>
+Date:   Mon Jun 1 22:55:16 2026 +0800
 
-    HBBTV: standalone chromium_aar update [1/1]
+    orblibrarystandalone: fix HbbTV exit flash via SurfaceView lifecycle [1/1]
     
-    PD#TV-212812
+    PD#SWPL-245906
     
     Problem:
-    The Chromium WebView did not trigger the onCreateWindow callback
+    Exiting a Standalone WebView HbbTV session causes a brief flash of the
+    old HbbTV frame (or the new autostart session's first frame) on the
+    broadcast video display. Three distinct code paths trigger this:
+    
+    Path 1 (BACK/EXIT key via isExitKey):
+    BrowserView receives the exit key and calls applicationDestroy(), but
+    the ORB exit sequence takes 1+ seconds before setVisibility(INVISIBLE)
+    fires. During this window the stale EGL buffer remains visible.
+    Compounded by the fact that after clearSurface() the Chromium renderer
+    continues submitting frames to the still-attached SurfaceView.
+    
+    Path 2 (hideApplication() → showApplication() autostart race):
+    Middleware calls hideApplication() then immediately triggers autostart
+    for the same app. showApplication() clears APP_HIDDEN_FLAG before
+    setHiddenFlag(PAGE) can set it, momentarily setting mHiddenMask to 0
+    and making the WebView VISIBLE with whatever the renderer last drew.
+    super.setVisibility(INVISIBLE) on the parent ViewGroup does NOT detach
+    the SurfaceView from SurfaceFlinger immediately, so the renderer keeps
+    submitting frames throughout.
+    
+    Path 3 (in-app cross-origin navigation while VISIBLE):
+    During same-visibility page navigation the old renderer stops but the
+    EGL buffer retains its last frame. mHiddenMask stays 0 so no existing
+    clear path fires.
     
     Solution:
-    fix WebChromeClient.onCreateWindow
+    Replace the clearSurfaceAsync-only approach with direct SurfaceView
+    lifecycle control via new WebView API hideHardwareView() /
+    showHardwareView() (implemented in the Chromium AAR layer).
+    
+    1. setHiddenFlag (VISIBLE→INVISIBLE): call hideHardwareView() when the
+    view transitions from visible to hidden. Covers Path 2 (hideApplication)
+    and any other setHiddenFlag-triggered hide. The SurfaceView's EGL
+    surface is destroyed immediately, stopping all renderer frame submission.
+    
+    2. isExitKey (Path 1 fix): call clearSurface() + hideHardwareView()
+    synchronously on BACK/EXIT ACTION_UP. Eliminates the 1+ second stale-
+    frame window before ORB's slow exit sequence runs.
+    
+    3. onPageStarted (Path 3 fix): call clearSurfaceAsync() when a new page
+    loads while mVisibilityOverride is true, clearing the stale buffer
+    before the new renderer takes over.
+    
+    4. setHiddenFlag / unsetHiddenFlag (INVISIBLE→VISIBLE): call
+    showHardwareView() before super.setVisibility(VISIBLE) to recreate the
+    EGL surface for the new session. clearSurface() is called in
+    unsetHiddenFlag to flush any frames the renderer buffered while the
+    SurfaceView was being restored.
     
     Verify:
-    T6d
+    Tested on 482000000.ts (German DVB-C stream) with ARD/Phoenix HbbTV:
+    - 12 consecutive screencap frames after BACK press: all 0.00% colored
+    (previously frames 6+ showed 8-12% from autostart content flash)
+    - RED → nav bar visible → BACK: clean across all capture frames
+    - HbbTV auto-loads correctly after exit (showHardwareView restores view)
     
-    Change-Id: I949fc02e6b7eb8c92a42ce8c350a027a4a117d44
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: I527eaa0180bee77d0fa96c449a3907463ea11bc8
+    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit a163209b9189eeb7ee11eeb007ba4198402b4331
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Fri Apr 17 13:37:25 2026 +0800
+commit b18d1de903212cc64b73046b589dfa9da86d7995
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Wed May 27 13:42:05 2026 +0800
 
-    HBBTV: add relearwrapper in JarWrapperFactory [1/1]
+    hbbtv-wrapper: add tias hbbtv ui setting [1/1]
     
-    PD#TV-202134
+    PD#SWPL-266588
     
     Problem:
-    memory leak in hbbtvmanager
+    add tias hbbtv ui setting
     
     Solution:
-    add relearwrapper in JarWrapperFactory
+    add tias hbbtv ui setting
     
     Verify:
-    amazon
+    T6W
     
-    Change-Id: I185c239ee825add2edd576bc85726fdd75daf624
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: Icd3013655ad4241d7bfbc56f0ad9244714cf72d5
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -79,16 +186,16 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 87ba038332599891c304cd3aa041363c9212afde
+commit 414f2bd9a51a1ccfe58a9e7938c7b158a706e291
 Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Fri Apr 3 17:10:15 2026 +0800
+Date:   Fri May 29 18:19:55 2026 +0800
 
-    HBBTV: set amazon UA [1/1]
+    OPAPP: Modify the reading path of UA [4/4]
     
-    PD#
+    PD#SWPL-265879
     
     Problem:
-    use amazon UA
+    hbbtv not read json
     
     Solution:
     fix it
@@ -96,5 +203,5 @@ Date:   Fri Apr 3 17:10:15 2026 +0800
     Verify:
     T6D
     
-    Change-Id: I6c11d2b44a5ff69cf609ec2d96e74b4b824f2109
+    Change-Id: Ibacdfd4b8b6abe01fa60777bcae5ae0aa732c16d
     Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
