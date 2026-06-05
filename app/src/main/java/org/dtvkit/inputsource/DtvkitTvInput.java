@@ -311,6 +311,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     try {
                         JSONObject jsonObject = new JSONObject(params);
                         String method = jsonObject.getString("method");
+                        if (method.equals("Hbbtv.HBBSetResourceOwnedByBr")) {
+                            boolean value = jsonObject.getJSONArray("request").getBoolean(0);
+                            if (value) {
+                                DtvkitTvInputSession session = getMainTunerSession();
+                                if (session != null) {
+                                    session.updateBroadcastTrack();
+                                }
+                            }
+                        }
                         JSONArray request = jsonObject.getJSONArray("request");
                         JSONObject response = DtvkitGlueClient.getInstance().request(method, request);
                         if (response != null) {
@@ -4670,6 +4679,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 notifyTrackSelected(TvTrackInfo.TYPE_SUBTITLE, null);
             }
             Log.d(TAG, log.toString());
+        }
+
+        public void updateBroadcastTrack() {
+            mCurrentAudioTrackId = playerGetTracks(mTunedTracks, mTunedChannel, false);
+            notifyTracksChanged(mTunedTracks);
         }
 
         private void updateTrackAndSelect(boolean force) {
