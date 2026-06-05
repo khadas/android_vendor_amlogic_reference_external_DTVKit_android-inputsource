@@ -78,73 +78,26 @@ Date:   Wed Apr 15 15:04:39 2026 +0800
     Change-Id: Ia1b9a683273c39d6b32d8a52ba0c1318b5665e27
     Signed-off-by: qiujuan liang <qiujuan.liang@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit c087df5587fdf0a29fcb5b7b9e0a8b1914015eac
-Author: Junjie Huang <junjie.huang1@amlogic.com>
-Date:   Mon Jun 1 22:55:16 2026 +0800
+commit 1382932f7c22caac24312384a377fc072cb7e76d
+Author: Rongsheng Jiang <rongsheng.jiang@amlogic.com>
+Date:   Mon May 18 11:30:21 2026 +0000
 
-    orblibrarystandalone: fix HbbTV exit flash via SurfaceView lifecycle [1/1]
+    HBBTV: fix crash error [1/1]
     
-    PD#SWPL-245906
+    PD#TV-216824
     
     Problem:
-    Exiting a Standalone WebView HbbTV session causes a brief flash of the
-    old HbbTV frame (or the new autostart session's first frame) on the
-    broadcast video display. Three distinct code paths trigger this:
-    
-    Path 1 (BACK/EXIT key via isExitKey):
-    BrowserView receives the exit key and calls applicationDestroy(), but
-    the ORB exit sequence takes 1+ seconds before setVisibility(INVISIBLE)
-    fires. During this window the stale EGL buffer remains visible.
-    Compounded by the fact that after clearSurface() the Chromium renderer
-    continues submitting frames to the still-attached SurfaceView.
-    
-    Path 2 (hideApplication() → showApplication() autostart race):
-    Middleware calls hideApplication() then immediately triggers autostart
-    for the same app. showApplication() clears APP_HIDDEN_FLAG before
-    setHiddenFlag(PAGE) can set it, momentarily setting mHiddenMask to 0
-    and making the WebView VISIBLE with whatever the renderer last drew.
-    super.setVisibility(INVISIBLE) on the parent ViewGroup does NOT detach
-    the SurfaceView from SurfaceFlinger immediately, so the renderer keeps
-    submitting frames throughout.
-    
-    Path 3 (in-app cross-origin navigation while VISIBLE):
-    During same-visibility page navigation the old renderer stops but the
-    EGL buffer retains its last frame. mHiddenMask stays 0 so no existing
-    clear path fires.
+    There is a low probability of an anomaly occurring where the screen goes
+    black and the program cannot be played
     
     Solution:
-    Replace the clearSurfaceAsync-only approach with direct SurfaceView
-    lifecycle control via new WebView API hideHardwareView() /
-    showHardwareView() (implemented in the Chromium AAR layer).
-    
-    1. setHiddenFlag (VISIBLE→INVISIBLE): call hideHardwareView() when the
-    view transitions from visible to hidden. Covers Path 2 (hideApplication)
-    and any other setHiddenFlag-triggered hide. The SurfaceView's EGL
-    surface is destroyed immediately, stopping all renderer frame submission.
-    
-    2. isExitKey (Path 1 fix): call clearSurface() + hideHardwareView()
-    synchronously on BACK/EXIT ACTION_UP. Eliminates the 1+ second stale-
-    frame window before ORB's slow exit sequence runs.
-    
-    3. onPageStarted (Path 3 fix): call clearSurfaceAsync() when a new page
-    loads while mVisibilityOverride is true, clearing the stale buffer
-    before the new renderer takes over.
-    
-    4. setHiddenFlag / unsetHiddenFlag (INVISIBLE→VISIBLE): call
-    showHardwareView() before super.setVisibility(VISIBLE) to recreate the
-    EGL surface for the new session. clearSurface() is called in
-    unsetHiddenFlag to flush any frames the renderer buffered while the
-    SurfaceView was being restored.
+    fix crash error
     
     Verify:
-    Tested on 482000000.ts (German DVB-C stream) with ARD/Phoenix HbbTV:
-    - 12 consecutive screencap frames after BACK press: all 0.00% colored
-    (previously frames 6+ showed 8-12% from autostart content flash)
-    - RED → nav bar visible → BACK: clean across all capture frames
-    - HbbTV auto-loads correctly after exit (showHardwareView restores view)
+    local build
     
-    Change-Id: I527eaa0180bee77d0fa96c449a3907463ea11bc8
-    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
+    Change-Id: I5428f123a07a117b8f63310a20a40b09c24d4434
+    Signed-off-by: Rongsheng Jiang <rongsheng.jiang@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit b18d1de903212cc64b73046b589dfa9da86d7995
 Author: ning xu <ning.xu@amlogic.com>
@@ -186,22 +139,24 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 414f2bd9a51a1ccfe58a9e7938c7b158a706e291
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Fri May 29 18:19:55 2026 +0800
+commit b9999b3354fd20ce98dc554ae5be1c6f7d0d0fe2
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Wed Jun 3 09:40:44 2026 +0800
 
-    OPAPP: Modify the reading path of UA [4/4]
+    HBBTV: [Zeasn][T950D5] org.hbbtv_OPAPP_INSTALL55 [1/1]
     
-    PD#SWPL-265879
+    PD#SWPL-265425
     
     Problem:
-    hbbtv not read json
+    1. Invalid package errors were treated as retryable failures.
+    2. DOWNLOAD_PACKAGE errors were reported as SOFEWARE_DISCOVERY_ERROR.
     
     Solution:
-    fix it
+    1.Add ResponseInvalidPackage handling
+    2.Report SOFEWARE_DOWNLOAD_ERROR for DOWNLOAD_PACKAGE failures
     
     Verify:
-    T6D
+    T6d
     
-    Change-Id: Ibacdfd4b8b6abe01fa60777bcae5ae0aa732c16d
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I57d24558f945a11dd8052835ad144c353a362d82
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
