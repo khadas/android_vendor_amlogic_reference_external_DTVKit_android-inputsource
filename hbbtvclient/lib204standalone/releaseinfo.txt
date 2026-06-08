@@ -1,62 +1,59 @@
 ref-o/platform/chromium/src
-commit 11192bba7f85f7d2de9e52d8639cf017b120b08a
-Author: Junjie Huang <junjie.huang1@amlogic.com>
-Date:   Mon May 25 04:10:47 2026 +0800
+commit 24cd8f00d884116029a0ddd0f19361f0806c1aa5
+Author: Zhao Yi <zhao.yi@amlogic.com>
+Date:   Fri May 29 15:46:37 2026 +0800
 
-    standalone_webview: fix HbbTV exit flash via SurfaceView lifecycle [1/1]
+    Media: org.hbbtv_DA540840 test fail [1/1]
     
-    PD#SWPL-245906
+    PD#SWPL-269035
     
     Problem:
-    When exiting a Standalone WebView HbbTV session the previous EGL frame
-    (or the new autostart session's first frame) briefly flashes on the
-    broadcast video display. Three code paths trigger this:
+    When creating the AudioTrack for the second audio segment, the channel
+    count parameter incorrectly used target_output_channel_layout() (which
+    returns a channel layout enum value, e.g., STEREO=258) instead of
+    channels() (which returns the actual number of channels, e.g., 2). As a
+    result, the AudioTrack was initialized with an incorrect channel count,
+    causing the second segment of audio to fail to play.
     
-    Path A (exit via setHiddenFlag INVISIBLE):
-    BrowserView sets the WebView INVISIBLE via setHiddenFlag() and loads
-    about:blank. The SurfaceView EGL buffer retains the last HbbTV frame,
-    which flashes on the broadcast video underneath.
+    In Bitstream mode, the Render() callback occasionally does not populate
+    new data under certain conditions (such as underflow or format
+    switching). However, the stale bitstream data from the previous round
+    remained in the AudioBus, leading to identical audio data being
+    repeatedly written to the AudioTrack. This caused audio anomalies
+    (noise/stuttering).
     
-    Path B (in-app cross-origin navigation while VISIBLE):
-    When the HbbTV app navigates to a new URL while the WebView is visible
-    the old renderer stops compositing but the EGL buffer retains its last
-    frame. setHiddenFlag is not involved so Path A fix does not apply.
-    
-    Path C (renderer continues after clearSurface):
-    Even after clearSurface() the Chromium renderer continues submitting
-    new frames to the still-attached SurfaceView for up to ~1s, because
-    super.setVisibility(INVISIBLE) on the parent ViewGroup does NOT detach
-    the SurfaceView from SurfaceFlinger immediately. These in-flight frames
-    appear as flash even after the buffer was cleared.
+    The video frames of the source clip have a PTS range of 0.08s to 60.08s
+    (DTS=0, but PTS has a 0.08s leading offset due to composition time
+    offset), while the append window configured by the app is 0s to 60s.
+    Consequently, the last 1-2 frames were cropped and discarded by the
+    append window filter because their PTS exceeded the window end.
+    Furthermore, after the PTS jump, the first frame of the second video
+    segment had a DTS of 0 but a PTS > 0, which was also filtered out. This
+    prevented the second video segment in the SourceBufferStream from being
+    played.
     
     Solution:
-    1. Add ContextManager::ClearSurface() virtual method. ContextManagerGL
-    implements it with glClearColor(0,0,0,0)+glClear+eglSwapBuffers.
-    Vulkan override is intentionally empty (swap chain handles it).
-    2. Expose clearSurface() (sync) and clearSurfaceAsync() (fire-and-
-    forget) through JNI in ContextManager.java.
-    3. In WebViewCoreImpl.onVisibilityChanged(INVISIBLE), call
-    clearSurfaceAsync() to handle Path A.
-    4. In HardwareWebView.surfaceDestroyed(), call clearSurface()
-    fire-and-forget before releasing the surface.
-    5. Add clearSurface() (sync) and clearSurfaceAsync() to WebView (SA
-    public API) and propagate through WebViewCoreImpl to HardwareWebView.
-    6. Add hideHardwareView() / showHardwareView() to WebViewCoreImpl and
-    WebView public API. These directly call setVisibility(INVISIBLE/VISIBLE)
-    on the HardwareWebView SurfaceView, immediately detaching it from
-    SurfaceFlinger and stopping renderer frame submission (Path C fix).
-    This is the key difference from setting visibility on the parent
-    ViewGroup, which has a delayed SurfaceFlinger effect.
+    In SwitchOutputDevice(), when creating the bitstream AudioTrack, replace
+    target_output_channel_layout() with channels(). This ensures the actual
+    channel count is used as the AudioTrack's channel count parameter
+    instead of the layout enum value.
+    
+    In AudioOutputDeviceThreadCallback::Process(), reset the data size and
+    frames of the bitstream AudioBus to 0 prior to each Render() invocation,
+    avoiding stale data from being repeatedly written to the AudioTrack.
+    
+    In FrameProcessor::ProcessFrames(), detect cases where the first video
+    frame has a DTS of 0 but a slight leading PTS (PTS_lead ≤ 5 *
+    frame_duration). In such scenarios, automatically calculate a
+    video_append_window_end_slack_ to relax the video frame's window end
+    during append window filtering. This ensures that frames with a PTS
+    slightly exceeding the window end are not incorrectly cropped.
     
     Verify:
-    Tested on 482000000.ts (German DVB-C stream) with ARD/Phoenix HbbTV:
-    - 12 consecutive screencap frames after BACK press: all 0.00% colored
-    - HbbTV auto-loads correctly after exit (showHardwareView restores view)
-    - MIT-xperts Tests 1-11 all pass
+    Ligada test
     
-    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
-    Change-Id: If47c797acdc6041d376eae3467e6c0474236ee19
-    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
+    Signed-off-by: Zhao Yi <zhao.yi@amlogic.com>
+    Change-Id: I59df053d9417218b3617106f3a5bca5d0ca254c6
 DTVKit/CERT hbbtv-client 204
 commit 007d087727632a81a868c8fd45e308305f3f835d
 Author: qiujuan liang <qiujuan.liang@amlogic.com>
@@ -78,26 +75,25 @@ Date:   Wed Apr 15 15:04:39 2026 +0800
     Change-Id: Ia1b9a683273c39d6b32d8a52ba0c1318b5665e27
     Signed-off-by: qiujuan liang <qiujuan.liang@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 1382932f7c22caac24312384a377fc072cb7e76d
-Author: Rongsheng Jiang <rongsheng.jiang@amlogic.com>
-Date:   Mon May 18 11:30:21 2026 +0000
+commit d511541c87f8501ed8ade3b8b0de12196858568c
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Thu Jun 4 03:07:25 2026 +0000
 
-    HBBTV: fix crash error [1/1]
+    hbbtv--orb: No-support app types are ignored [1/1]
     
-    PD#TV-216824
+    PD#SWPL-267601
     
     Problem:
-    There is a low probability of an anomaly occurring where the screen goes
-    black and the program cannot be played
+    Non-supported application types can killapp
     
     Solution:
-    fix crash error
+    Non-supported application types are ignored
     
     Verify:
-    local build
+    T3
     
-    Change-Id: I5428f123a07a117b8f63310a20a40b09c24d4434
-    Signed-off-by: Rongsheng Jiang <rongsheng.jiang@amlogic.com>
+    Change-Id: I96cc30745cf130f53ffbe66a3d61412f9d27265c
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit b18d1de903212cc64b73046b589dfa9da86d7995
 Author: ning xu <ning.xu@amlogic.com>
