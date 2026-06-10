@@ -570,8 +570,27 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     }
                     break;
                 }
-
-
+                case "requestAitMessage": {
+                    DtvkitTvInputSession session = getMainTunerSession();
+                    if (null != session) {
+                        if (checkTunerLocked()) {
+                            try {
+                                JSONObject jsonObject = new JSONObject(params);
+                                String method = jsonObject.getString("method");
+                                JSONArray request = jsonObject.getJSONArray("request");
+                                JSONObject response = DtvkitGlueClient.getInstance().request(method, request);
+                                if (response != null) {
+                                    result = response.toString();
+                                }
+                            } catch(Exception e) {
+                                Log.d(TAG, "handleTiasCommand Exception " + e.getMessage());
+                            }
+                        }
+                    } else {
+                        Log.d(TAG,"session is null");
+                    }
+                    break;
+                }
                 default:
                     Log.d(TAG, "not handle tias command: " + command);
                 break;
@@ -10545,6 +10564,32 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             e.printStackTrace();
         }
         return result;
+    }
+
+    private  boolean checkTunerLocked() {
+        boolean tunerLocked = false;
+        try {
+            JSONArray args1 = new JSONArray();
+            args1.put(0);
+            JSONObject jsonObj = DtvkitGlueClient.getInstance().request("Dvb.getFrontend", args1);
+            if (jsonObj != null) {
+                Log.d(TAG, "getFrontend resultObj:" + jsonObj.toString());
+            } else {
+                Log.d(TAG, "getFrontend get null");
+            }
+            JSONObject data = null;
+            if (jsonObj != null) {
+                data = (JSONObject) jsonObj.get("data");
+            }
+            if (null != data && 0 != data.length()) {
+                tunerLocked = data.getBoolean("tune_Status");
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "checkTunerLocked Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));
+            e.printStackTrace();
+        }
+        Log.e(TAG, "checkTunerLocked tunerLocked = " + tunerLocked);
+        return tunerLocked;
     }
 
     private long playerGetElapsed() {
