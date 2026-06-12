@@ -1,99 +1,85 @@
 ref-o/platform/chromium/src
-commit 24cd8f00d884116029a0ddd0f19361f0806c1aa5
-Author: Zhao Yi <zhao.yi@amlogic.com>
-Date:   Fri May 29 15:46:37 2026 +0800
+commit 42e618266fe5898fa407a148fb7d61fc7d1b069c
+Author: Junjie Huang <junjie.huang1@amlogic.com>
+Date:   Wed Jun 3 11:20:57 2026 +0800
 
-    Media: org.hbbtv_DA540840 test fail [1/1]
+    blink: fix getBoundingClientRect float precision on TV displays [1/1]
     
-    PD#SWPL-269035
+    PD#TV-213172
+    PD#SWPL-270249
+    PD#SWPL-270250
     
     Problem:
-    When creating the AudioTrack for the second audio segment, the channel
-    count parameter incorrectly used target_output_channel_layout() (which
-    returns a channel layout enum value, e.g., STEREO=258) instead of
-    channels() (which returns the actual number of channels, e.g., 2). As a
-    result, the AudioTrack was initialized with an incorrect channel count,
-    causing the second segment of audio to fail to play.
+    On 1280×720 TV displays with DPR=1.33125, Element::GetBoundingClientRect()
+    returns 719.9999... instead of 720 for a height:720px element, and
+    720.3755... for a height:100% element. Both should be exactly 720.
     
-    In Bitstream mode, the Render() callback occasionally does not populate
-    new data under certain conditions (such as underflow or format
-    switching). However, the stale bitstream data from the previous round
-    remained in the AudioBus, leading to identical audio data being
-    repeatedly written to the AudioTrack. This caused audio anomalies
-    (noise/stuttering).
+    Root cause:
+    AbsoluteQuads applies the visual viewport scale (≈0.751173) to map local
+    CSS coordinates to "absolute" space. Due to IEEE 754 float precision:
     
-    The video frames of the source clip have a PTS range of 0.08s to 60.08s
-    (DTS=0, but PTS has a 0.08s leading offset due to composition time
-    offset), while the append window configured by the app is 0s to 60s.
-    Consequently, the last 1-2 frames were cropped and discarded by the
-    append window filter because their PTS exceeded the window end.
-    Furthermore, after the PTS jump, the first frame of the second video
-    segment had a DTS of 0 but a PTS > 0, which was also filtered out. This
-    prevented the second video segment in the SourceBufferStream from being
-    played.
+    >  720 * 0.751173734664917 = 540.844... (rounded in float)
+    >  540.844... / 0.751173734664917 = 719.9999... (not exactly 720)
+    
+    This causes TTML subtitle tests (SUB1023/1025/1026 for tts:padding) to fail
+    with 1px visual mismatches: if a test script uses getBoundingClientRect()
+    to position a reference box (→ floor(719.9999) = 719 physical px) while
+    TTML C++ uses the exact layout height (→ floor(720) = 720 physical px),
+    the comparison shows a 1px difference.
     
     Solution:
-    In SwitchOutputDevice(), when creating the bitstream AudioTrack, replace
-    target_output_channel_layout() with channels(). This ensures the actual
-    channel count is used as the AudioTrack's channel count parameter
-    instead of the layout enum value.
-    
-    In AudioOutputDeviceThreadCallback::Process(), reset the data size and
-    frames of the bitstream AudioBus to 0 prior to each Render() invocation,
-    avoiding stale data from being repeatedly written to the AudioTrack.
-    
-    In FrameProcessor::ProcessFrames(), detect cases where the first video
-    frame has a DTS of 0 but a slight leading PTS (PTS_lead ≤ 5 *
-    frame_duration). In such scenarios, automatically calculate a
-    video_append_window_end_slack_ to relax the video frame's window end
-    during append window filtering. This ensures that frames with a PTS
-    slightly exceeding the window end are not incorrectly cropped.
+    In Element::GetBoundingClientRect(), after computing the rect, snap any
+    component within 0.001 CSS px of an integer to that integer. This converts
+    719.9999 and 720.375 both to 720 without affecting intentional sub-pixel
+    positioning (which typically exceeds 0.001px).
     
     Verify:
-    Ligada test
+    getBoundingClientRect().height for height:720px element: 720.0 (was 719.9999)
+    getBoundingClientRect().height for height:100% element:  720.0 (was 720.375)
+    Both now exact=true on 1280×720 Daisy board.
     
-    Signed-off-by: Zhao Yi <zhao.yi@amlogic.com>
-    Change-Id: I59df053d9417218b3617106f3a5bca5d0ca254c6
+    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
+    Change-Id: Ie8dd29ed14a3d6f49b5d85794c373a34c2473dac
 DTVKit/CERT hbbtv-client 204
-commit 007d087727632a81a868c8fd45e308305f3f835d
-Author: qiujuan liang <qiujuan.liang@amlogic.com>
-Date:   Wed Apr 15 15:04:39 2026 +0800
+commit 44b46688fc5babce0b1c2fc10e7b8851ac13be9c
+Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+Date:   Wed May 27 17:14:39 2026 +0800
 
-    hbbtv: memory leak when play dtvt then to home then to then app [1/1]
+    hbbtv-client: terminalChannel property edit for OpApp [1/1]
     
-    PD#SWPL-243196
+    PD#SWPL-264861
     
     Problem:
-    1.  close webview and other leak
+    ligada test case
     
     Solution:
-    close webview and other leak
+    fix it
     
     Verify:
-    t3x
+    ligada
     
-    Change-Id: Ia1b9a683273c39d6b32d8a52ba0c1318b5665e27
-    Signed-off-by: qiujuan liang <qiujuan.liang@amlogic.com>
+    Change-Id: I6eee1b727b355900913063d2f878cfdc02fb777f
+    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit d511541c87f8501ed8ade3b8b0de12196858568c
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Thu Jun 4 03:07:25 2026 +0000
+commit c532e0f66aeae2715a5f45e34613ef125d8cc064
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Tue Jun 9 17:02:07 2026 +0800
 
-    hbbtv--orb: No-support app types are ignored [1/1]
+    HBBTV: org.hbbtv_OPAPP_INSTALL57 [1/1]
     
-    PD#SWPL-267601
+    PD#SWPL-265427
     
     Problem:
-    Non-supported application types can killapp
+    Weak listener was garbage collected, causing missed OpAppUpdate events
     
     Solution:
-    Non-supported application types are ignored
+    Use strong event listener for OpAppUpdate to avoid message loss
     
     Verify:
-    T3
+    T6d
     
-    Change-Id: I96cc30745cf130f53ffbe66a3d61412f9d27265c
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I62ac9c36a4a97dc7d9efde83aa244b1cbfdfbeb7
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit b18d1de903212cc64b73046b589dfa9da86d7995
 Author: ning xu <ning.xu@amlogic.com>
@@ -135,24 +121,23 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit b9999b3354fd20ce98dc554ae5be1c6f7d0d0fe2
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Wed Jun 3 09:40:44 2026 +0800
+commit 38295b19a435ba98b81b5378e3c1dd611d873fb6
+Author: bo.han <bo.han@amlogic.com>
+Date:   Mon Jun 8 14:22:10 2026 +0800
 
-    HBBTV: [Zeasn][T950D5] org.hbbtv_OPAPP_INSTALL55 [1/1]
+    OpApp: install [1/1]
     
-    PD#SWPL-265425
+    PD#SWPL-265421
+    PD#SWPL-265433
     
     Problem:
-    1. Invalid package errors were treated as retryable failures.
-    2. DOWNLOAD_PACKAGE errors were reported as SOFEWARE_DISCOVERY_ERROR.
+    install need check mechnical
     
     Solution:
-    1.Add ResponseInvalidPackage handling
-    2.Report SOFEWARE_DOWNLOAD_ERROR for DOWNLOAD_PACKAGE failures
+    develop
     
     Verify:
-    T6d
+    T6D
     
-    Change-Id: I57d24558f945a11dd8052835ad144c353a362d82
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: I81b5fa41e03c5ced14a934536d84cbaa79179180
+    Signed-off-by: bo.han <bo.han@amlogic.com>
