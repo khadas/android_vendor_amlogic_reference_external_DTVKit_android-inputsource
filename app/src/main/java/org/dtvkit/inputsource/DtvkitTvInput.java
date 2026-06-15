@@ -1045,13 +1045,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
 
         runOnMainThread(() -> {
+            HbbtvUseragent hbbtvUseragent =  HbbtvUseragent.getInstance();
+            OpAppManagerWrapper opAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
+            hbbtvUseragent.setUserAgentToJson("none", "none");
             if (FeatureUtil.getSupportTvInterActiveViewFramework()) {
-                HbbtvUseragent hbbtvUseragent =  HbbtvUseragent.getInstance();
-                hbbtvUseragent.setUserAgentToJson("none", "none");
                 sendBroadcastUseragentToTias(DtvkitTvInput.this, hbbtvUseragent);
             } else {
-                OpAppManagerWrapper opAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
-                opAppManager.setUserAgentToJson("none", "none");
+                opAppManager.setDiscoveryUserAgent(hbbtvUseragent.getUseragent());
             }
         });
         prepareCustomizationExtension();

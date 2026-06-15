@@ -1,63 +1,64 @@
 DTVKit/CERT hbbtv-client 204
-commit a3bb1149a0458fac76b9b4060b5d2e7a970c5c04
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Thu May 14 07:10:15 2026 +0000
+commit 44b46688fc5babce0b1c2fc10e7b8851ac13be9c
+Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
+Date:   Wed May 27 17:14:39 2026 +0800
 
-    hbbtv--client: add UI setting interface [4/5]
+    hbbtv-client: terminalChannel property edit for OpApp [1/1]
     
-    PD#TV-181963
+    PD#SWPL-264861
     
     Problem:
-    add hbbtv setting interface
+    ligada test case
     
     Solution:
-    hbbtv setting interface
+    fix it
     
     Verify:
-    T6X
+    ligada
     
-    Change-Id: Ie1c308d74448fa7c17663cbb0a58d03374f8f2dd
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I6eee1b727b355900913063d2f878cfdc02fb777f
+    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 610f28af48199916ab50c3005e10d2386984e031
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Thu May 14 07:12:42 2026 +0000
+commit c532e0f66aeae2715a5f45e34613ef125d8cc064
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Tue Jun 9 17:02:07 2026 +0800
 
-    hbbtv--orb: add UI setting interface [5/5]
+    HBBTV: org.hbbtv_OPAPP_INSTALL57 [1/1]
     
-    PD#TV-181963
+    PD#SWPL-265427
     
     Problem:
-    add hbbtv setting interface
+    Weak listener was garbage collected, causing missed OpAppUpdate events
     
     Solution:
-    hbbtv setting interface
+    Use strong event listener for OpAppUpdate to avoid message loss
     
     Verify:
-    T6X
+    T6d
     
-    Change-Id: I45a6dc59b7be42f9cf57b2c9adc2153db5f7e902
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I62ac9c36a4a97dc7d9efde83aa244b1cbfdfbeb7
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit ece69b9c01c4b7df9730ac97dde3371bc1175560
-Author: kui.ma <kui.ma@amlogic.com>
-Date:   Wed May 13 07:30:45 2026 +0000
+commit d79efce1aa65d997b19590cef4ed38f77f55abfe
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Mon Jun 15 19:26:41 2026 +0800
 
-    hbbtv--wrapper: add UI setting interface [2/5]
+    HBBTV: Integrate tiaf and atf user agents [3/3]
     
-    PD#TV-181963
+    PD#SWPL-274129
     
     Problem:
-    add hbbtv setting interface
+    hbbtv stack removes the dependency on dtvkit
+    for reading.
     
     Solution:
-    hbbtv setting interface
+    fix it
     
     Verify:
-    T6X
+    T6D
     
-    Change-Id: I427c90926033f0ed0c25b3dc2fe8135be396db89
-    Signed-off-by: kui.ma <kui.ma@amlogic.com>
+    Change-Id: I8030df24c0d149f6ef54e4177add49148f0e4294
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -79,23 +80,23 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 472b068d8e59f1d258aa274430d5f75d5e2e4690
-Author: bo.han <bo.han@amlogic.com>
-Date:   Thu May 14 14:14:21 2026 +0800
+commit 7ab2ae358b4bb7a3d79f3729ba7689ace5d851d2
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Mon Jun 15 19:28:43 2026 +0800
 
-    Freely: OpApp [1/2]
+    HBBTV: Integrate tiaf and atf user agents [2/3]
     
-    PD#SWPL-265435
-    PD#SWPL-265416
+    PD#SWPL-274129
     
     Problem:
-    pipeline missing
+    hbbtv stack removes the dependency on dtvkit
+    for reading.
     
     Solution:
-    develop
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: Ic68c929516516e2dd3418622d9cd7f149a02f8ad
-    Signed-off-by: bo.han <bo.han@amlogic.com>
+    Change-Id: I9bd2810ee98b799e7828ecf6f9f3581bb47f757e
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>

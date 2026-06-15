@@ -81,25 +81,26 @@ Date:   Tue Jun 9 17:02:07 2026 +0800
     Change-Id: I62ac9c36a4a97dc7d9efde83aa244b1cbfdfbeb7
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit b18d1de903212cc64b73046b589dfa9da86d7995
-Author: ning xu <ning.xu@amlogic.com>
-Date:   Wed May 27 13:42:05 2026 +0800
+commit d79efce1aa65d997b19590cef4ed38f77f55abfe
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Mon Jun 15 19:26:41 2026 +0800
 
-    hbbtv-wrapper: add tias hbbtv ui setting [1/1]
+    HBBTV: Integrate tiaf and atf user agents [3/3]
     
-    PD#SWPL-266588
+    PD#SWPL-274129
     
     Problem:
-    add tias hbbtv ui setting
+    hbbtv stack removes the dependency on dtvkit
+    for reading.
     
     Solution:
-    add tias hbbtv ui setting
+    fix it
     
     Verify:
-    T6W
+    T6D
     
-    Change-Id: Icd3013655ad4241d7bfbc56f0ad9244714cf72d5
-    Signed-off-by: ning xu <ning.xu@amlogic.com>
+    Change-Id: I8030df24c0d149f6ef54e4177add49148f0e4294
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -121,23 +122,23 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 38295b19a435ba98b81b5378e3c1dd611d873fb6
-Author: bo.han <bo.han@amlogic.com>
-Date:   Mon Jun 8 14:22:10 2026 +0800
+commit 7ab2ae358b4bb7a3d79f3729ba7689ace5d851d2
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Mon Jun 15 19:28:43 2026 +0800
 
-    OpApp: install [1/1]
+    HBBTV: Integrate tiaf and atf user agents [2/3]
     
-    PD#SWPL-265421
-    PD#SWPL-265433
+    PD#SWPL-274129
     
     Problem:
-    install need check mechnical
+    hbbtv stack removes the dependency on dtvkit
+    for reading.
     
     Solution:
-    develop
+    fix it
     
     Verify:
     T6D
     
-    Change-Id: I81b5fa41e03c5ced14a934536d84cbaa79179180
-    Signed-off-by: bo.han <bo.han@amlogic.com>
+    Change-Id: I9bd2810ee98b799e7828ecf6f9f3581bb47f757e
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>

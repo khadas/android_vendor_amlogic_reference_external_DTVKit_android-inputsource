@@ -1,4 +1,4 @@
 md5sum libstandalonewebview_droidlogic.so
-e0e7bf134fcc12dae67ec7296d27c81d libstandalonewebview_droidlogic.so
+728806af0371984c0bca73bbb2ed27ee libstandalonewebview_droidlogic.so
 md5sum webview_droidlogic.aar
-c3d220584a88c6d99709209efcdad4b4 ../../orb/android/orblibrary/src/main/libs/webview_droidlogic.aar
+03750b81e7ffdbefe80821ea360c4609 ../../orb/android/orblibrary/src/main/libs/webview_droidlogic.aar

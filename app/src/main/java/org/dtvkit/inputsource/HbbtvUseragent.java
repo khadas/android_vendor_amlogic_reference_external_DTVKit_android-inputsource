@@ -19,6 +19,7 @@ import java.lang.reflect.Method;
 import java.util.Locale;
 import java.util.regex.Pattern;
 import java.util.regex.Matcher;
+import org.droidlogic.dtvkit.DtvkitGlueClient;
 
 /**
  * HbbtvUseragent - Provides JSON file read/write functionality for HbbTV UserAgent
@@ -29,7 +30,7 @@ public class HbbtvUseragent {
     private static final String TAG = "HbbtvUseragent";
 
     // UserAgent JSON file path
-    private static final String USER_AGENT_FILE_PATH = "/data/user_de/0/com.droidlogic.dtvkit.inputsource/user_agent.json";
+    private static final String USER_AGENT_FILE_PATH = "/data/user_de/0/com.droidlogic.dtvkit.inputsource/user_agent_new.json";
 
     // Singleton instance
     private static HbbtvUseragent sInstance;
@@ -68,7 +69,7 @@ public class HbbtvUseragent {
      * Read UserAgent configuration from JSON file
      * @return JSONObject containing UserAgent configuration, returns null if file doesn't exist or read fails
      */
-    public JSONObject readUserAgentConfig() {
+/*     public JSONObject readUserAgentConfig() {
         try {
             if (!Files.exists(Paths.get(USER_AGENT_FILE_PATH))) {
                 Log.w(TAG, "UserAgent file does not exist: " + USER_AGENT_FILE_PATH);
@@ -89,13 +90,13 @@ public class HbbtvUseragent {
             return null;
         }
     }
-
+*/
     /**
      * Write UserAgent configuration to JSON file
      * @param config JSONObject containing UserAgent configuration
      * @return true if write successful, false otherwise
      */
-    public boolean writeUserAgentConfig(JSONObject config) {
+/*    public boolean writeUserAgentConfig(JSONObject config) {
         if (config == null) {
             Log.e(TAG, "Cannot write null config to file");
             return false;
@@ -118,17 +119,36 @@ public class HbbtvUseragent {
             return false;
         }
     }
+*/
+    public boolean writeUserAgentConfigByDtvkit() {
+        try {
+            JSONArray request = new JSONArray();
+            request.put(mChromiumUA);
+            request.put(mUserAgentHbbTV);
+            request.put(mUserAgentFVP);
+            request.put(mSuffix);
+            DtvkitGlueClient.getInstance().request("Hbbtv.HBBSetUserAgent", request);
+            Log.i(TAG, "Successfully wrote UserAgent config to dtvkit");
+        } catch (Exception e) {
+            Log.e(TAG, "Failed to write UserAgent config to dtvkit: " + e.getMessage(), e);
+            return false;
+        }
+        return true;
+    }
 
     public void setUserAgentToJson(String modelName, String suffix) {
         Log.i(TAG, "setUserAgentToJson in");
         boolean isZeasnPlatform = getBoolean("vendor.tv.dtv.hbbtv.support.zeasn", false);
-
         try {
             // Read or create configuration
-            JSONObject config = readUserAgentConfig();
+            JSONObject config = null;
+            JSONObject obj = DtvkitGlueClient.getInstance().request("Hbbtv.HBBGetUserAgent", new JSONArray());
+            config = new JSONObject(obj.getString("data"));
+
             if (config == null) {
                 Log.w(TAG, "No config found, creating new config");
-                config = new JSONObject();
+                createDefaultConfig();
+                return;
             }
 
             // Extract values from config with defaults
@@ -137,23 +157,35 @@ public class HbbtvUseragent {
             mChromiumUA = config.optString("chromium-useragent",
                 "Mozilla/5.0 (Linux; Android 14; daisy Build/AP2A.240905.003.F1; WV) AppleWebKit/537.36 (KHTML,like Gecko) Version/4.0 Chrome/122.0.6261.27 Mobile Safari/537.36");
             // If suffix is "none", set to null; otherwise use suffix or empty string
-            mSuffix = (suffix != null && "none".equals(suffix)) ? null : suffix;
+            mSuffix = config.optString("suffix", "");
+
+            if (!"none".equals(mUserAgentHbbTV)) {
+                Log.i(TAG, "This device has set the user agent. suffix = ");
+                if ("none".equals(suffix)) {
+                    mUserAgent = mChromiumUA + " " + mUserAgentHbbTV + " " + mUserAgentFVP;
+                } else if (isZeasnPlatform) {
+                    String language              = Locale.getDefault().getISO3Language();
+                    mUserAgent = mChromiumUA + " " + mUserAgentHbbTV + " " + mUserAgentFVP + " " + mSuffix+  " " + language;
+                } else {
+                    mUserAgent = mChromiumUA + " " + mUserAgentHbbTV + " " + mSuffix;
+                }
+                return;
+            }
 
             // Determine model name
-            mModelname = determineModelName(modelName, isZeasnPlatform);
+            mModelname = determineModelName(modelName);
 
             // Process chromium UA based on platform and hbbtv status
             mChromiumUA = processChromiumUA(mChromiumUA, mModelname, mUserAgentHbbTV, isZeasnPlatform);
 
             // Generate final user agent based on different scenarios
             mUserAgent = generateFinalUserAgent(mChromiumUA, mUserAgentHbbTV, mUserAgentFVP,
-                modelName, suffix, isZeasnPlatform, config);
+                mModelname, suffix, isZeasnPlatform, config);
 
             Log.i(TAG, "setUserAgentToJson mUserAgent = " + mUserAgent);
 
             // Write updated configuration back to JSON file
-            writeUpdatedConfigToFile(mChromiumUA, mUserAgentHbbTV, mUserAgentFVP, mSuffix);
-
+            writeUserAgentConfigByDtvkit();
         } catch (Exception e) {
             Log.e(TAG, "setUserAgentToJson error: " + e.getMessage());
             e.printStackTrace();
@@ -166,10 +198,7 @@ public class HbbtvUseragent {
     /**
      * Determine the model name to use
      */
-    private String determineModelName(String modelName, boolean isZeasnPlatform) {
-        if (modelName != null && !"none".equals(modelName) && !isZeasnPlatform) {
-            return modelName;
-        }
+    private String determineModelName(String modelName) {
         return getString("ro.product.model", "daisy");
     }
 
@@ -179,7 +208,7 @@ public class HbbtvUseragent {
     private String processChromiumUA(String chromiumUA, String modelName,
                                      String hbbtvUA, boolean isZeasnPlatform) {
         if (isZeasnPlatform && "none".equals(hbbtvUA)) {
-            return chromiumUA + " Model/" + modelName;
+            return trimChromiumUA(chromiumUA) + " Model/" + modelName;
         } else if ("none".equals(hbbtvUA)) {
             return chromiumUA.replaceAll("(.*?;.*?;\\s*)[^;]*(;.*)", "$1" + modelName + "$2");
         }
@@ -193,19 +222,16 @@ public class HbbtvUseragent {
                                          String modelName, String suffix,
                                          boolean isZeasnPlatform, JSONObject config) {
         // Scenario 1: amazon platform
-        if (mSuffix != null ) {
-            if (hbbtvUA == null || "none".equals(hbbtvUA)) {
-                hbbtvUA = getHbbtvUserAgent(hbbtvUA, fvpUA, modelName, mSuffix);
-            }
+        if ("amazon".equals(suffix)) {
+            getHbbtvUserAgent(hbbtvUA, fvpUA, modelName, suffix);
             return chromiumUA + " " + hbbtvUA + " " + mSuffix;
         }
         // Scenario 2: Zeasn platform
         else if (isZeasnPlatform) {
             mSuffix = config.optString("suffix", "");
-            if (hbbtvUA == null || "none".equals(hbbtvUA)) {
-                getUserAgentForZeasn(hbbtvUA, fvpUA, modelName, mSuffix);
-            }
-            return chromiumUA + " " + mUserAgentHbbTV;
+            String language              = Locale.getDefault().getISO3Language();
+            getUserAgentForZeasn(hbbtvUA, fvpUA, modelName, mSuffix);
+            return chromiumUA + " " + mUserAgentHbbTV + " " + mUserAgentFVP + " " + mSuffix +  " " + language;
         }
         // Scenario 3: Default case
         else {
@@ -217,7 +243,7 @@ public class HbbtvUseragent {
     /**
      * Write updated configuration to JSON file
      */
-    private void writeUpdatedConfigToFile(String chromiumUA, String hbbtvUA,
+/*    private void writeUpdatedConfigToFile(String chromiumUA, String hbbtvUA,
                                          String fvpUA, String suffix) {
         try {
             JSONObject jsonConfig = new JSONObject();
@@ -238,7 +264,7 @@ public class HbbtvUseragent {
             Log.e(TAG, "Failed to create JSON config: " + e.getMessage(), e);
         }
     }
-
+*/
     private String trimChromiumUA(String originalUserAgent) {
         Log.d(TAG, "CleanUserAgent originalUserAgent= " + originalUserAgent);
         if (originalUserAgent == null || originalUserAgent.isBlank()) {
@@ -338,14 +364,7 @@ public class HbbtvUseragent {
 
         // FVP UA
         String fvp_string = null;
-        if (Suffix == null) {
-            String fvp_version = "FVC/9.0";
-            String fvp_familyName = "com.amlogic." + getString("ro.soc.model", "AMLT950D5");
-            fvp_string = fvp_version + START + VendorName + separate + fvp_familyName + ";)";
-            mUserAgentFVP = fvp_string;
-            userAgent = userAgentHbbTV + space + fvp_string;
-            return userAgent;
-        } else if ("amazon".equals(Suffix)) {
+    if ("amazon".equals(Suffix)) {
             String fvp_version = "FVC/9.0";
             String fvp_familyName = "com.amazon." + getString("ro.soc.model", "AMLT950D5");
             fvp_string = fvp_version + START + VendorName + separate + fvp_familyName + ";)";
@@ -353,7 +372,11 @@ public class HbbtvUseragent {
             userAgent = userAgentHbbTV;
             return userAgent;
         } else {
-            userAgent = userAgentHbbTV;
+            String fvp_version = "FVC/9.0";
+            String fvp_familyName = "com.amlogic." + getString("ro.soc.model", "AMLT950D5");
+            fvp_string = fvp_version + START + VendorName + separate + fvp_familyName + ";)";
+            mUserAgentFVP = fvp_string;
+            userAgent = userAgentHbbTV + space + fvp_string;
             return userAgent;
         }
     }
@@ -406,84 +429,6 @@ public class HbbtvUseragent {
     }
 
     /**
-     * Read specific UserAgent field value
-     * @param fieldName field name, such as "chromium-useragent", "hbbtv", "fvp", "suffix"
-     * @param defaultValue default value (returned when field doesn't exist or read fails)
-     * @return field value or default value
-     */
-    public String readUserAgentField(String fieldName, String defaultValue) {
-        JSONObject config = readUserAgentConfig();
-        if (config == null) {
-            return defaultValue;
-        }
-
-        try {
-            String value = config.optString(fieldName, defaultValue);
-            Log.d(TAG, "Read field '" + fieldName + "': " + value);
-            return value;
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to read field '" + fieldName + "': " + e.getMessage(), e);
-            return defaultValue;
-        }
-    }
-
-    /**
-     * Update specific UserAgent field value
-     * @param fieldName field name
-     * @param fieldValue field value
-     * @return true if update successful, false otherwise
-     */
-    public boolean updateUserAgentField(String fieldName, String fieldValue) {
-        JSONObject config = readUserAgentConfig();
-        if (config == null) {
-            // If file doesn't exist, create new configuration object
-            config = new JSONObject();
-        }
-
-        try {
-            config.put(fieldName, fieldValue != null ? fieldValue : "");
-            return writeUserAgentConfig(config);
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to update field '" + fieldName + "': " + e.getMessage(), e);
-            return false;
-        }
-    }
-
-    /**
-     * Batch update multiple UserAgent fields
-     * @param updates key-value pairs for field updates
-     * @return true if update successful, false otherwise
-     */
-    public boolean updateUserAgentFields(JSONObject updates) {
-        if (updates == null || updates.length() == 0) {
-            Log.w(TAG, "No updates provided");
-            return false;
-        }
-
-        JSONObject config = readUserAgentConfig();
-        if (config == null) {
-            config = new JSONObject();
-        }
-
-        try {
-            // Merge updates into existing configuration
-            JSONArray keys = updates.names();
-            if (keys != null) {
-                for (int i = 0; i < keys.length(); i++) {
-                    String key = keys.getString(i);
-                    String value = updates.optString(key, "");
-                    config.put(key, value);
-                }
-            }
-
-            return writeUserAgentConfig(config);
-        } catch (Exception e) {
-            Log.e(TAG, "Failed to update multiple fields: " + e.getMessage(), e);
-            return false;
-        }
-    }
-
-    /**
      * Check if UserAgent configuration file exists
      * @return true if file exists, false otherwise
      */
@@ -506,12 +451,12 @@ public class HbbtvUseragent {
     public boolean createDefaultConfig() {
         try {
             JSONObject defaultConfig = new JSONObject();
-            defaultConfig.put("chromium-useragent", "Mozilla/5.0 (Linux; Android 14; daisy Build/AP2A.240905.003.F1; WV) AppleWebKit/537.36 (KHTML,like Gecko) Version/4.0 chrome/122.0.6261.27 Mobile Safari/537.36");
-            defaultConfig.put("hbbtv", "HBBTV/1.7.1 (+DRM; Amlogic; daisy; 1.0; 1.0; com.amlogic;) amlogic-alpha eng");
-            defaultConfig.put("fvp", "FVC/9.0 (Amlogic;com.amlogic;)");
-            defaultConfig.put("stuffix", "none");
-
-            return writeUserAgentConfig(defaultConfig);
+            mChromiumUA = "Mozilla/5.0 (Linux; Android 14; daisy Build/AP2A.240905.003.F1; WV) AppleWebKit/537.36 (KHTML,like Gecko) Version/4.0 chrome/122.0.6261.27 Mobile Safari/537.36";
+            mUserAgentHbbTV = "HBBTV/1.7.1 (+DRM; Amlogic; daisy; 1.0; 1.0; com.amlogic;) amlogic-alpha eng";
+            mUserAgentFVP = "FVC/9.0 (Amlogic;com.amlogic;)";
+            mSuffix = "none";
+            mUserAgent = "Mozilla/5.0 (Linux; Android 14; daisy Build/AP2A.240905.003.F1; WV) AppleWebKit/537.36 (KHTML,like Gecko) Version/4.0 chrome/122.0.6261.27 Mobile Safari/537.36 HBBTV/1.7.1 (+DRM; Amlogic; daisy; 1.0; 1.0; com.amlogic;) amlogic-alpha eng FVC/9.0 (Amlogic;com.amlogic;)";
+            return writeUserAgentConfigByDtvkit();
         } catch (Exception e) {
             Log.e(TAG, "Failed to create default config: " + e.getMessage(), e);
             return false;
