@@ -3003,9 +3003,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @MainThread
         protected void releaseTvHardware() {
             super.releaseTvHardware();
-            if (mMainHardware != null) {
+            Hardware hardware = mMainHardware;
+            mMainHardware = null;
+            if (hardware != null) {
                 mTvInputManager.releaseTvInputHardware(getHardwareId(mTvInputInfo), mMainHardware);
-                mMainHardware = null;
             }
         }
 
@@ -3565,9 +3566,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 if (volume == 1.0f) {
                     mDroidAudioManager.openTvAudio(DroidAudioManager.SOURCE_TYPE_ATV);
                 }
-                if (mMainHardware != null) {
-                    mMainHardware.setStreamVolume(volume);
-                }
+                try {
+                    if (mMainHardware != null) {
+                        mMainHardware.setStreamVolume(volume);
+                    }
+                } catch (IllegalStateException ignored) {}
             } else {
                 if (volume == 0) {
                     playerSetMute(true, index);
@@ -3581,11 +3584,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             playerSetMainAudioVolume((int)(volume * 100));
                          }
                     } else {
-                        if (mIsPip && mPipHardware != null) {
-                            mPipHardware.setStreamVolume(volume);
-                        } else if (mMainHardware != null) {
-                            mMainHardware.setStreamVolume(volume);
-                        }
+                        try {
+                            if (mIsPip && mPipHardware != null) {
+                                mPipHardware.setStreamVolume(volume);
+                            } else if (mMainHardware != null) {
+                                mMainHardware.setStreamVolume(volume);
+                            }
+                        } catch (IllegalStateException ignored) {}
                     }
                 }
             }
