@@ -521,13 +521,12 @@ public class DtvkitEpgSync extends EpgSyncJobService {
                     Log.i(TAG, "Using display number as major channel LCN: " + displayNumber);
                 } else {
                     Log.i(TAG, "Using major channel LCN from DTVKit: " + majorChannelLcn);
-                    Log.i(TAG, "Using displayNumber as RAW_DISPLAYNUMBER channel LCN: " + displayNumber);
+                    Log.i(TAG, "Using display number as channel LCN: " + displayNumber);
                 }
 
                 data.put(Channel.KEY_RAW_DISPLAYNUMBER, majorChannelLcn);
                 String shortName = service.optString("short_name");
                 data.put("short_name", shortName);
-                data.put(Channel.KEY_RAW_DISPLAYNUMBER, displayNumber);
                 int networkId = Integer.parseInt(uri.substring(6, 10), 16);
                 int tsId = Integer.parseInt(uri.substring(11, 15), 16);
                 int serviceId = Integer.parseInt(uri.substring(16, 20), 16);
