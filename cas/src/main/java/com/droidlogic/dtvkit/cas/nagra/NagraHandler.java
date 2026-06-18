@@ -39,8 +39,14 @@ public class NagraHandler extends CasHandler {
     private static final int CAS_REQUEST_INVOKE_PROVISION_STATUS = 3002;
     private static final int CAS_REQUEST_INVOKE_ENABLE_CONSUMPTION = 3005;
 
+    //internal use, not real invoke id defined in cas hal
+    private static final int CAS_REQUEST_START_BACKGROUND_TUNING = 9001;
+    private static final int CAS_REQUEST_STOP_BACKGROUND_TUNING = 9002;
+
     private static final String NAGRA_FAC_RESET_ACTION = "action.nagra.reset";
     private static final String NAGRA_ENABLE_CONSUMPTION_ACTION = "action.nagra.enable_consumption";
+    private static final String NAGRA_START_BACKGROUND_TUNING_ACTION = "action.nagra.start_background_tuning";
+    private static final String NAGRA_STOP_BACKGROUND_TUNING_ACTION = "action.nagra.stop_background_tuning";
 
     public NagraHandler(@NonNull Context context,
                       @NonNull Handler handler) {
@@ -53,9 +59,12 @@ public class NagraHandler extends CasHandler {
                 if (uri != null) {
                     String fragment = uri.getFragment();
                     String updatedId = null;
+                    String value = null;
                     if (fragment != null) {
                         String[] update = fragment.split(" value=");
                         updatedId = update[0].replace("_id=", "");
+                        value = update[1];
+                        Log.d(TAG, "Cas action changed, id = " + updatedId + ", value = " + value);
                     }
                     if (NAGRA_FAC_RESET_ACTION.equals(updatedId)) {
                         mThreadHandler.postDelayed(() -> {
@@ -67,6 +76,21 @@ public class NagraHandler extends CasHandler {
                     } else if (NAGRA_ENABLE_CONSUMPTION_ACTION.equals(updatedId)) {
                         mThreadHandler.postDelayed(() -> {
                             JSONObject ret = casRequest(CAS_REQUEST_INVOKE_ENABLE_CONSUMPTION);
+                            if (ret != null) {
+                                handleCasProvider(ret);
+                            }
+                        }, 50);
+                    } else if (NAGRA_START_BACKGROUND_TUNING_ACTION.equals(updatedId)) {
+                        final String parameter = value;
+                        mThreadHandler.postDelayed(() -> {
+                            JSONObject ret = casRequest(CAS_REQUEST_START_BACKGROUND_TUNING, parameter);
+                            if (ret != null) {
+                                handleCasProvider(ret);
+                            }
+                        }, 50);
+                    } else if (NAGRA_STOP_BACKGROUND_TUNING_ACTION.equals(updatedId)) {
+                        mThreadHandler.postDelayed(() -> {
+                            JSONObject ret = casRequest(CAS_REQUEST_STOP_BACKGROUND_TUNING);
                             if (ret != null) {
                                 handleCasProvider(ret);
                             }
@@ -304,6 +328,26 @@ public class NagraHandler extends CasHandler {
 
     private JSONObject casRequest(int invoke) {
         String request = String.format(Locale.getDefault(),"{\"InvokeID\":%d}", invoke);
+        String casRet = CasUtils.getInstance().casSessionRequest(0, request);
+        Log.d(TAG, "Cas request in " + invoke + ", out " + casRet);
+        try {
+            if (!TextUtils.isEmpty(casRet)) {
+                JSONObject ret = new JSONObject();
+                JSONObject casRequestResult = new JSONObject(casRet);
+                String status = casRequestResult.optString("Status");
+                if (!"Fail".equalsIgnoreCase(status)) {
+                    ret.put("msg_type", invoke);
+                    ret.put("status", casRequestResult);
+                    return ret;
+                }
+            }
+        } catch (Exception ignore) {
+        }
+        return null;
+    }
+
+    private JSONObject casRequest(int invoke, String parameter) {
+        String request = String.format(Locale.getDefault(),"{\"InvokeID\":%d,\"Parameter\":\"%s\"}", invoke, parameter);
         String casRet = CasUtils.getInstance().casSessionRequest(0, request);
         Log.d(TAG, "Cas request in " + invoke + ", out " + casRet);
         try {

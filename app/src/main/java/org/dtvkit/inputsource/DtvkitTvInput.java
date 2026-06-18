@@ -599,6 +599,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     };
 
+    private boolean isBackgroundTuning = false;
+
     public DtvkitTvInput() {
         Log.i(TAG, "newInstance");
     }
@@ -1040,7 +1042,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         sendEmptyMessageToInputThreadHandler(MSG_UPDATE_GINGA_SERVICE_STATE);
         //sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
 
-        CasHelper.getInstance().init(this);
         Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
 
         runOnMainThread(() -> {
@@ -1054,6 +1055,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
         });
         prepareCustomizationExtension();
+
+        CasHelper.BackgroundTuneCallback backgroundTuneCallback = new CasHelper.BackgroundTuneCallback() {
+            @Override
+            public boolean doBackgroundTune(long channelId) {
+                return DtvkitTvInput.this.doBackgroundTune(channelId);
+            }
+
+            @Override
+            public void stopBackgroundTune() {
+                DtvkitTvInput.this.stopBackgroundTune();
+            }
+        };
+        CasHelper.getInstance().init(this, backgroundTuneCallback);
     }
 
     //input work handler define
@@ -8978,6 +8992,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private String playerPlay(int index, String dvbUri, boolean ad_enable, boolean disable_audio, int surface, String uri_cache1, String uri_cache2) {
         // 100 is offset defined same with tv_hal.
         int audioAddr = 100 + (index == INDEX_FOR_MAIN ? HARDWARE_MAIN_DEVICE_ID : HARDWARE_PIP_DEVICE_ID);
+        stopBackgroundTune();
         synchronized (mLock) {
             try {
                 JSONArray args = new JSONArray();
@@ -11695,5 +11710,71 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 return mPipTvInputHardwareInfo;
         }
         return mDefaultTvInputHardwareInfo;
+    }
+
+    private boolean doBackgroundTune(long channelId) {
+        PowerManager powerManager = (PowerManager) getApplicationContext().getSystemService(Context.POWER_SERVICE);
+        if (powerManager != null && powerManager.isInteractive()) {
+            Log.w(TAG, "doBackgroundTune but screen is on, skip background tune");
+            return false;
+        }
+
+        playerStop();
+        synchronized (mLock) {
+            Channel targetChannel = TvContractUtils.getChannel(mContentResolver, TvContract.buildChannelUri(channelId));
+            if (targetChannel == null) {
+                return false;
+            }
+
+            try {
+                String dvbUri = targetChannel.getInternalProviderData().get("dvbUri").toString();
+                JSONArray args = new JSONArray();
+                args.put(0);
+                args.put(dvbUri);
+                args.put(false);
+                args.put(true);
+                args.put(0);
+                args.put("");
+                args.put("");
+                args.put(false);
+                args.put(119);
+                args.put(true); //this indicate background tune
+                Log.d(TAG, "player.play: " + dvbUri);
+                JSONObject resp = DtvkitGlueClient.getInstance().request("Player.play", args);
+                boolean ok = resp.optBoolean("data");
+                if (ok) {
+                    isBackgroundTuning = true;
+                    return true;
+                } else {
+                    isBackgroundTuning = false;
+                    return false;
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "doBackgroundTune = " + e.getMessage());
+            }
+            return false;
+        }
+    }
+
+    private void stopBackgroundTune() {
+        synchronized (mLock) {
+            if (!isBackgroundTuning) {
+                Log.w(TAG, "stopBackgroundTune but not in background tuning");
+                return;
+            }
+
+            try {
+                JSONArray args = new JSONArray();
+                args.put(0);
+                args.put(0);
+                JSONObject resp = DtvkitGlueClient.getInstance().request("Player.stop", args);
+                Log.d(TAG, "playerStop: " + resp);
+                return;
+            } catch (Exception e) {
+                Log.e(TAG, "playerStop = " + e.getMessage());
+            }
+            isBackgroundTuning = false;
+            return;
+        }
     }
 }

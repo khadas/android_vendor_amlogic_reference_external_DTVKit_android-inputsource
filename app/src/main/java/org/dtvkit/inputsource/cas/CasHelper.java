@@ -16,6 +16,18 @@ public class CasHelper {
     private static final String TAG = "CasHelper";
     private static CasHelper mInstance;
     private Class<?> mCasUtils = null;
+    private BackgroundTuneCallback mBackgroundTuneCallback;
+
+    private static int INVOKE_ID_BACKGROUND_TUNE = 9001;
+    private static int INVOKE_ID_STOP_BACKGROUND_TUNE = 9002;
+
+    private static final String CAS_REQUEST_FAIL = "{\"Status\": \"Fail\"}";
+    private static final String CAS_REQUEST_OK = "{\"Status\": \"OK\"}";
+
+    public interface BackgroundTuneCallback {
+        boolean doBackgroundTune(long channelId);
+        void stopBackgroundTune();
+    }
 
     private final DtvkitGlueClient.SignalHandler mCasSignalHandler =
             (signal, data) -> {
@@ -64,6 +76,11 @@ public class CasHelper {
     }
 
     public synchronized void init(@NonNull Context context) {
+        init(context, null);
+    }
+
+    public synchronized void init(@NonNull Context context, BackgroundTuneCallback callback) {
+        mBackgroundTuneCallback = callback;
         if (mCasUtils != null) {
             try {
                 Method ins = mCasUtils.getDeclaredMethod("getInstance");
@@ -114,8 +131,36 @@ public class CasHelper {
         String result = null;
 
         if (TextUtils.isEmpty(request)) {
-            return null;
+            return CAS_REQUEST_FAIL;
         }
+
+        try {
+            JSONObject requestObj = new JSONObject(request);
+            int invokeId = requestObj.optInt("InvokeID", -1);
+            if (invokeId == INVOKE_ID_BACKGROUND_TUNE) {
+                String parameter = requestObj.optString("Parameter", "");
+                if (TextUtils.isEmpty(parameter)) {
+                    return CAS_REQUEST_FAIL;
+                }
+                long channelId = Long.parseLong(parameter);
+                if (mBackgroundTuneCallback != null) {
+                    if (mBackgroundTuneCallback.doBackgroundTune(channelId)) {
+                        result = CAS_REQUEST_OK;
+                    } else {
+                        result = CAS_REQUEST_FAIL;
+                    }
+                }
+                return result;
+            } else if (invokeId == INVOKE_ID_STOP_BACKGROUND_TUNE) {
+                if (mBackgroundTuneCallback != null) {
+                    mBackgroundTuneCallback.stopBackgroundTune();
+                }
+                return CAS_REQUEST_OK;
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "casSessionRequest Exception = " + e.getMessage());
+        }
+
         JSONArray args = new JSONArray();
         String cmd = "Player.setCADescramblerIoctl";
         try
