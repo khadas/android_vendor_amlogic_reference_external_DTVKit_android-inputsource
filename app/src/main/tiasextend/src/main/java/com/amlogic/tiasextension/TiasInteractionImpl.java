@@ -121,7 +121,7 @@ public class TiasInteractionImpl extends ITiasInteraction.Stub implements ITiasI
     }
 
     public String executeTiasCommand(String command, String params, Bundle data) {
-        if (DEBUG) Log.d(TAG, "executeTiasCommand: " + command + ", " + params);
+        if (DEBUG) Log.d(TAG, "executeTiasCommand: " + command + ", " + params + ", " + data);
         if (mTiasCallback == null) {
             Log.e(TAG, "executeTiasCommand failed: mTiasCallback is null");
             return null;

@@ -520,6 +520,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     List<TvTrackInfo> trackList = params2.getParcelableArrayList("tracks");
                                     if (session != null) {
                                         session.notifyTracksChanged(trackList);
+                                        session.mResourceOwnedByBr = false;
                                     } else {
                                         Log.e(TAG, "session is null");
                                     }
@@ -4396,16 +4397,46 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         public boolean onSelectTrack(int type, String trackId) {
             Log.i(TAG, "onSelectTrack " + type + ", " + trackId);
             //Log.d(TAG, "Backtrace:\n" + Log.getStackTraceString(new Throwable()));
-
+            boolean resource = sendTisToTiasCommand("get_source_owned_by_br");
+            if (mResourceOwnedByBr == true || resource == true) {
+                mResourceOwnedByBr = true;
+            } else {
+                mResourceOwnedByBr = false;
+            }
             boolean result = false;
+            Log.i(TAG, "mResourceOwnedByBr is " + mResourceOwnedByBr + ", mHbbTvManager == null is " + (mHbbTvManager != null));
+
             if (mHbbTvManager != null) {
                 if (mResourceOwnedByBr == false) {
                     mHbbTvManager.selectBroadbandTracksAndNotify(type, trackId);
                     return true;
+                } else {
+                    Log.i(TAG, "mResourceOwnedByBr is true and mHbbTvManager != null.");
                 }
             } else {
-                mResourceOwnedByBr = true;
+                if (mResourceOwnedByBr == false) {
+                    JSONObject paramsJson = new JSONObject();
+                    try {
+                        paramsJson.put("trackType", type);
+                        paramsJson.put("trackId", trackId);
+                    } catch (JSONException e) {
+                        Log.e(TAG, "Failed to create JSON params: " + e.getMessage());
+                    }
+                    String params = paramsJson.toString();
+
+                    Bundle data = new Bundle();
+                    data.putInt("type", type);
+                    data.putString("trackId", trackId);
+
+                    boolean sendTisResult = false;
+                    sendTisResult = sendTisToTiasCommand("select_broadband_track", params, data);
+                    Log.i(TAG, "onSelectTrack sendTisToTiasCommand resullt is " + sendTisResult);
+                    return true;
+                } else {
+                    Log.i(TAG, "mResourceOwnedByBr is true and mHbbTvManager == null.");
+                }
             }
+
             if (mHandlerThreadHandle != null) {
                 Message mess = mHandlerThreadHandle.obtainMessage(MSG_SELECT_TRACK, type, 0, trackId);
                 result = mHandlerThreadHandle.sendMessage(mess);
@@ -4596,7 +4627,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
          * @param params JSON object string; use "{}" or null when no parameters.
          * @return {@code true} if response JSON contains {@code "success": true}; {@code false} if TIAF is off or bridge fails.
          */
-        private boolean sendTisToTiasCommand(String command, String params) {
+        private boolean sendTisToTiasCommand(String command, String params, Bundle data) {
             if (!FeatureUtil.getSupportTvInterActiveViewFramework()) {
                 Log.w(TAG, "sendTisToTiasCommand skipped (TIAF off), command=" + command);
                 return false;
@@ -4608,12 +4639,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 Log.e(TAG, "sendTisToTiasCommand failed: mTiasInteraction is null");
                 return false;
             }
-            String result = tias.executeTiasCommand(command, jsonParams, null);//TBD if not need Bundle data, input null
+            String result = tias.executeTiasCommand(command, jsonParams, data);//TBD if not need Bundle data, input null
+            Log.i(TAG, "sendTisToTiasCommand result " + result);
             boolean success = false;
             if (result != null && !result.isEmpty()) {
                 try {
                     JSONObject jsonObject = new JSONObject(result);
-                    success = jsonObject.optBoolean("success", false);
+                    if (command != null && command.equals("get_source_owned_by_br")) {
+                        success = jsonObject.optBoolean("resource", true);
+                    } else {
+                        success = jsonObject.optBoolean("success", true);
+                    }
                 } catch (Exception e) {
                     Log.d(TAG, "sendTisToTiasCommand parse result exception " + e.getMessage());
                 }
@@ -4626,7 +4662,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         /** Same as {@link #sendTisToTiasCommand(String, String)} with empty JSON params {@code "{}"}. */
         public boolean sendTisToTiasCommand(String command) {
-            return sendTisToTiasCommand(command, "{}");
+            return sendTisToTiasCommand(command, "{}", null);
         }
 
         // return old status
