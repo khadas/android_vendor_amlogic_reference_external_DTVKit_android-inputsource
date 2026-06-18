@@ -319,11 +319,11 @@ public class DtvkitIsdbtSetup extends com.droidlogic.dtvkit.inputsource.searchgu
         List<String> newList = new ArrayList<>();
         ArrayAdapter<String> adapter;
         int select = UI.mChannelNumberI;
-        int county_code_Brazil = ('b' << 16 | 'r' << 8 | 'a') & 0xFFFFFF;
         if (isAtv) {
-            list = mParameterManager.getRfChannelTable(UI.mAntennaType, ParameterManager.DTV_TYPE_ATV, false);
+            list = ParameterManager.getRfChannelTable(UI.mAntennaType, ParameterManager.DTV_TYPE_ATV, false);
         } else {
-            list = mParameterManager.getIsdbtChannelTable(county_code_Brazil);
+            int[] params = ParameterManager.getCurrentLangParameter();
+            list = mParameterManager.getIsdbtChannelTable(params[0]);
         }
 
         if (list == null || list.length() == 0) {
