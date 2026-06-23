@@ -52,6 +52,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -90,6 +91,12 @@ public class TvContractUtils {
         ATV_EXTRA_SETTINGS_DEFAULT.put(Channel.KEY_AUDIO_OUT_MODE, "-1");
     }
 
+    private static final ConcurrentHashMap<Uri, Channel> sChannelCache = new ConcurrentHashMap<>();
+
+    public static void clearChannelCache() {
+        sChannelCache.clear();
+    }
+
     /**
      * Updates the list of available channels.
      *
@@ -99,6 +106,7 @@ public class TvContractUtils {
      */
     public static boolean updateChannels(EpgSyncJobService context, String inputId,
             final List<Channel> channels, PersistableBundle extras, List<String> outInsertedUris) {
+        clearChannelCache();
         // hold a map from Unique String to row ID for existing channels.
         ArrayList<Pair<String, Long>> channelMap = new ArrayList<>();
         // hold a map from Unique String to old InternalProviderData for existing channels.
@@ -774,13 +782,19 @@ public class TvContractUtils {
         if (channelUri == null) {
             return null;
         }
+        Channel cachedChannel = sChannelCache.get(channelUri);
+        if (cachedChannel != null) {
+            return cachedChannel;
+        }
         try (Cursor cursor = resolver.query(channelUri, Channel.PROJECTION, null, null, null)) {
             if (cursor == null || cursor.getCount() == 0) {
                 Log.w(TAG, "No channel matches " + channelUri);
                 return null;
             }
             cursor.moveToNext();
-            return Channel.fromCursor(cursor);
+            Channel channel = Channel.fromCursor(cursor);
+            sChannelCache.put(channelUri, channel);
+            return channel;
         } catch (Exception e) {
             Log.w(TAG, "Unable to get the channel with URI " + channelUri, e);
             return null;

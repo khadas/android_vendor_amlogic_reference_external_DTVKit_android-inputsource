@@ -85,8 +85,9 @@ LOCAL_FULL_LIBS_MANIFEST_FILES := \
   $(LOCAL_PATH)/AndroidManifest.xml
 else
 LOCAL_REQUIRED_MODULES += droidlogic.software.core droidlogic.tv.software.core droidlogic.dtvkit.software.core.tuner
-LOCAL_JAVA_LIBRARIES += droidlogic.software.core droidlogic.tv.software.core droidlogic.dtvkit.software.core.tuner
+LOCAL_JAVA_LIBRARIES += droidlogic.software.core droidlogic.tv.software.core droidlogic.dtvkit.software.core.tuner droidlogic.jniasplayer JDvrLib jcas-builder-library
 LOCAL_USES_LIBRARIES := droidlogic.software.core droidlogic.tv.software.core droidlogic.dtvkit.software.core.tuner
+LOCAL_OPTIONAL_USES_LIBRARIES := droidlogic.jniasplayer JDvrLib jcas-builder-library
 LOCAL_FULL_LIBS_MANIFEST_FILES := \
   $(LOCAL_PATH)/AndroidManifest.xml \
   $(LOCAL_PATH)/AndroidManifest-alarm-permissions.xml

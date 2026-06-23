@@ -78,6 +78,9 @@
         <uses-library android:name="droidlogic.software.core" />
         <uses-library android:name="droidlogic.tv.software.core" />
         <uses-library android:name="droidlogic.dtvkit.software.core.tuner" />
+        <uses-library android:name="droidlogic.jniasplayer" android:required="false" />
+        <uses-library android:name="JDvrLib" android:required="false" />
+        <uses-library android:name="jcas-builder-library" android:required="false" />
 
         <!--<activity android:name=".MainActivity">
             <intent-filter>

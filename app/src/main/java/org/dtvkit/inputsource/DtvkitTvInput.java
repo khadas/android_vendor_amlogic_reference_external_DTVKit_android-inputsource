@@ -19,6 +19,7 @@ import android.content.pm.PackageManager;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
+import android.database.ContentObserver;
 import android.graphics.Canvas;
 import android.graphics.Rect;
 import android.graphics.RectF;
@@ -57,6 +58,7 @@ import android.os.Message;
 import android.os.PowerManager;
 import android.os.Process;
 import android.os.SystemClock;
+import android.os.Trace;
 import android.os.UserManager;
 import android.provider.Settings;
 import android.support.v4.content.LocalBroadcastManager;
@@ -112,6 +114,7 @@ import org.droidlogic.dtvkit.TvMTSSetting;
 import org.droidlogic.dtvkit.GingaWrapper;
 import org.droidlogic.dtvkit.ginga.GingaManager;
 import org.droidlogic.dtvkit.ginga.TIASGingaSetting;
+import org.dtvkit.inputsource.DTvKitInputApp;
 import org.dtvkit.inputsource.audio.AdExtraSettings;
 import org.dtvkit.inputsource.caption.CaptionTool;
 import org.dtvkit.inputsource.caption.CustomerFont;
@@ -214,6 +217,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private boolean bKeyDisabled = false;
 
     private ContentResolver mContentResolver;
+    private ContentObserver mChannelObserver;
     private TvInputManager mTvInputManager;
 
     private ContentRatingsManager mContentRatingsManager;
@@ -295,7 +299,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     private TunerAdapter mMainTuner = null;
     private final Object mMainTunerResourceLock = new Object();
     private Rrt5DataBaseManager mRrt5DataBaseManager = null;
-    private static boolean mHbbtvInited = false; // keep alive
+    private static volatile boolean mHbbtvInited = false; // keep alive
     private GingaManager mGingaManager = null;
     private volatile int mSupportGingaMethod = NOT_SUPPORT_GINGA;
     private final Map<String, IBinder> mCustomizationExtensionBinderMap = new ConcurrentHashMap<>();
@@ -950,16 +954,11 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
     };
 
-    private Handler mMainHandler;
+    private Handler mMainHandler = new Handler(Looper.getMainLooper());
 
     private void runOnMainThread(Runnable r) {
         // Android MainThread is the first thread, same as pid.
         if (Process.myPid() != Process.myTid()) {
-            synchronized (this) {
-                if (mMainHandler == null) {
-                    mMainHandler = new Handler(Looper.getMainLooper());
-                }
-            }
             mMainHandler.post(r);
         } else {
             r.run();
@@ -1013,6 +1012,13 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         mTvInputManager = (TvInputManager) this.getSystemService(Context.TV_INPUT_SERVICE);
         mContentRatingsManager = new ContentRatingsManager(getApplicationContext(), mTvInputManager);
         mContentResolver = getContentResolver();
+        mChannelObserver = new ContentObserver(mInputThreadHandler) {
+            @Override
+            public void onChange(boolean selfChange) {
+                TvContractUtils.clearChannelCache();
+            }
+        };
+        mContentResolver.registerContentObserver(TvContract.Channels.CONTENT_URI, true, mChannelObserver);
         mAlarmManager = (AlarmManager) getSystemService(ALARM_SERVICE);
 
         mConnectivityManager = (ConnectivityManager) this.getSystemService(ConnectivityManager.class);
@@ -1045,16 +1051,23 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
 
-        runOnMainThread(() -> {
-            HbbtvUseragent hbbtvUseragent =  HbbtvUseragent.getInstance();
+        new Thread(() -> {
+            Log.i(TAG, "Interactive manager preloading start on thread: " + Thread.currentThread().getName());
+            long startTime = System.currentTimeMillis();
+            createHbbTvManager();
+            createGingaManager();
+            HbbtvUseragent hbbtvUseragent = HbbtvUseragent.getInstance();
             OpAppManagerWrapper opAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
             hbbtvUseragent.setUserAgentToJson("none", "none");
             if (FeatureUtil.getSupportTvInterActiveViewFramework()) {
                 sendBroadcastUseragentToTias(DtvkitTvInput.this, hbbtvUseragent);
             } else {
-                opAppManager.setDiscoveryUserAgent(hbbtvUseragent.getUseragent());
+                if (opAppManager != null) {
+                    opAppManager.setDiscoveryUserAgent(hbbtvUseragent.getUseragent());
+                }
             }
-        });
+            Log.i(TAG, "Interactive manager preloading end, cost: " + (System.currentTimeMillis() - startTime) + "ms");
+        }, "HbbtvInitThread").start();
         prepareCustomizationExtension();
 
         CasHelper.BackgroundTuneCallback backgroundTuneCallback = new CasHelper.BackgroundTuneCallback() {
@@ -1106,7 +1119,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         mContentRatingsManager.update();
                         updateParentalControl();
                         initDtvkitTvInput();
-                        sendEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE);
+                        sendDelayedEmptyMessageToInputThreadHandler(MSG_UPDATE_DTVKIT_DATABASE, 5000);
                     }
                     break;
                 }
@@ -1489,6 +1502,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mDtvKitScheduleManager = null;
         }
         CasHelper.getInstance().destroy(this);
+        if (mChannelObserver != null) {
+            getContentResolver().unregisterContentObserver(mChannelObserver);
+        }
         Settings.Global.putInt(getContentResolver(), "tv_eas_state", 0);
     }
 
@@ -1507,6 +1523,8 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private void createHbbTvManager() {
+        Log.d(TAG, "createHbbTvManager start on thread: " + Thread.currentThread().getName());
+        long startTime = System.currentTimeMillis();
         if (mHbbTvManager != null) {
             Log.d(TAG,"hbbtv manager has been created");
             return;
@@ -1521,11 +1539,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             return;
         }
         if (FeatureUtil.getFeatureSupportHbbTV() && !FeatureUtil.getSupportTvInterActiveViewFramework()) {
-            mHbbTvManager = JarWrapperFactory.getInstance().getWrapper(HbbTvManagerWrapper.class);
+            mHbbTvManager = DTvKitInputApp.getHbbTvManager();
+            if (mHbbTvManager == null) {
+                Log.w(TAG, "mHbbTvManager was not preloaded in DTvKitInputApp; loading synchronously");
+                mHbbTvManager = JarWrapperFactory.getInstance().getWrapper(HbbTvManagerWrapper.class);
+            }
             if (this.mHbbTvManager == null) {
                 Log.e(TAG, "mHbbTvManager Wrapper init failed");
+            } else {
+                Log.d(TAG, "mHbbTvManager Wrapper obtained successfully");
             }
         }
+        Log.d(TAG, "createHbbTvManager end, cost: " + (System.currentTimeMillis() - startTime) + "ms");
     }
 
     @Override
@@ -1536,42 +1561,52 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     @Override
     public Session onCreateSession(String inputId, String sessionId) {
-        Log.i(TAG, "onCreateSession " + inputId + " sessionId : " + sessionId);
-        DtvkitTvInputSession session = null;
+        Trace.beginSection("DtvkitTvInput#onCreateSession");
+        try {
+            Log.i(TAG, "onCreateSession " + inputId + " sessionId : " + sessionId);
+            DtvkitTvInputSession session = null;
 
-        if (inputId.contains(String.valueOf(HARDWARE_PIP_DEVICE_ID))) {
-            if (FeatureUtil.getFeatureSupportPip()) {
+            if (inputId.contains(String.valueOf(HARDWARE_PIP_DEVICE_ID))) {
+                if (FeatureUtil.getFeatureSupportPip()) {
+                    initDtvkitTvInput();
+                    session = new DtvkitPipTvSession(this, inputId, sessionId);
+                }
+            } else {
                 initDtvkitTvInput();
-                session = new DtvkitPipTvSession(this, inputId, sessionId);
+                session = new DtvkitMainTvSession(this, inputId, sessionId);
             }
-        } else {
-            initDtvkitTvInput();
-            session = new DtvkitMainTvSession(this, inputId, sessionId);
+            addTunerSession(session);
+            mInputThreadHandler.post(() -> {
+                setCIPlusServiceReady();
+            });
+            return session;
+        } finally {
+            Trace.endSection();
         }
-        addTunerSession(session);
-        createHbbTvManager();
-        setCIPlusServiceReady();
-        createGingaManager();
-        return session;
     }
 
     @Override
     public final Session onCreateSession(String inputId) {
-        Log.i(TAG, "onCreateSession " + inputId);
-        DtvkitTvInputSession session = null;
-        initDtvkitTvInput();
-        if (inputId.contains(String.valueOf(HARDWARE_PIP_DEVICE_ID))) {
-            if (FeatureUtil.getFeatureSupportPip()) {
-                session = new DtvkitPipTvSession(this, inputId);
+        Trace.beginSection("DtvkitTvInput#onCreateSession_legacy");
+        try {
+            Log.i(TAG, "onCreateSession " + inputId);
+            DtvkitTvInputSession session = null;
+            initDtvkitTvInput();
+            if (inputId.contains(String.valueOf(HARDWARE_PIP_DEVICE_ID))) {
+                if (FeatureUtil.getFeatureSupportPip()) {
+                    session = new DtvkitPipTvSession(this, inputId);
+                }
+            } else {
+                session = new DtvkitMainTvSession(this, inputId);
             }
-        } else {
-            session = new DtvkitMainTvSession(this, inputId);
+            addTunerSession(session);
+            mInputThreadHandler.post(() -> {
+                setCIPlusServiceReady();
+            });
+            return session;
+        } finally {
+            Trace.endSection();
         }
-        addTunerSession(session);
-        createHbbTvManager();
-        setCIPlusServiceReady();
-        createGingaManager();
-        return session;
     }
 
     @Override
@@ -3068,27 +3103,42 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         @Override
         public boolean onTune(Uri channelUri, Bundle params) {
-            if (isDvrSession) {
-                Log.e(TAG, "onTune isDvrSession, ignore");
-                return false;
-            }
-            if (params != null) {
-                String previous = params.getString("previous_buffer_uri");
-                String next = params.getString("next_buffer_uri");
-                Log.d(TAG, "test onTune previous = " + previous
-                        + ", channelUri = " + channelUri
-                        + ", next = " + next);
-                if (FeatureUtil.getFeatureSupportFcc()) {
-                    Uri p = previous != null ? Uri.parse(previous) : null;
-                    Uri n = next != null ? Uri.parse(next) : null;
-                    setFccBufferUri(p, n);
+            Trace.beginSection("DtvkitMainTvSession#onTune");
+            try {
+                if (isDvrSession) {
+                    Log.e(TAG, "onTune isDvrSession, ignore");
+                    return false;
                 }
+                if (params != null) {
+                    String previous = params.getString("previous_buffer_uri");
+                    String next = params.getString("next_buffer_uri");
+                    Log.d(TAG, "test onTune previous = " + previous
+                            + ", channelUri = " + channelUri
+                            + ", next = " + next);
+                    if (FeatureUtil.getFeatureSupportFcc()) {
+                        Uri p = previous != null ? Uri.parse(previous) : null;
+                        Uri n = next != null ? Uri.parse(next) : null;
+                        setFccBufferUri(p, n);
+                    }
+                }
+                return super.onTune(channelUri, params);
+            } finally {
+                Trace.endSection();
             }
-            return super.onTune(channelUri, params);
         }
 
         @Override
         protected boolean doTune(Channel oldChannel, Channel newChannel, Uri channelUri,
+                                 String dvbUri, boolean mhegTune) {
+            Trace.beginSection("DtvkitMainTvSession#doTune");
+            try {
+                return doTuneInternal(oldChannel, newChannel, channelUri, dvbUri, mhegTune);
+            } finally {
+                Trace.endSection();
+            }
+        }
+
+        private boolean doTuneInternal(Channel oldChannel, Channel newChannel, Uri channelUri,
                                  String dvbUri, boolean mhegTune) {
             if (newChannel != null) {
                 String previousCiNumber = null;
@@ -3228,26 +3278,17 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 }
             }
             mParameterManager.saveChannelIdForSource(newChannel.getId());
+            if (getMainHandle() != null) {
+                getMainHandle().removeMessages(MSG_INIT_HBBTV_RESOURCE);
+            }
             //// hbbtv init at first tune
-            if (!mHbbtvInited && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
-                runOnMainThread(()->{
-                    Log.d(TAG,"do tune init hbbtv");
-                    if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
-                        initHbbtvResource();
-                        if (mHbbTvManager != null) {
-                            mHbbTvManager.setTuneChannelUri(channelUri);
-                        }
-                        mHbbtvInited = true;
-                    } else {
-                        Log.d(TAG, "User is locked, delay init hbbtv resource");
-                        if (getMainHandle() != null) {
-                            getMainHandle().removeMessages(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
-                            Message message = getMainHandle().obtainMessage(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
-                            message.obj = channelUri;
-                            getMainHandle().sendMessageDelayed(message, MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
-                        }
-                    }
-                });
+            if (!mSessionHbbtvInited && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
+                if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
+                    Log.d(TAG,"do tune User unlocked, deferring HbbTV init until notifyVideoAvailable");
+                } else {
+                    Log.d(TAG, "User is locked, register USER_UNLOCKED receiver to delay HbbTV init");
+                    registerUserUnlockedReceiver(channelUri);
+                }
             }
             if (playResult) {
                 userDataStatus(true);
@@ -3289,6 +3330,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
     public abstract class DtvkitTvInputSession extends Session {
         protected final String TAG = getClass().getSimpleName() + "@" + mDtvkitTvInputSessionCount;
+
+        protected static final int HBBTV_INIT_DELAY_MS = 5000;
+        protected static final int HBBTV_INIT_DELAY_AFTER_VIDEO_AVAILABLE_MS = 1000;
+
         protected String mInputId = null;
         protected TvInputInfo mTvInputInfo = null;
         protected Hardware mMainHardware;
@@ -3314,6 +3359,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         private int timeshiftStartMode = 1; // auto or pause
 
         protected DtvkitOverlayView mView = null;
+        protected boolean mSessionHbbtvInited = false;
+        private BroadcastReceiver mUserUnlockedReceiver = null;
+        private final Object mUserUnlockedReceiverLock = new Object();
 
         private boolean mTeleTextMixNormal = true;
 
@@ -3610,21 +3658,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mView == null) {
                 mView = new DtvkitOverlayView(outService, mMainHandle, checkEnableCC());
                 mView.setSize(mWinWidth, mWinHeight);
-                //setWindowToken();
             }
             mView.setOverlayTarget();
             mView.setOverlaySubtitleListener();
             mView.hideCcOverLay(); // hide default
+
             if (mHbbtvInited && ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
                 initHbbtvResource();
             }
-            /*if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
-                initHbbtvResource();
-            } else {
-                mMainHandle.sendEmptyMessageDelayed(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE,
-                        MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
-
-            }*/
             //setWindowToken();
             mHandlerThreadHandle.sendEmptyMessage(MSG_GINGA_LAUNCH);
             return mView;
@@ -3797,15 +3838,21 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
 
         private void innerTune(Uri channelUri) {
-            if (mHandlerThreadHandle != null) {
-                mHandlerThreadHandle.removeMessages(MSG_ON_TUNE);
-                Message mess = mHandlerThreadHandle.obtainMessage(MSG_ON_TUNE, 0, 0, channelUri);
-                mHandlerThreadHandle.sendMessage(mess);
-                Log.i(TAG, "onTune " + channelUri);
+            Trace.beginSection("DtvkitTvInputSession#innerTune");
+            try {
+                if (mHandlerThreadHandle != null) {
+                    mHandlerThreadHandle.removeMessages(MSG_ON_TUNE);
+                    Message mess = mHandlerThreadHandle.obtainMessage(MSG_ON_TUNE, 0, 0, channelUri);
+                    mHandlerThreadHandle.sendMessage(mess);
+                    Log.i(TAG, "onTune " + channelUri);
+                }
+                mIsTeletextStarted = false;
+                mIsMhepAppStarted = false;
+            } finally {
+                Trace.endSection();
             }
-            mIsTeletextStarted = false;
-            mIsMhepAppStarted = false;
         }
+
 
         public Handler getMainHandle() {
             return mMainHandle;
@@ -3994,6 +4041,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mIsPip) {
                 return;
             }
+            if (mHbbTvManager == null) {
+                Log.w(TAG, "initHbbtvResource: mHbbTvManager is null; instantiating in background");
+                createHbbTvManager();
+            }
             if (mHbbTvManager != null && mView != null) {
                 Log.d(TAG, "init HbbtvResource");
                 try {
@@ -4030,9 +4081,10 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                         }
                     };
                     mHbbTvManager.registerHbbtvApplicationStartCallBack(hbbTvApplicationCallback);
-                    } catch(Exception e) {
-                        Log.d(TAG,"hbbtv init error" + e.getMessage());
-                    }
+                } catch(Exception e) {
+                    Log.d(TAG,"hbbtv init error" + e.getMessage());
+                }
+                Log.d(TAG,"init HbbTv resource end");
             }
         }
 
@@ -4041,14 +4093,53 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             if (mIsPip) {
                 return;
             }
+
             if (mHbbTvManager != null) {
                 Log.d(TAG, "deInit HbbtvResource");
                 mHbbTvManager.releaseHbbTvResource();
                 if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
                     mHbbtvInited = false;
+                    mSessionHbbtvInited = false;
                     HbbTvManagerWrapper.resetInstance();
                     JarWrapperFactory.getInstance().releaseWrapper(HbbTvManagerWrapper.class);
+                    DTvKitInputApp.setHbbTvManager(null);
                     mHbbTvManager = null;
+                }
+            }
+        }
+
+        protected void registerUserUnlockedReceiver(final Uri channelUri) {
+            synchronized (mUserUnlockedReceiverLock) {
+                if (mUserUnlockedReceiver != null) {
+                    return;
+                }
+                mUserUnlockedReceiver = new BroadcastReceiver() {
+                    @Override
+                    public void onReceive(Context context, Intent intent) {
+                        if (Intent.ACTION_USER_UNLOCKED.equals(intent.getAction())) {
+                            Log.d(TAG, "User unlocked broadcast received, running HbbTV init on main thread");
+                            unregisterUserUnlockedReceiver();
+                            if (mMainHandle != null) {
+                                Message hbbtvMsg = mMainHandle.obtainMessage(MSG_INIT_HBBTV_RESOURCE, channelUri);
+                                mMainHandle.sendMessageDelayed(hbbtvMsg, HBBTV_INIT_DELAY_MS);
+                            }
+                        }
+                    }
+                };
+                IntentFilter filter = new IntentFilter(Intent.ACTION_USER_UNLOCKED);
+                mContext.registerReceiver(mUserUnlockedReceiver, filter, 4/*RECEIVER_NOT_EXPORTED*/);
+            }
+        }
+
+        protected void unregisterUserUnlockedReceiver() {
+            synchronized (mUserUnlockedReceiverLock) {
+                if (mUserUnlockedReceiver != null) {
+                    try {
+                        mContext.unregisterReceiver(mUserUnlockedReceiver);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Failed to unregister mUserUnlockedReceiver: " + e.getMessage());
+                    }
+                    mUserUnlockedReceiver = null;
                 }
             }
         }
@@ -4070,6 +4161,15 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         }
 
         protected void onTuneByHandlerThreadHandle(Uri channelUri, boolean mhegTune) {
+            Trace.beginSection("DtvkitTvInputSession#onTuneByHandlerThreadHandle");
+            try {
+                onTuneByHandlerThreadHandleInternal(channelUri, mhegTune);
+            } finally {
+                Trace.endSection();
+            }
+        }
+
+        private void onTuneByHandlerThreadHandleInternal(Uri channelUri, boolean mhegTune) {
             if (!isSessionAvailable()) {
                 Log.e(TAG, "Abort tune because of mSessionState:" + mSessionState);
                 return;
@@ -4204,7 +4304,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             if (!Channel.isATV(targetChannel)) {
                 String curTypeFilter = EpgSyncJobService.getChannelTypeFilter();
-                if (!targetChannel.getType().contains(curTypeFilter)) {
+                String targetType = targetChannel.getType();
+                if (curTypeFilter == null) {
+                    int dvbSource = getCurrentDvbSource();
+                    curTypeFilter = TvContractUtils.dvbSourceToChannelTypeString(dvbSource);
+                    EpgSyncJobService.setChannelTypeFilter(curTypeFilter);
+                    Log.i(TAG, "Lazily initialized EpgSyncJobService channelTypeFilter to: " + curTypeFilter);
+                }
+                if (targetType != null && !targetType.contains(curTypeFilter)) {
                     int dvbSource = getCurrentDvbSource();
                     String dest = TvContractUtils.dvbSourceToChannelTypeString(dvbSource);
                     EpgSyncJobService.setChannelTypeFilter(dest);
@@ -4235,6 +4342,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         @Override
         public void onRelease() {
             Log.i(TAG, "onRelease");
+            unregisterUserUnlockedReceiver();
             bKeyDisabled = false;
             if (!isSessionAvailable()) {
                 Log.w(TAG, "Session is released!!!");
@@ -4842,34 +4950,56 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
         @Override
         public void notifyVideoAvailable() {
-            super.notifyVideoAvailable();
-            if (mMainHandle != null) {
-                mMainHandle.sendEmptyMessage(MSG_HIDE_BLOCKED_TEXT);
-                mMainHandle.sendEmptyMessage(MSG_HIDE_TUNING_IMAGE);
-            }
+            Trace.beginSection("DtvkitTvInputSession#notifyVideoAvailable");
+            try {
+                super.notifyVideoAvailable();
+                if (mMainHandle != null) {
+                    mMainHandle.sendEmptyMessage(MSG_HIDE_BLOCKED_TEXT);
+                    mMainHandle.sendEmptyMessage(MSG_HIDE_TUNING_IMAGE);
+                }
 
-            int subFlg = getSubtitleFlag();
-            if (mMainHandle != null && subFlg >= SUBTITLE_CTL_HK_DVB_SUB) {
-                Message msg = mMainHandle.obtainMessage(MSG_SUBTITLE_SHOW_CLOSED_CAPTION, 0, 0, null);
-                mMainHandle.sendMessage(msg);
+                int subFlg = getSubtitleFlag();
+                if (mMainHandle != null && subFlg >= SUBTITLE_CTL_HK_DVB_SUB) {
+                    Message msg = mMainHandle.obtainMessage(MSG_SUBTITLE_SHOW_CLOSED_CAPTION, 0, 0, null);
+                    mMainHandle.sendMessage(msg);
+                }
+
+                if (!mSessionHbbtvInited && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
+                    if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
+                        if (mMainHandle != null) {
+                            mMainHandle.removeMessages(MSG_INIT_HBBTV_RESOURCE);
+                            Log.d(TAG, "Video is available, posting HbbTV init to Main Thread with delay");
+                            Uri channelUri = mTunedChannel != null ? TvContract.buildChannelUri(mTunedChannel.getId()) : null;
+                            Message hbbtvMsg = mMainHandle.obtainMessage(MSG_INIT_HBBTV_RESOURCE, channelUri);
+                            mMainHandle.sendMessageDelayed(hbbtvMsg, HBBTV_INIT_DELAY_AFTER_VIDEO_AVAILABLE_MS);
+                        }
+                    }
+                }
+            } finally {
+                Trace.endSection();
             }
         }
 
         @Override
         public void notifyVideoUnavailable(final int reason) {
-            boolean broadcastResource = true;
-            if (mHbbTvManager != null ) {
-                broadcastResource = mHbbTvManager.isResourceOwnedByBr();
-            }
-            if (broadcastResource) {
-                super.notifyVideoUnavailable(reason);
-            }
-            if (TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY == reason
-                    || TvInputManager.VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL == reason) {
-                if (mMainHandle != null) {
-                    mMainHandle.sendEmptyMessage(MSG_HIDE_BLOCKED_TEXT);
-                    mMainHandle.sendEmptyMessage(MSG_HIDE_TUNING_IMAGE);
+            Trace.beginSection("DtvkitTvInputSession#notifyVideoUnavailable");
+            try {
+                boolean broadcastResource = true;
+                if (mHbbTvManager != null ) {
+                    broadcastResource = mHbbTvManager.isResourceOwnedByBr();
                 }
+                if (broadcastResource) {
+                    super.notifyVideoUnavailable(reason);
+                }
+                if (TvInputManager.VIDEO_UNAVAILABLE_REASON_AUDIO_ONLY == reason
+                        || TvInputManager.VIDEO_UNAVAILABLE_REASON_WEAK_SIGNAL == reason) {
+                    if (mMainHandle != null) {
+                        mMainHandle.sendEmptyMessage(MSG_HIDE_BLOCKED_TEXT);
+                        mMainHandle.sendEmptyMessage(MSG_HIDE_TUNING_IMAGE);
+                    }
+                }
+            } finally {
+                Trace.endSection();
             }
         }
 
@@ -5819,6 +5949,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                     sendBundleToAppByTif(ConstantManager.KEY_TVINPUTINFO_VIDEO_CODEC, getRealVideoCodec());
                                 }
                                 notifyContentAllowed();
+
                                 if (mIsPip) {
                                     Log.d(TAG, "dvblive PIP only need video status");
                                     return;
@@ -6253,7 +6384,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
 
                     }
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, TAG);
-                    startService(intent);
+                        startService(intent);
                 } else if (signal.equals("DvbUpdatedEventNow")) {
                     Log.i(TAG, "DvbUpdatedEventNow");
                     checkAndUpdateLcn();
@@ -6266,7 +6397,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_CURRENT_PLAY_CHANNEL_ID, mTunedChannel != null ? mTunedChannel.getId() : -1);
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_SEARCHED_FREQUENCY, data.optInt("frequency"));
                     intent.putExtra(EpgSyncJobService.BUNDLE_KEY_SYNC_FROM, signal);
-                    startService(intent);
+                        startService(intent);
                 } else if (signal.equals("CiTuneServiceInfo")) {
                     //tuned by dtvkit directly and then notify app
                     int s_id = 0, t_id = 0, onet_id = 0;
@@ -6781,6 +6912,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         /*protected static final int MSG_EVENT_SUBTITLE_OPENED = 10;*/
         protected static final int MSG_EVENT_SHOW_HIDE_OVERLAY = 11;
         protected static final int MSG_SET_SURFACE = 12;
+        protected static final int MSG_INIT_HBBTV_RESOURCE = 13;
 
         protected static final int MSG_SHOW_TUNING_IMAGE = 20;
         protected static final int MSG_HIDE_TUNING_IMAGE = 21;
@@ -6791,8 +6923,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
         protected static final int MSG_CAS_OSM_PREPARE_WINDOW = 30;
         protected static final int MSG_CAS_OSM_WINDOW_SHOW = 31;
         protected static final int MSG_CAS_OSM_WINDOW_CLEAR = 32;
-        protected static final int MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE = 33;
-        protected static final int MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY = 500;
         protected static final int MSG_CAPTION_SWITCH_SUBTITLE_ENABLED = 101;
 
         private void initWorkThread() {
@@ -7388,6 +7518,20 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             PQFeatureCompat.getInstance(mContext).setCurrentSourceInfo(SystemControlManager.SourceInput.DTV, 0, 0);
                         }
                         break;
+                    case MSG_INIT_HBBTV_RESOURCE: {
+                        Uri uri = (Uri) msg.obj;
+                        synchronized (DtvkitTvInputSession.class) {
+                            if (mSessionHbbtvInited) break;
+                            initHbbtvResource();
+                            if (mHbbTvManager != null && uri != null) {
+                                mHbbTvManager.setTuneChannelUri(uri);
+                            }
+                            mSessionHbbtvInited = true;
+                            mHbbtvInited = true;
+                            Log.i(TAG, "Init hbbtv done");
+                        }
+                        break;
+                    }
                     case MSG_SHOW_BLOCKED_TEXT:
                         if (session.mView != null) {
                             String text = (String) msg.obj;
@@ -7510,24 +7654,6 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     case MSG_CAS_OSM_WINDOW_CLEAR:
                         if (session.mView != null) {
                             session.mView.clearCasView();
-                        }
-                        break;
-                    case MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE:
-                        if (!mHbbtvInited) {
-                            Uri channelUri = null;
-                            channelUri = (Uri) msg.obj;
-                            if (mContext.getSystemService(UserManager.class).isUserUnlocked()) {
-                                initHbbtvResource();
-                                if (mHbbTvManager != null) {
-                                    mHbbTvManager.setTuneChannelUri(channelUri);
-                                }
-                                mHbbtvInited = true;
-                            } else {
-                                session.mMainHandle.removeMessages(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
-                                Message msg1 = session.mMainHandle.obtainMessage(MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE);
-                                msg1.obj = channelUri;
-                                session.mMainHandle.sendMessageDelayed(msg1, MSG_CHECK_USER_UNLOCKED_AND_INIT_HBBTV_RESOURCE_DELAY);
-                            }
                         }
                         break;
                     case MSG_CAPTION_SWITCH_SUBTITLE_ENABLED:
@@ -8634,16 +8760,19 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.d(TAG, "hbbtvNotTuneChannelLoad mHbbtvInited : " + mHbbtvInited);
             if (!mHbbtvInited && DtvkitHelper.getDtvSystem() == DtvkitHelper.DTV_SYS_DVB) {
                 runOnMainThread(()->{
-                    Log.d(TAG,"do tune init hbbtv");
-                    initHbbtvResource();
-                    mHbbtvInited = true;
+                    synchronized (DtvkitTvInputSession.class) {
+                        if (mHbbtvInited) return;
+                        Log.d(TAG,"do tune init hbbtv");
+                        initHbbtvResource();
+                        mSessionHbbtvInited = true;
+                        mHbbtvInited = true;
+                    }
                     if (MSG_HBBTV_OPAPP_OPEN == messageType) {
                         sendOpAppLoadMessage(data, 1000);
                     } else if (MSG_HBBTV_LAUNCH_BI == messageType) {
                         sendBroadcastIndependentAppLoadMessage(data, 1000);
                     }
                 });
-                //notifyTuned(null); tune MAX_INIT channel uri not need this
                 return true;
             } else {
                 Log.d(TAG, "hbbtv not need init");
@@ -9031,32 +9160,37 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
     }
 
     private String playerPlay(int index, String dvbUri, boolean ad_enable, boolean disable_audio, int surface, String uri_cache1, String uri_cache2) {
-        // 100 is offset defined same with tv_hal.
-        int audioAddr = 100 + (index == INDEX_FOR_MAIN ? HARDWARE_MAIN_DEVICE_ID : HARDWARE_PIP_DEVICE_ID);
-        stopBackgroundTune();
-        synchronized (mLock) {
-            try {
-                JSONArray args = new JSONArray();
-                args.put(index);
-                args.put(dvbUri);
-                args.put(ad_enable);
-                args.put(disable_audio);
-                args.put(surface);
-                args.put(uri_cache1);
-                args.put(uri_cache2);
-                args.put(false);
-                args.put(audioAddr);
-                Log.d(TAG, "player.play: " + dvbUri);
-                JSONObject resp = DtvkitGlueClient.getInstance().request("Player.play", args);
-                boolean ok = resp.optBoolean("data");
-                if (ok)
-                    return "ok";
-                else
-                    return resp.optString("data", "");
-            } catch (Exception e) {
-                Log.e(TAG, "playerPlay = " + e.getMessage());
-                return "unknown error";
+        Trace.beginSection("DtvkitTvInput#playerPlay");
+        try {
+            // 100 is offset defined same with tv_hal.
+            int audioAddr = 100 + (index == INDEX_FOR_MAIN ? HARDWARE_MAIN_DEVICE_ID : HARDWARE_PIP_DEVICE_ID);
+            stopBackgroundTune();
+            synchronized (mLock) {
+                try {
+                    JSONArray args = new JSONArray();
+                    args.put(index);
+                    args.put(dvbUri);
+                    args.put(ad_enable);
+                    args.put(disable_audio);
+                    args.put(surface);
+                    args.put(uri_cache1);
+                    args.put(uri_cache2);
+                    args.put(false);
+                    args.put(audioAddr);
+                    Log.d(TAG, "player.play: " + dvbUri);
+                    JSONObject resp = DtvkitGlueClient.getInstance().request("Player.play", args);
+                    boolean ok = resp.optBoolean("data");
+                    if (ok)
+                        return "ok";
+                    else
+                        return resp.optString("data", "");
+                } catch (Exception e) {
+                    Log.e(TAG, "playerPlay = " + e.getMessage());
+                    return "unknown error";
+                }
             }
+        } finally {
+            Trace.endSection();
         }
     }
 
