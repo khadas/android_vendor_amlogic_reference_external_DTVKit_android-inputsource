@@ -24,12 +24,10 @@ public class EasOverlayView extends FrameLayout {
 
     public EasOverlayView(Context context) {
         this(context, null);
-        init(context);
     }
 
     public EasOverlayView(Context context, AttributeSet attrs) {
         this(context, attrs, 0);
-        init(context);
     }
 
     public EasOverlayView(Context context, AttributeSet attrs, int defStyle) {
@@ -53,6 +51,7 @@ public class EasOverlayView extends FrameLayout {
         mEasScrollView.addView(textView);
         addView(mEasScrollView);
         setVisibility(GONE);
+        setDescendantFocusability(FOCUS_BLOCK_DESCENDANTS);
     }
 
     public void updateEasText(String text) {
@@ -100,7 +99,6 @@ public class EasOverlayView extends FrameLayout {
 
     @Override
     public boolean isFocused() {
-        return true;
+        return false;
     }
-
 }
