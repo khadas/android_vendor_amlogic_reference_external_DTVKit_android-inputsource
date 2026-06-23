@@ -62,9 +62,15 @@ public class NagraHandler extends CasHandler {
                     String value = null;
                     if (fragment != null) {
                         String[] update = fragment.split(" value=");
-                        updatedId = update[0].replace("_id=", "");
-                        value = update[1];
-                        Log.d(TAG, "Cas action changed, id = " + updatedId + ", value = " + value);
+                        if (update.length > 0) {
+                            updatedId = update[0].replace("_id=", "");
+                        }
+                        if (update.length > 1) {
+                            value = update[1];
+                        }
+                        if (updatedId != null) {
+                            Log.d(TAG, "Cas action changed, id = " + updatedId + ", value = " + value);
+                        }
                     }
                     if (NAGRA_FAC_RESET_ACTION.equals(updatedId)) {
                         mThreadHandler.postDelayed(() -> {
