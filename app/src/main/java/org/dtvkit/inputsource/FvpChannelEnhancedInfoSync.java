@@ -359,12 +359,9 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
                 values.put(TvContract.Channels.COLUMN_APP_LINK_INTENT_URI, channel.getAppLinkIntentUri());
                 values.put(TvContract.Channels.COLUMN_APP_LINK_ICON_URI, channel.getAppLinkIconUri());
                 values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_FLAG1, channel.getOnDemand());
-                InternalProviderData internalProviderData = channel.getInternalProviderData();
-                if (null != internalProviderData) {
-                    byte[] dataByte = internalProviderData.toString().getBytes();
-                    if (dataByte != null && dataByte.length > 0) {
-                        values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_DATA, dataByte);
-                    }
+                byte[] dataByte = channel.getInternalProviderDataByteArray();
+                if (dataByte != null && dataByte.length > 0) {
+                    values.put(TvContract.Channels.COLUMN_INTERNAL_PROVIDER_DATA, dataByte);
                 }
                 ops.add(ContentProviderOperation.newUpdate(
                                     TvContract.buildChannelUri(channelId))
@@ -530,4 +527,3 @@ public class FvpChannelEnhancedInfoSync implements Runnable {
         }
     }
 }
-
