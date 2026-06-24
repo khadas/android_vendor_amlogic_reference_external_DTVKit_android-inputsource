@@ -41,6 +41,17 @@ public class SubtitleServerView extends FrameLayout {
     boolean mTtxTransparent = false;
     int mCcVisibility = View.VISIBLE;
 
+    // SWPL-267436: OITF-compliant subtitle surface above broadcast video plane.
+    // HbbTvOverlayView registers an implementation so that non-TTX subtitle
+    // bitmaps are also rendered into a SurfaceView at setZOrderMediaOverlay(true)
+    // level — above TvView SIDEBAND (z=4) and below HardwareWebView (z=5).
+    public interface SubtitleSurfaceRenderer {
+        void drawSubtitleBitmap(Bitmap bitmap, Rect dst);
+        void clearSubtitle();
+    }
+    private static volatile SubtitleSurfaceRenderer sSurfaceRenderer = null;
+    public static void setSurfaceRenderer(SubtitleSurfaceRenderer r) { sSurfaceRenderer = r; }
+
     //subtitle type defines, refer to aml_subtitle.h
     static final int SUBTITLE_SUB_TYPE_TTX_PAGE = 4; //TTX_PAGE:4, TTX_SUB:2
     static final int SUBTITLE_SUB_TYPE_TTX_SUB = 2;
@@ -61,6 +72,7 @@ public class SubtitleServerView extends FrameLayout {
                 mAribCaptionView.setCaption(null);
             }
             mPaint.setColor(Color.TRANSPARENT);
+            if (sSurfaceRenderer != null) sSurfaceRenderer.clearSubtitle();
         }
     };
 
@@ -171,6 +183,15 @@ public class SubtitleServerView extends FrameLayout {
             imageView.setY(overlay_dst.top + displayRect.top);
             imageView.setImageBitmap(region);
             invalidate();
+            // SWPL-267436: also render to OITF-compliant surface at media-overlay z-order
+            if (!teletextStarted && sSurfaceRenderer != null) {
+                Rect screenDst = new Rect(
+                        overlay_dst.left + displayRect.left,
+                        overlay_dst.top + displayRect.top,
+                        overlay_dst.right + displayRect.left,
+                        overlay_dst.bottom + displayRect.top);
+                sSurfaceRenderer.drawSubtitleBitmap(region, screenDst);
+            }
         }
     }
 

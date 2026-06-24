@@ -5978,6 +5978,21 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                                 if (null != mGingaManager) {
                                     mGingaManager.gingaNotifySignalRecover();
                                 }
+                                // TV-207553: dvbrecording below ANDs retuneSubtitle with
+                                // the actual current subtitle state only when this is not
+                                // the first "playing" for this PlayerState (oldplayerState
+                                // already PLAYING), to avoid overriding the default
+                                // on-for-first-playback behavior; dvblive never did this at
+                                // all, so a transient scrambled->playing recovery on the
+                                // same channel (no real channel change, e.g. a CI+/CAS key
+                                // rotation) could force subtitles back on even after an
+                                // HbbTV app explicitly closed them via
+                                // selectComponent(SUBTITLE)/overrideComponentSelection.
+                                // Gate on the same oldplayerState check dvbrecording uses,
+                                // so first-playback default-on behavior is unaffected.
+                                if (oldplayerState == PlayerState.PLAYING) {
+                                    retuneSubtitle &= playerGetSubtitlesOn();
+                                }
                             } else if (type.equals("dvbrecording")) {
                                 if (oldplayerState != PlayerState.PLAYING) {
                                     Message msg = mMainHandle.obtainMessage(MSG_BLOCK_MUTE_OR_UNMUTE, 0, 0);
