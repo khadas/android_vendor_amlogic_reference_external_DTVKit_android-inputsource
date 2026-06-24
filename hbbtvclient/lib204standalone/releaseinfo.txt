@@ -1,45 +1,24 @@
 ref-o/platform/chromium/src
-commit 42e618266fe5898fa407a148fb7d61fc7d1b069c
-Author: Junjie Huang <junjie.huang1@amlogic.com>
-Date:   Wed Jun 3 11:20:57 2026 +0800
+commit 93f4b60c6316aacd1a4e01a264e0c120e3ee5680
+Author: Zhao Yi <zhao.yi@amlogic.com>
+Date:   Mon Jun 22 17:26:55 2026 +0800
 
-    blink: fix getBoundingClientRect float precision on TV displays [1/1]
+    Media: some ipchannel played failed [1/1]
     
-    PD#TV-213172
-    PD#SWPL-270249
-    PD#SWPL-270250
+    PD#TV-231449
     
     Problem:
-    On 1280×720 TV displays with DPR=1.33125, Element::GetBoundingClientRect()
-    returns 719.9999... instead of 720 for a height:720px element, and
-    720.3755... for a height:100% element. Both should be exactly 720.
-    
-    Root cause:
-    AbsoluteQuads applies the visual viewport scale (≈0.751173) to map local
-    CSS coordinates to "absolute" space. Due to IEEE 754 float precision:
-    
-    >  720 * 0.751173734664917 = 540.844... (rounded in float)
-    >  540.844... / 0.751173734664917 = 719.9999... (not exactly 720)
-    
-    This causes TTML subtitle tests (SUB1023/1025/1026 for tts:padding) to fail
-    with 1px visual mismatches: if a test script uses getBoundingClientRect()
-    to position a reference box (→ floor(719.9999) = 719 physical px) while
-    TTML C++ uses the exact layout height (→ floor(720) = 720 physical px),
-    the comparison shows a 1px difference.
+    issue made by 0033 patch file
+    wrong pts with mp4 streams
     
     Solution:
-    In Element::GetBoundingClientRect(), after computing the rect, snap any
-    component within 0.001 CSS px of an integer to that integer. This converts
-    719.9999 and 720.375 both to 720 without affecting intentional sub-pixel
-    positioning (which typically exceeds 0.001px).
+    modify mp4 stream parser's pts logic.
     
     Verify:
-    getBoundingClientRect().height for height:720px element: 720.0 (was 719.9999)
-    getBoundingClientRect().height for height:100% element:  720.0 (was 720.375)
-    Both now exact=true on 1280×720 Daisy board.
+    LCN17/18
     
-    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
-    Change-Id: Ie8dd29ed14a3d6f49b5d85794c373a34c2473dac
+    Signed-off-by: Zhao Yi <zhao.yi@amlogic.com>
+    Change-Id: If0edfe7c1e7b275ebd6d41e7628e457c3dbb04d6
 DTVKit/CERT hbbtv-client 204
 commit 44b46688fc5babce0b1c2fc10e7b8851ac13be9c
 Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
@@ -61,46 +40,45 @@ Date:   Wed May 27 17:14:39 2026 +0800
     Change-Id: I6eee1b727b355900913063d2f878cfdc02fb777f
     Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit c532e0f66aeae2715a5f45e34613ef125d8cc064
+commit 95bc0ddb7f582f0847c8c05996f61c512ab1afdb
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Tue Jun 9 17:02:07 2026 +0800
+Date:   Tue Jun 23 16:57:58 2026 +0800
 
-    HBBTV: org.hbbtv_OPAPP_INSTALL57 [1/1]
+    HBBTV: Fix connection reuse issue by optimizing OkHttp ConnectionPool [1/1]
     
-    PD#SWPL-265427
+    PD#TV-231507
     
     Problem:
-    Weak listener was garbage collected, causing missed OpAppUpdate events
+    Stale connections were reused from the ConnectionPool.
     
     Solution:
-    Use strong event listener for OpAppUpdate to avoid message loss
+    Refresh ConnectionPool to avoid stale connection reuse.
     
     Verify:
-    T6d
+    amazon
     
-    Change-Id: I62ac9c36a4a97dc7d9efde83aa244b1cbfdfbeb7
+    Change-Id: I7d7a146cd472c9db6e4a111ecdfee7c1ee7643a4
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit d79efce1aa65d997b19590cef4ed38f77f55abfe
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Mon Jun 15 19:26:41 2026 +0800
+commit a23227f0cb325dd373be434a94686d05ba9d0e63
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Wed Jun 10 10:57:05 2026 +0800
 
-    HBBTV: Integrate tiaf and atf user agents [3/3]
+    hbbtv-wrapper: enter EPG not terminate [1/1]
     
-    PD#SWPL-274129
+    PD#TV-213095
     
     Problem:
-    hbbtv stack removes the dependency on dtvkit
-    for reading.
+    enter EPG not terminate
     
     Solution:
-    fix it
+    enter EPG terminate app and exit EPG reload app
     
     Verify:
     T6D
     
-    Change-Id: I8030df24c0d149f6ef54e4177add49148f0e4294
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: I29b7d2e6614babb900b1d557752798acd37df837
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
