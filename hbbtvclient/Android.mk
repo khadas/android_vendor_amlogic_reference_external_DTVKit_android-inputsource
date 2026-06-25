@@ -84,6 +84,10 @@ endif
 
 else
 $(info "USE_STANDALONE_WEBVIEW=$(USE_STANDALONE_WEBVIEW)")
+ifeq ($(USE_STANDALONE_WEBVIEW), true)
+include $(LOCAL_PATH)/hbbtv_204_standalone.mk
+else
 include $(LOCAL_PATH)/hbbtv_204.mk
+endif
 
 endif
