@@ -35,6 +35,7 @@ public class TiasInteractionImpl extends ITiasInteraction.Stub implements ITiasI
         Log.i(TAG, "onSendMessageToTias onSignal: " + signal + " : " + data);
         if (null != mTiasCallback) {
             try {
+                /*
                 switch (signal) {
                     case "hbbNotifyAitUpdated":
                     case "hbbNotifyChannelChange":
@@ -52,6 +53,8 @@ public class TiasInteractionImpl extends ITiasInteraction.Stub implements ITiasI
                     default:
                         break;
                 }
+                */
+                mTiasCallback.onSendMessageToTias(signal, data != null ? data.toString() : null);
             } catch (Exception e) {
                 Log.d(TAG, "onSignal error: " + e);
             }
