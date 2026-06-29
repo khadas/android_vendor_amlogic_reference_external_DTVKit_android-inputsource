@@ -221,7 +221,8 @@ void Am_tuner_removeTunerLifeCycleListener(long listenerContext);
  *
  * @param tunerClientId the current open tuner clientId.
  * @return frontend id list.
- * @jni local reference corresponds to the java reference List<Integer>.
+ * @jni weak global reference corresponds to the java reference List<Integer>.
+ *      Caller must release it with DeleteWeakGlobalRef.
  */
 jobject Am_tuner_getFrontendIds(int tunerClientId);
 
@@ -230,7 +231,8 @@ jobject Am_tuner_getFrontendIds(int tunerClientId);
  *
  * @param tunerClientId the current open tuner clientId.
  * @return the frontend information.
- * @jni local reference corresponds to the java reference FrontendInfo.
+ * @jni weak global reference corresponds to the java reference FrontendInfo.
+ *      Caller must release it with DeleteWeakGlobalRef.
  */
 jobject Am_tuner_getFrontendInfo(int tunerClientId);
 
@@ -240,7 +242,8 @@ jobject Am_tuner_getFrontendInfo(int tunerClientId);
  * @param tunerClientId the current open tuner clientId.
  * @param id frontend id.
  * @return the frontend information.
- * @jni local reference corresponds to the java reference FrontendInfo.
+ * @jni weak global reference corresponds to the java reference FrontendInfo.
+ *      Caller must release it with DeleteWeakGlobalRef.
  */
 jobject Am_tuner_getFrontendInfoById(int tunerClientId, int id);
 
@@ -304,7 +307,8 @@ void Am_tuner_close(int tunerClientId);
  * @param tunerClientId the current open tuner clientId.
  * @param statusTypes an array of status types which the caller requests.
  * @return statuses which response the caller's requests.
- * @jni local reference corresponds to the java reference FrontendStatus.
+ * @jni weak global reference corresponds to the java reference FrontendStatus.
+ *      Caller must release it with DeleteWeakGlobalRef.
  */
 jobject Am_tuner_getFrontendStatus(int tunerClientId, jintArray statusTypes);
 
