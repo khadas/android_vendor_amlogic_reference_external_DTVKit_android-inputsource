@@ -19,12 +19,19 @@ import java.io.IOException;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DsmccRequestExecutor extends BroadcastRequestExecutor {
     private static final String TAG = "DsmccRequestExecutor";
-    private static String dsmccRequestFileData = "";
-    private static int dsmccRequestFileNbytes = 0;
-    private static int dsmccRequestFileFlag = 0;
+
+    private static class RequestState {
+        String fileData = "";
+        int fileNbytes = 0;
+        int fileFlag = 0;
+    }
+
+    private static Map<Integer, RequestState> requestStateMap = new ConcurrentHashMap<>();
     public DsmccRequestExecutor(BroadcastInfoRequest request) {
         super(request);
     }
@@ -50,7 +57,7 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
                 int id = data.getInt("refid");
                 int length = data.getInt("nbytes");
                 String fileData = data.getString("data");
-                Log.d(TAG,"hbbDSMCCFileRequestCallback total=" + total + " result=" + result + " flag=" + flag + " id=" + id + " length=" + length);
+                Log.d(TAG,"hbbDSMCCFileRequestCallback total=" + total + " result=" + result + " flag=" + flag + " id=" + id + " length=" + length + " map_size= "+requestStateMap.size());
                 String filePath = "/data/data/com.droidlogic.dtvkit.inputsource/"+ Integer.toString(id) +"dsmcc_file.json";
                 if (result == 5) {
                     File file = new File(filePath);
@@ -59,8 +66,9 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
                     writer.write("");
                     writer.close();
                     } catch (IOException e) {
-                        e.printStackTrace();
+                        Log.e(TAG, "Unable to write DSMCC file " + e.getMessage());
                     }
+                    requestStateMap.remove(id);
                     dsmccResponseNotify(id, filePath);
                 } else {
                     if (total == 1) {
@@ -70,27 +78,35 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
                         writer.write(fileData);
                         writer.close();
                         } catch (IOException e) {
-                            e.printStackTrace();
+                            Log.e(TAG, "Unable to write DSMCC file " + e.getMessage());
                         }
                         dsmccResponseNotify(id, filePath);
                     } else {
-                        Log.d(TAG, "dsmccRequestFileFlag is " + dsmccRequestFileFlag + " and flag is " + flag);
-                        if (dsmccRequestFileFlag == (flag - 1)) {
-                            dsmccRequestFileFlag = flag;
-                            dsmccRequestFileData = dsmccRequestFileData + fileData;
-                            dsmccRequestFileNbytes = dsmccRequestFileNbytes + length;
+                        RequestState state = requestStateMap.get(id);
+                        if (state == null) {
+                            if (flag == 1) {
+                                state = new RequestState();
+                                requestStateMap.put(id, state);
+                            } else {
+                                Log.e(TAG, "hbbDSMCCFileRequestCallback Ignore this processing and the IDs(" + id + ") that have already been processed.");
+                                return;
+                            }
+                        }
+
+                        Log.d(TAG, "hbbDSMCCFileRequestCallback " + id + " state fileFlag is " + state.fileFlag + " and flag is " + flag + " current length is " + state.fileData.length() + " and current nbytes is " + state.fileNbytes);
+                        if (state.fileFlag == (flag - 1)) {
+                            state.fileFlag = flag;
+                            state.fileData = state.fileData + fileData;
+                            state.fileNbytes = state.fileNbytes + length;
                         }
                         if (flag == total) {
-                            dsmccRequestFileFlag = 0;
-                            dsmccRequestFileData = "";
-                            dsmccRequestFileNbytes = 0;
                             File file = new File(filePath);
                             try {
                             FileWriter writer = new FileWriter(file);
-                            writer.write(dsmccRequestFileData);
+                            writer.write(state.fileData);
                             writer.close();
                             } catch (IOException e) {
-                                e.printStackTrace();
+                                Log.e(TAG, "Unable to write DSMCC file " + e.getMessage());
                             }
                             dsmccResponseNotify(id, filePath);
                         }
@@ -126,6 +142,7 @@ public class DsmccRequestExecutor extends BroadcastRequestExecutor {
             if (file.exists()) {
                  deleted = file.delete();
             }
+            requestStateMap.remove(mRequest.getRequestId());
             Log.d(TAG, "removeDsmccRequest request deleted : " + deleted);
             } catch (Exception e) {
             Log.e(TAG, "Hbbtv.HBBDsmccCloseFile = " + e.getMessage());
