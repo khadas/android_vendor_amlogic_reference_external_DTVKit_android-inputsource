@@ -3006,7 +3006,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Hardware hardware = mMainHardware;
             mMainHardware = null;
             if (hardware != null) {
-                mTvInputManager.releaseTvInputHardware(getHardwareId(mTvInputInfo), mMainHardware);
+                mTvInputManager.releaseTvInputHardware(getHardwareId(mTvInputInfo), hardware);
             }
         }
 
