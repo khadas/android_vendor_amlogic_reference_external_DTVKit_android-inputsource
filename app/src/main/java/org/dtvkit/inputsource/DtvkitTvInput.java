@@ -10791,7 +10791,14 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 data = (JSONObject) jsonObj.get("data");
             }
             if (null != data && 0 != data.length()) {
-                tunerLocked = data.getBoolean("tune_Status");
+                String result = data.getString("tune_Status");
+                if ("LOCKED".equals(result)) {
+                    tunerLocked = true;
+                } else if ("NO_LOCK".equals(result)) {
+                    tunerLocked = false;
+                } else {
+                    tunerLocked = false;
+                }
             }
         } catch (Exception e) {
             Log.d(TAG, "checkTunerLocked Exception " + e.getMessage() + ", trace=" + Arrays.toString(e.getStackTrace()));

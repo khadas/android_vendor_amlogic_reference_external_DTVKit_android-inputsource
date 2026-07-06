@@ -93,6 +93,7 @@ LOCAL_FULL_LIBS_MANIFEST_FILES := \
   $(LOCAL_PATH)/AndroidManifest-alarm-permissions.xml
 endif
 
+ifeq (1, $(strip $(shell expr $(PLATFORM_SDK_VERSION) \< 36)))
 ifneq ($(PRODUCT_SUPPORT_TIAF), true)
     ifeq ($(PRODUCT_SUPPORT_HBBTV), true)
         LOCAL_JNI_SHARED_LIBRARIES += liborg.orbtv.orblibrary.native
@@ -108,6 +109,7 @@ ifneq ($(PRODUCT_SUPPORT_TIAF), true)
             endif
         endif
     endif
+endif
 endif
 
 LOCAL_DEX_PREOPT := true

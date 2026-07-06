@@ -1,5 +1,7 @@
 LOCAL_PATH:= $(call my-dir)
 
+ifeq (1, $(strip $(shell expr $(PLATFORM_SDK_VERSION) \< 36)))
+
 ifeq ($(PRODUCT_SUPPORT_HBBTV_204), false)
 $(info "PRODUCT_SUPPORT_HBBTV_203")
 
@@ -88,6 +90,8 @@ ifeq ($(USE_STANDALONE_WEBVIEW), true)
 include $(LOCAL_PATH)/hbbtv_204_standalone.mk
 else
 include $(LOCAL_PATH)/hbbtv_204.mk
+endif
+
 endif
 
 endif
