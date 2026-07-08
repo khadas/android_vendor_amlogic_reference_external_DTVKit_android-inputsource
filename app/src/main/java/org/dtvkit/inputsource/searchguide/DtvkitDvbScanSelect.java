@@ -105,7 +105,10 @@ public class DtvkitDvbScanSelect extends Activity {
             case REQUEST_CODE_START_DVBT_ACTIVITY:
             case REQUEST_CODE_START_DVBS_ACTIVITY:
             case REQUEST_CODE_START_ISDBT_ACTIVITY:
-                if (resultCode == RESULT_OK) {
+                if (resultCode == ConstantManager.RESULT_FVP_TOU_REQUIRED) {
+                    setResult(ConstantManager.RESULT_FVP_TOU_REQUIRED, data);
+                    finish();
+                } else if (resultCode == RESULT_OK) {
                     setResult(RESULT_OK, data);
                     finish();
                 } else {

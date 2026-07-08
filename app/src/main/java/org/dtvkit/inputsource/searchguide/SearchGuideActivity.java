@@ -342,7 +342,9 @@ public class SearchGuideActivity extends Activity implements OnNextListener {
             case REQUEST_CODE_START_DTMB_ACTIVITY:
             case REQUEST_CODE_START_ATSC_ACTIVITY:
             case REQUEST_CODE_START_ATV_ACTIVITY:
-                if (resultCode == RESULT_OK) {
+                if (resultCode == ConstantManager.RESULT_FVP_TOU_REQUIRED) {
+                    setResult(ConstantManager.RESULT_FVP_TOU_REQUIRED, data);
+                } else if (resultCode == RESULT_OK) {
                     setResult(RESULT_OK, data);
                 } else {
                     setResult(RESULT_CANCELED, data);

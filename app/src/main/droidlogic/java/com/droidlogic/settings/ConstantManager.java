@@ -66,6 +66,13 @@ public class ConstantManager {
     public static final String KEY_DTVKIT_SEARCH_TYPE_AUTO = "dtvkit_auto_search";//auto
     public static final String KEY_DTVKIT_SEARCH_TYPE_MANUAL = "dtvkit_manual_search_type";//manual
     public static final String KEY_LIVETV_PVR_STATUS = "livetv_pvr_status";//manual
+    public static final int RESULT_FVP_TOU_REQUIRED = 1001;
+    public static final String EXTRA_FVP_TOU_RESULT_CONTRACT =
+            "com.droidlogic.extra.FVP_TOU_RESULT_CONTRACT";
+    public static final String EXTRA_FVP_TOU_REQUIRED =
+            "com.droidlogic.extra.FVP_TOU_REQUIRED";
+    public static final String EXTRA_FVP_TOU_CHECKED_FOR_SCAN =
+            "com.droidlogic.extra.FVP_TOU_CHECKED_FOR_SCAN";
     public static final String VALUE_LIVETV_PVR_SCHEDULE_AVAILABLE = "livetv_pvr_schedule";
     public static final String VALUE_LIVETV_PVR_RECORD_PROGRAM_AVAILABLE = "livetv_pvr_program";
 

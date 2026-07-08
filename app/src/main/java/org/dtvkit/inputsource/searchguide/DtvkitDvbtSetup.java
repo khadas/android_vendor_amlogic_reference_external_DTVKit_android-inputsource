@@ -351,6 +351,9 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     }
 
     private void onStartSearchClick() {
+        if (returnFvpTouRequiredIfNeeded()) {
+            return;
+        }
         int searchMode = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE);
         boolean autoSearch = (DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO == searchMode);
         int number = 0;
@@ -378,6 +381,56 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 }
             }
         });
+    }
+
+    private boolean returnFvpTouRequiredIfNeeded() {
+        if (!shouldReturnFvpTouRequired()) {
+            return false;
+        }
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                finishWithFvpTouRequired();
+            }
+        });
+        return true;
+    }
+
+    private void finishWithFvpTouRequired() {
+        Intent data = new Intent();
+        data.putExtra(ConstantManager.EXTRA_FVP_TOU_REQUIRED, true);
+        setResult(ConstantManager.RESULT_FVP_TOU_REQUIRED, data);
+        mFinish = true;
+        super.finish();
+    }
+
+    private boolean shouldReturnFvpTouRequired() {
+        Intent intent = getIntent();
+        if (intent == null
+                || !intent.getBooleanExtra(ConstantManager.EXTRA_FVP_TOU_RESULT_CONTRACT, false)
+                || intent.getBooleanExtra(ConstantManager.EXTRA_FVP_TOU_CHECKED_FOR_SCAN, false)) {
+            return false;
+        }
+        if (!mIsDvbt) {
+            return false;
+        }
+        if (mParameterManager == null || !mParameterManager.checkIsFvpUkCountry()) {
+            return false;
+        }
+        return !isFvpTouAccepted();
+    }
+
+    private boolean isFvpTouAccepted() {
+        try {
+            JSONObject obj = DtvkitGlueClient.getInstance()
+                    .request("Fvp.FVPGetTouStatus", new JSONArray());
+            if (obj != null && obj.optBoolean("accepted", false)) {
+                return obj.optBoolean("data", false);
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "isFvpTouAccepted failed", e);
+        }
+        return false;
     }
 
     private void sendRelease() {
