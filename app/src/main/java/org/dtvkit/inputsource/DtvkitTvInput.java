@@ -1148,6 +1148,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     if (null == msg.obj) {
                         break;
                     }
+                    Log.d(TAG, "MSG_CHECK_EJECT_DISK_PATH");
                     String ejectPath = (String)msg.obj;
                     String pvrRecordPath = mDataManager.getStringParameters(DataManager.KEY_PVR_RECORD_PATH);
                     if (SysSettingManager.isStoragePath(ejectPath)) {
@@ -1161,6 +1162,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                             }
                         }
                         if (needStopRecordingAndTimeshift) {
+                            if (mRecordingStarted) {
+                                mRecordingSession.notifyDiskEject();
+                            }
                             if (FeatureUtil.isReferencePlusTv()) {
                                 if (mRecordingStarted) {
                                     mRecordingSession.doStopRecording();
@@ -2438,6 +2442,18 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             }
             mRecordingStarted = false;
             recordingPending = false;
+        }
+
+        private void notifyDiskEject() {
+            Log.i(TAG, "notifyDiskEject path:" + mPath);
+            try {
+                JSONArray args = new JSONArray();
+                args.put(mPath);
+                args.put(0x113);
+                DtvkitGlueClient.getInstance().request("Recording.notify", args);
+            } catch (Exception e) {
+                Log.e(TAG, "Recording.notify error: " + e.getMessage());
+            }
         }
 
         private void updateRecordingToDb(boolean check, Object obj) {
