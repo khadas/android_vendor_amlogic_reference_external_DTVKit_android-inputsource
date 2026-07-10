@@ -1,84 +1,119 @@
 ref-o/platform/chromium/src
-commit 93f4b60c6316aacd1a4e01a264e0c120e3ee5680
-Author: Zhao Yi <zhao.yi@amlogic.com>
-Date:   Mon Jun 22 17:26:55 2026 +0800
+commit 707a57af7be168c74f5b8287b5dfb2e78a53c8d0
+Author: Junjie Huang <junjie.huang1@amlogic.com>
+Date:   Wed Jun 3 16:47:46 2026 +0800
 
-    Media: some ipchannel played failed [1/1]
+    blink: suppress stale Chromium null-error events in HTMLMediaElement [1/1]
     
-    PD#TV-231449
+    PD#SWPL-265803
+    PD#SWPL-267441
+    PD#TV-198158
     
     Problem:
-    issue made by 0033 patch file
-    wrong pts with mp4 streams
+    DASHDRM/ERRORHANDLE tests fail with TypeError when the error listener
+    reads video.error.code, because video.error is null at that point.
+    
+    Root cause: Race condition in HTMLMediaElement's async event queue.
+    NoneSupported() calls SetError(err) then ScheduleEvent(kError), queueing
+    the error event as an async task via PostTask. A subsequent call to
+    InvokeResourceSelectionAlgorithm() (triggered e.g. by MEX moving a
+    <source> child to its internal divDummy) calls SetError(nullptr) at
+    step 8, clearing error_ BEFORE the queued task fires. The task then
+    dispatches the error event with error_=null, so listeners see
+    video.error=null → TypeError.
+    
+    This is a pure Chromium (SA WebView) behavior confirmed without any
+    ORB/MEX involvement: inserting a video with <source> into the DOM then
+    removing the source within 50ms triggers this race. Both SA and NSA use
+    the same Chromium M122 source; NSA (trichrome) runs out-of-process via
+    IPC, which changes event timing and prevents the race in practice.
     
     Solution:
-    modify mp4 stream parser's pts logic.
+    Override DispatchEventInternal() in HTMLMediaElement to suppress kError
+    events that arrive with isTrusted=true (native Chromium events) while
+    error_ is null. isTrusted=false events (dispatched programmatically
+    by e.g. MEX's iframe proxy after setting _error via SET_PROPERTIES) are
+    NOT suppressed, so real error forwarding works correctly.
+    
+    This fix is self-contained in Chromium — no ORB/MEX changes are needed:
+    - Native isTrusted null-error: suppressed here.
+    - MEX iframe proxy real error: SET_PROPERTIES sets _error before
+    DISPATCH_EVENT, so video.error returns the correct code.
+    
+    Also add EventQueue::CancelEventsOfType() as a utility.
     
     Verify:
-    LCN17/18
+    Source removal no longer fires null-error:
+    video.appendChild(source); document.body.appendChild(video);
+    setTimeout(() => video.removeChild(source), 50);
+    // no error event fires (was: error with video.error=null)
     
-    Signed-off-by: Zhao Yi <zhao.yi@amlogic.com>
-    Change-Id: If0edfe7c1e7b275ebd6d41e7628e457c3dbb04d6
+    DASHDRM test no longer crashes:
+    step 3: "Received HTMLVideoElement error event: MEDIA_ERR_NETWORK"
+    (was: TypeError: Cannot read properties of null (reading 'code'))
+    
+    Change-Id: I1316ff215aed8e82bb3215b359827553df22c1a8
+    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
 DTVKit/CERT hbbtv-client 204
-commit 44b46688fc5babce0b1c2fc10e7b8851ac13be9c
-Author: zhiwei.jiang <zhiwei.jiang@amlogic.com>
-Date:   Wed May 27 17:14:39 2026 +0800
+commit df5ac9991f991ed69b7f5789e857d60059981f78
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Thu Jun 25 09:46:47 2026 +0800
 
-    hbbtv-client: terminalChannel property edit for OpApp [1/1]
+    HBBTV: Fix HbbTV release lock contention with EventThread [1/1]
     
-    PD#SWPL-264861
+    PD#TV-218622
     
     Problem:
-    ligada test case
+    EventThread lock contention delayed HbbTV release and caused overlay timeout.
+    
+    Solution:
+    Stop EventThread first and ignore callbacks during release.
+    
+    Verify:
+    T6d
+    
+    Change-Id: I7a7b1daefe43fd5a92f514d573f313a2dbe3ff30
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+DTVKit/CERT hbbtv-orb 204
+commit 7c68a8d7eac0c9d546ede389ba5abc9e1ae7126c
+Author: weixiong.wan <weixiong.wan@amlogic.com>
+Date:   Wed Jul 8 13:19:37 2026 +0800
+
+    HBBTV: Increase the stream event queue [1/1]
+    
+    PD#SWPL-270027
+    
+    Problem:
+    problem with the playstate timing sequence
     
     Solution:
     fix it
     
     Verify:
-    ligada
-    
-    Change-Id: I6eee1b727b355900913063d2f878cfdc02fb777f
-    Signed-off-by: zhiwei.jiang <zhiwei.jiang@amlogic.com>
-DTVKit/CERT hbbtv-orb 204
-commit 95bc0ddb7f582f0847c8c05996f61c512ab1afdb
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Tue Jun 23 16:57:58 2026 +0800
-
-    HBBTV: Fix connection reuse issue by optimizing OkHttp ConnectionPool [1/1]
-    
-    PD#TV-231507
-    
-    Problem:
-    Stale connections were reused from the ConnectionPool.
-    
-    Solution:
-    Refresh ConnectionPool to avoid stale connection reuse.
-    
-    Verify:
-    amazon
-    
-    Change-Id: I7d7a146cd472c9db6e4a111ecdfee7c1ee7643a4
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-DTVKit/CERT hbbtv-wrapper 204
-commit a23227f0cb325dd373be434a94686d05ba9d0e63
-Author: ning xu <ning.xu@amlogic.com>
-Date:   Wed Jun 10 10:57:05 2026 +0800
-
-    hbbtv-wrapper: enter EPG not terminate [1/1]
-    
-    PD#TV-213095
-    
-    Problem:
-    enter EPG not terminate
-    
-    Solution:
-    enter EPG terminate app and exit EPG reload app
-    
-    Verify:
     T6D
     
-    Change-Id: I29b7d2e6614babb900b1d557752798acd37df837
-    Signed-off-by: ning xu <ning.xu@amlogic.com>
+    Change-Id: Ie1292ce7db8d36ac7ba817675698c533f4cc72f7
+    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+DTVKit/CERT hbbtv-wrapper 204
+commit f1235317a64415b849a74110d23fbde07125756f
+Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+Date:   Tue Jun 30 19:21:30 2026 +0800
+
+    HBBTV: add getInstalledOpAppIcons in wrapper [1/1]
+    
+    PD#TV-234861
+    
+    Problem:
+    add getInstalledOpAppIcons in wrapper
+    
+    Solution:
+    add getInstalledOpAppIcons in wrapper
+    
+    Verify:
+    T6w
+    
+    Change-Id: I769fb52f70276f71a339566056bd72ffa98a8022
+    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -100,23 +135,22 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 7ab2ae358b4bb7a3d79f3729ba7689ace5d851d2
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Mon Jun 15 19:28:43 2026 +0800
+commit 63234429eb55065672e805f6dd743c4106678b04
+Author: bo.han <bo.han@amlogic.com>
+Date:   Tue Jun 30 10:15:33 2026 +0800
 
-    HBBTV: Integrate tiaf and atf user agents [2/3]
+    Hbbtv: opapp [1/1]
     
-    PD#SWPL-274129
+    PD#TV-224849
     
     Problem:
-    hbbtv stack removes the dependency on dtvkit
-    for reading.
+    zeasn new feature
     
     Solution:
-    fix it
+    develop
     
     Verify:
     T6D
     
-    Change-Id: I9bd2810ee98b799e7828ecf6f9f3581bb47f757e
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: Ic3fc9f071b46cfb7cd197e511655609ec7856c1e
+    Signed-off-by: bo.han <bo.han@amlogic.com>
