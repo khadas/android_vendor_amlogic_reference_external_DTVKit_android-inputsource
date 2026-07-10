@@ -184,7 +184,7 @@ public class SubtitleServerView extends FrameLayout {
             imageView.setImageBitmap(region);
             invalidate();
             // SWPL-267436: also render to OITF-compliant surface at media-overlay z-order
-            if (!teletextStarted && sSurfaceRenderer != null) {
+            if (sSurfaceRenderer != null) {
                 Rect screenDst = new Rect(
                         overlay_dst.left + displayRect.left,
                         overlay_dst.top + displayRect.top,
@@ -199,10 +199,11 @@ public class SubtitleServerView extends FrameLayout {
         @Override
         public void drawEx(int parserType, int src_width, int src_height,
                            int dst_x, int dst_y, int dst_width, int dst_height, int[] data) {
-            Log.i(TAG, "type= " + parserType + ", src_w= " + src_width +
-                    ", src_h= " + src_height + ", x= " + dst_x + ", y= " + dst_y +
+            final boolean isViewVisible = mCcVisibility == View.VISIBLE;
+            Log.i(TAG, "type= " + parserType + ", isViewVisible= " + isViewVisible + ", src_w= "
+                    + src_width + ", src_h= " + src_height + ", x= " + dst_x + ", y= " + dst_y +
                     ", dst_w= " + dst_width + ", dst_h= " + dst_height + ", pause= " + mPauseExDraw +
-                    ", " + mTtxTransparent);
+                    ", mTtxTransparent= " + mTtxTransparent);
             if (mPauseExDraw > 0) {
                 return;
             }
