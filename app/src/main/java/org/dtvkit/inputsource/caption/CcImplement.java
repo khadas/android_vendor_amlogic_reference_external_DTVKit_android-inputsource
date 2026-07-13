@@ -1098,9 +1098,7 @@ public class CcImplement {
                 float gap = caption_screen.window_border_width;
                 shadow_paint.setColor(Color.GRAY);
                 shadow_paint.setAlpha(0x90);
-                if (border_type.equalsIgnoreCase("none") ||
-                    fill_opacity.equalsIgnoreCase("transparent") ) {
-                    cc_log("border_type none or fill_opacity transparent, skip draw window border");
+                if (border_type.equalsIgnoreCase("none")) {
                     return;
                 }
                 if (border_type.equalsIgnoreCase("raised") ||
