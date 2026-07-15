@@ -122,12 +122,17 @@ public class DTvKitInputApp extends Application {
         DroidLogicTvUtils.resetSearchStatus(getApplicationContext());
         Log.i(TAG, "waiting for background init start");
         Trace.beginSection("DTvKit_mainWait_bg");
-        // We join tunerThread explicitly (which chains dtvThread) to guarantee that DtvkitTvInput
-        // does not start until both the Binder IPC and DTVKit Native backend are fully booted.
+        // We join tunerThread and jarThread explicitly to guarantee that DtvkitTvInput
+        // does not start until both the Binder IPC, DTVKit Native backend, and HbbTV managers are fully loaded.
         try {
-            tunerThread.join(5000);
+            tunerThread.join();
         } catch (InterruptedException e) {
             Log.w(TAG, "Interrupted while waiting for background initialization");
+        }
+        try {
+            jarThread.join();
+        } catch (InterruptedException e) {
+            Log.w(TAG, "Interrupted while waiting for background jar initialization");
         }
         Trace.endSection();
 
