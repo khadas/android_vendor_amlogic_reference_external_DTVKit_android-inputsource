@@ -1,58 +1,68 @@
-ref-o/platform/chromium/src
-commit 707a57af7be168c74f5b8287b5dfb2e78a53c8d0
-Author: Junjie Huang <junjie.huang1@amlogic.com>
-Date:   Wed Jun 3 16:47:46 2026 +0800
+Version: build-2026.07.17-jenkins-android-Special_Projects-HbbTV_Standalone_Chromium_PatchBuild-128-If02f67e193ad16d4a7a13de3de5ccd0938a438d3
 
-    blink: suppress stale Chromium null-error events in HTMLMediaElement [1/1]
+ref-o/platform/chromium/src
+commit 4d0a6d0a7f9f95b617fcd87e2a0ce57e657e5a79
+Author: Junjie Huang <junjie.huang1@amlogic.com>
+Date:   Wed Jul 15 18:41:27 2026 +0800
+
+    media: seed overlay initial position to fix IP channel black screen [1/1]
     
-    PD#SWPL-265803
-    PD#SWPL-267441
-    PD#TV-198158
+    PD#SWPL-279216
     
     Problem:
-    DASHDRM/ERRORHANDLE tests fail with TypeError when the error listener
-    reads video.error.code, because video.error is null at that point.
+    c3140313f4 (revert precision layout sync overlay patches, PD#SWPL-276145)
+    removed patches 0134+0140 in full to fix the Amazon Anthem Freely
+    small-window-to-fullscreen glitch and the SWPL-276145 flicker. Those
+    patches also carried the only fix for the original TV-180424 1x1
+    overlay problem, so removing them together brought it back: IP channel
+    video now creates its overlay at 0x0 and plays a black screen
+    (SWPL-279216).
     
-    Root cause: Race condition in HTMLMediaElement's async event queue.
-    NoneSupported() calls SetError(err) then ScheduleEvent(kError), queueing
-    the error event as an async task via PostTask. A subsequent call to
-    InvokeResourceSelectionAlgorithm() (triggered e.g. by MEX moving a
-    <source> child to its internal divDummy) calls SetError(nullptr) at
-    step 8, clearing error_ BEFORE the queued task fires. The task then
-    dispatches the error event with error_=null, so listeners see
-    video.error=null → TypeError.
-    
-    This is a pure Chromium (SA WebView) behavior confirmed without any
-    ORB/MEX involvement: inserting a video with <source> into the DOM then
-    removing the source within 50ms triggers this race. Both SA and NSA use
-    the same Chromium M122 source; NSA (trichrome) runs out-of-process via
-    IPC, which changes event timing and prevents the race in practice.
+    Root-caused (two independent investigation passes, one cross-checked
+    against an on-device repro log, ip_channel_blankscreen_v3.log -- 9/9
+    overlay sessions captured report a single, uncorrected
+    "surfaceChanged: width=0, height=0", and "layoutSurface" -- the Viz
+    correction path -- appears zero times in 688k log lines) to:
+    AndroidVideoSurfaceChooserImpl::SwitchToOverlay() reads
+    SurfaceChooserState::initial_position exactly once, at overlay
+    creation, and never again once client_overlay_state_ == kUsingOverlay.
+    Since is_overlay_required_ is unconditionally true in this build, the
+    overlay is created before any compositor frame exists, so without a
+    seeded value it starts at the default gfx::Rect() (0x0) and stays
+    there -- decode/render proceed normally underneath it the whole time,
+    confirmed by a continuous video_renderer_algorithm.cc Render loop in
+    the same log with no correlation to the stuck overlay state.
     
     Solution:
-    Override DispatchEventInternal() in HTMLMediaElement to suppress kError
-    events that arrive with isTrusted=true (native Chromium events) while
-    error_ is null. isTrusted=false events (dispatched programmatically
-    by e.g. MEX's iframe proxy after setting _error via SET_PROPERTIES) are
-    NOT suppressed, so real error forwarding works correctly.
+    Restore only SurfaceChooserHelper::SetInitialPosition(), called from
+    MediaCodecVideoDecoder::Initialize() with decoder_config_.visible_rect()
+    -- exactly the piece of 0134 that seeds this value safely and
+    unconditionally, before any overlay is created. Deliberately do NOT
+    restore the rest of 0134/0140 (RendererImpl::waiting_for_overlay_layout_
+    and the whole Precision Layout Sync Mojo/Java signal chain): that
+    mechanism blocks StartPlayback()/MediaClock until the overlay's
+    Viz-driven scheduleLayout() fires, but scheduleLayout() itself requires
+    a composited frame, which requires MediaClock to already be ticking --
+    a circular dependency whose 3000ms timeout fallback (forcing playback
+    at a fullscreen-sized overlay) is what caused the original Amazon/
+    SWPL-276145 symptoms. This is a minimal, non-blocking fix that should
+    not reintroduce SWPL-276145.
     
-    This fix is self-contained in Chromium — no ORB/MEX changes are needed:
-    - Native isTrusted null-error: suppressed here.
-    - MEX iframe proxy real error: SET_PROPERTIES sets _error before
-    DISPATCH_EVENT, so video.error returns the correct code.
-    
-    Also add EventQueue::CancelEventsOfType() as a utility.
+    Note: decoder_config_.visible_rect() is the decode-native cropped
+    resolution, not the video element's on-screen CSS-mapped rect, so this
+    fixes the black screen but does not guarantee pixel-perfect
+    positioning if the promotion-hint correction path (Viz
+    ScheduleOverlays/NotifyOverlayPromotions -> CreatePromotionHintCB)
+    never reaches this standalone WebView's video quad -- flagged as a
+    separate follow-up, not blocking for SWPL-279216.
     
     Verify:
-    Source removal no longer fires null-error:
-    video.appendChild(source); document.body.appendChild(video);
-    setTimeout(() => video.removeChild(source), 50);
-    // no error event fires (was: error with video.error=null)
+    Local build (m webview_droidlogic, hbbtv_arm) successful. Deployed to
+    dahlia/TIAF (libstandalonewebview_droidlogic.so + rebuilt
+    org.orbtv.orblibrary.jar), IP channel playback confirmed working
+    on-device.
     
-    DASHDRM test no longer crashes:
-    step 3: "Received HTMLVideoElement error event: MEDIA_ERR_NETWORK"
-    (was: TypeError: Cannot read properties of null (reading 'code'))
-    
-    Change-Id: I1316ff215aed8e82bb3215b359827553df22c1a8
+    Change-Id: Ib3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6
     Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
 DTVKit/CERT hbbtv-client 204
 commit df5ac9991f991ed69b7f5789e857d60059981f78
@@ -75,45 +85,46 @@ Date:   Thu Jun 25 09:46:47 2026 +0800
     Change-Id: I7a7b1daefe43fd5a92f514d573f313a2dbe3ff30
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 7c68a8d7eac0c9d546ede389ba5abc9e1ae7126c
-Author: weixiong.wan <weixiong.wan@amlogic.com>
-Date:   Wed Jul 8 13:19:37 2026 +0800
+commit 58d87245f2c21bcb188e92621b1f3eda36ca0b65
+Author: suxiang.hao <suxiang.hao@amlogic.com>
+Date:   Tue Jul 7 16:12:24 2026 +0800
 
-    HBBTV: Increase the stream event queue [1/1]
+    HBBTV: IP CHANNEL no subtitle display [1/1]
     
-    PD#SWPL-270027
+    PD#SWPL-275209
+    PD#SWPL-275168
     
     Problem:
-    problem with the playstate timing sequence
+    IP CHANNEL no subtitle display
     
     Solution:
     fix it
     
     Verify:
-    T6D
+    T6W
     
-    Change-Id: Ie1292ce7db8d36ac7ba817675698c533f4cc72f7
-    Signed-off-by: weixiong.wan <weixiong.wan@amlogic.com>
+    Change-Id: Iceed4cea8a538926651b2120cdf366e1749941fd
+    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
-commit f1235317a64415b849a74110d23fbde07125756f
-Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
-Date:   Tue Jun 30 19:21:30 2026 +0800
+commit 4ff2918d83803ab1037ccb7e8d6ba1812c9ec8f5
+Author: ning xu <ning.xu@amlogic.com>
+Date:   Fri Jul 17 12:36:52 2026 +0800
 
-    HBBTV: add getInstalledOpAppIcons in wrapper [1/1]
+    hbbtv-wrapper: adjust wrapper mk [1/1]
     
-    PD#TV-234861
+    PD#SWPL-278912
     
     Problem:
-    add getInstalledOpAppIcons in wrapper
+    android 16 tiaf build error
     
     Solution:
-    add getInstalledOpAppIcons in wrapper
+    adjust the wrapper mk
     
     Verify:
-    T6w
+    T6W
     
-    Change-Id: I769fb52f70276f71a339566056bd72ffa98a8022
-    Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
+    Change-Id: Ie4c0bb7b766d35d741b5055518aab92a91a7bee4
+    Signed-off-by: ning xu <ning.xu@amlogic.com>
 DTVKit/DVBI
 commit 4780f020de8d71c4c1a1232c96b4df0e7142f52d
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
@@ -135,22 +146,68 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 63234429eb55065672e805f6dd743c4106678b04
-Author: bo.han <bo.han@amlogic.com>
-Date:   Tue Jun 30 10:15:33 2026 +0800
+commit 0bd6cf3f01cffec4756529516e5a2b3244f79f73
+Author: Junjie Huang <junjie.huang1@amlogic.com>
+Date:   Thu Jul 16 23:59:15 2026 +0800
 
-    Hbbtv: opapp [1/1]
+    opapp: call super.onMeasure() so standalone WebView gets a Surface [1/1]
     
-    PD#TV-224849
+    PD#SWPL-278271
+    PD#SWPL-275209
+    PD#SWPL-275168
     
     Problem:
-    zeasn new feature
+    On Android 16 TIAF standalone (SA), Freely IP Channel subtitles never appear
+    on screen. The renderer is provably fine: CDP on videoWindow.html shows
+    textTracks=1 (kind=captions, mode=showing, lang=en) with live cues and the
+    TTML cue DOM present, and caption segments are fetched continuously. Yet
+    nothing this page paints reaches the display. Injecting a fixed-position,
+    top-most red block into the page via CDP also never appears on screen, which
+    rules out subtitle positioning/geometry and proves the whole page layer is
+    missing.
+    
+    OpAppVideoView.onMeasure() overrides View.onMeasure() and calls only
+    setMeasuredDimension(), never super.onMeasure(). The standalone WebView
+    (com.droidlogic.webkit.WebView) relies on its own onMeasure()/onLayout() to
+    measure and lay out its internal WebViewCoreImpl, which in turn hosts the
+    HardwareWebView SurfaceView that owns the EGL surface. Skipping super means
+    WebView.onMeasure() never runs, mCoreViewProvider.measure() is never called,
+    and both stay 0x0 forever. Per the SurfaceView contract a zero-sized view
+    never gets a Surface, so mHaveSurface stays false and every
+    drawWebViewFunctor() is dropped. Diagnostic logging confirms the inner views
+    stay at 0x0 while only OpAppVideoView itself is 1920x1080.
+    
+    The same missing Surface causes two other IP-channel symptoms on TIAF SA in
+    the same regression window:
+    - Small-window / full-screen transition failures: the WebView surface is
+    never properly sized or attached, so resize requests have no effect.
+    - IP channel last frame stuck after switching back to broadcast: because the
+    standalone WebView overlay never got a working Surface in the first place,
+    the teardown path that should clear the IP video overlay is ineffective,
+    leaving the last decoded frame on screen even after the IP <video> element
+    is stopped.
+    
+    This variant was copied from the non-standalone model/OpAppVideoView.java,
+    where the same omission is harmless: android.webkit.WebView has no such inner
+    SurfaceView and paints into the window's HWUI surface. OpAppView.java in this
+    same modelstandalone/ directory does call super.onMeasure(), which is why the
+    OpApp UI renders correctly and only this one view was broken.
     
     Solution:
-    develop
+    Call super.onMeasure(widthMeasureSpec, heightMeasureSpec) before
+    setMeasuredDimension(), so the standalone WebView measures its internal
+    WebViewCoreImpl/HardwareWebView and the SurfaceView obtains a Surface.
     
     Verify:
-    T6D
+    TIAF SA on dahlia, Freely IP Channel BBC Two (LCN 2). Before: no Surface,
+    drawWebViewFunctor SKIPPED continuously, no subtitles on screen, and
+    small-window / full-screen transitions plus last-frame overlay teardown were
+    unreliable. After: subtitles render correctly on the physical screen, the
+    video window returns to full screen, and switching away from the IP channel
+    clears the last frame reliably.
     
-    Change-Id: Ic3fc9f071b46cfb7cd197e511655609ec7856c1e
-    Signed-off-by: bo.han <bo.han@amlogic.com>
+    Requires Gerrit 712937 and 712086 on top, which fix native text-track
+    creation; without them no track exists to render.
+    
+    Change-Id: Ic1285f24d78007dac5858ce1488e61590e7ec81b
+    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
