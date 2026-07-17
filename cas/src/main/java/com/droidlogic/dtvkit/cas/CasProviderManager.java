@@ -136,6 +136,7 @@ public class CasProviderManager {
                 "cas.nagra.info.enable_consumption_ret".equals(id) ||
                 "cas.nagra.info.access_status".equals(id) ||
                 "cas.nagra.info.key_status".equals(id) ||
+                "cas.nagra.info.stop_recording".equals(id) ||
                 "cas.nagra.info.provision_status".equals(id);
     }
 }

@@ -32,7 +32,8 @@ public class NagraHandler extends CasHandler {
     private static final int CAS_MSG_KEY_STATUS = 4;
     private static final int CAS_CAK_EVENT_CA_POPUP = 100;
     private static final int CAS_CAK_EVENT_ACCESS_STATUS = 101;
-    private static final int CAS_CAK_EVENT_IRD_COMMAND = 200;
+    private static final int CAS_COMMON_EVENT_IRD_COMMAND = 200;
+    private static final int CAS_COMMON_EVENT_STOP_RECORDING = 201;
 
     private static final int CAS_REQUEST_INVOKE_SYSTEM_INFO = 3000;
     private static final int CAS_REQUEST_INVOKE_FACTORY_RESET = 3001;
@@ -192,7 +193,7 @@ public class NagraHandler extends CasHandler {
                 }
                 break;
             }
-            case CAS_CAK_EVENT_IRD_COMMAND: {
+            case CAS_COMMON_EVENT_IRD_COMMAND: {
                 String id = "cas.nagra.info.ird_command";
                 JSONObject value = casEvent.optJSONObject("content");
                 if (value != null) {
@@ -200,6 +201,14 @@ public class NagraHandler extends CasHandler {
                             mCasProviderManager.putCasSettingsValue(mContext, id, value.toString()),
                             50);
                 }
+                break;
+            }
+            case CAS_COMMON_EVENT_STOP_RECORDING: {
+                String id = "cas.nagra.info.stop_recording";
+                mThreadHandler.postDelayed(() ->
+                        mCasProviderManager.putCasSettingsValue(mContext, id, "1"),
+                        50);
+                break;
             }
             case CAS_REQUEST_INVOKE_SYSTEM_INFO: {
                 String id = "cas.nagra.info.system";
