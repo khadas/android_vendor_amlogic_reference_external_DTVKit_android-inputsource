@@ -4544,7 +4544,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                     Log.i(TAG, "mResourceOwnedByBr is true and mHbbTvManager != null.");
                 }
             } else {
-                if (mResourceOwnedByBr == false) {
+                if (mResourceOwnedByBr == false && trackId != null) {
                     JSONObject paramsJson = new JSONObject();
                     try {
                         paramsJson.put("trackType", type);
