@@ -1055,7 +1055,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             Log.i(TAG, "Interactive manager preloading start on thread: " + Thread.currentThread().getName());
             long startTime = System.currentTimeMillis();
             createHbbTvManager();
-            createGingaManager();
+            //createGingaManager(); android:directBootAware="true" lead to bind failed.
             HbbtvUseragent hbbtvUseragent = HbbtvUseragent.getInstance();
             OpAppManagerWrapper opAppManager = JarWrapperFactory.getInstance().getWrapper(OpAppManagerWrapper.class);
             hbbtvUseragent.setUserAgentToJson("none", "none");
@@ -1578,6 +1578,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             } else {
                 initDtvkitTvInput();
                 session = new DtvkitMainTvSession(this, inputId, sessionId);
+                createGingaManager();
             }
             addTunerSession(session);
             mInputThreadHandler.post(() -> {

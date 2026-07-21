@@ -69,6 +69,7 @@ public class TIASGingaSetting implements GingaSettingInteractive, GingaModuleInt
     private IAstrotvAllInterface mAstrotvService = null;
     private VendorFacadeImpl mVendorFacadeImpl = null;
     private GingaApplicationListCallbackImpl mGingaApplicationListCallback = null;
+    private volatile boolean mIsRemoteBound = false;
 
     private static final class MInstanceHolder {
         static final TIASGingaSetting mInstance = new TIASGingaSetting();
@@ -91,11 +92,10 @@ public class TIASGingaSetting implements GingaSettingInteractive, GingaModuleInt
         Log.d(TAG, "bindService()");
         Intent intent = new Intent("com.mirakulo.service.AstroTvPlugin");
         intent.setPackage("com.mirakulo.tias");
-        boolean isRemoteBound = false;
         try {
             if (null == mAstrotvService) {
-                isRemoteBound = mContext.bindService(intent, Context.BIND_AUTO_CREATE, mExecutor, serConn);
-                Log.d(TAG, "bindService isRemoteBound : " + isRemoteBound);
+                mIsRemoteBound = mContext.bindService(intent, Context.BIND_AUTO_CREATE, mExecutor, serConn);
+                Log.d(TAG, "bindService isRemoteBound : " + mIsRemoteBound);
             } else {
                 Log.d(TAG, "not need bind again ");
             }
@@ -109,6 +109,7 @@ public class TIASGingaSetting implements GingaSettingInteractive, GingaModuleInt
         if (null != mAstrotvService) {
             mContext.unbindService(serConn);
             mAstrotvService = null;
+            mIsRemoteBound = false;
         }
     }
 
@@ -268,6 +269,10 @@ public class TIASGingaSetting implements GingaSettingInteractive, GingaModuleInt
      */
     private boolean checkAndWaitServiceForInitialize() {
         int count = WAIT_MIRAKULO_SERVICE_READY_COUNT_FOR_INITIAL;
+        if (false == mIsRemoteBound) {
+            Log.e(TAG, "AstroTvPlugin is not bind");
+            return false;
+        }
         synchronized (this) {
             do {
                 if (null != mAstrotvService) {
