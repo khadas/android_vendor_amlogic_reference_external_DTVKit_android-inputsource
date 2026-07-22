@@ -213,7 +213,7 @@ public class CasProvider extends ContentProvider {
         }
         long rowId = db.insert(table, null, values);
         int tableId = match & 0xff;
-        Uri newUri = uri.buildUpon().fragment(values.toString()).build();
+        Uri newUri = uri.buildUpon().fragment(values.getAsString("_id")).build();
         if (tableId > MATCH_MAX_ID_NO_AUTOINCREMENT) {
             newUri = ContentUris.withAppendedId(uri, rowId);
         }
@@ -283,11 +283,11 @@ public class CasProvider extends ContentProvider {
         int ret = db.update(table, values, selection, selectionArgs);
         if (ret > 0 && values != null) {
             int tableId = match & 0xff;
-            Uri newUri = uri.buildUpon().fragment(values.toString()).build();
             if (tableId > MATCH_MAX_ID_NO_AUTOINCREMENT) {
                 Objects.requireNonNull(getContext()).getContentResolver().notifyChange(uri,
                         null);
             } else {
+                Uri newUri = uri.buildUpon().fragment(values.getAsString("_id")).build();
                 Objects.requireNonNull(getContext()).getContentResolver().notifyChange(newUri,
                         null);
             }
