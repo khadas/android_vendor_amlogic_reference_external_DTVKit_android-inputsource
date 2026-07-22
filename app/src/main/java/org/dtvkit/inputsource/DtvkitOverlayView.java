@@ -163,7 +163,7 @@ public class DtvkitOverlayView extends FrameLayout {
             //mHbbTvFrameLayout = null;
         }*/
         removeView(HbbTvOverlayView.getInstance(getContext()));
-        if (!ParameterManager.getCurrentCountryIso3Name().equals("GBR")) {
+        if (!ParameterManager.getCurrentCountryIso3Name().equals("gbr")) {
             HbbTvOverlayView.resetInstance();
         }
     }
