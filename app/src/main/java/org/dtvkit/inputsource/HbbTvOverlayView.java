@@ -5,7 +5,9 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
+import android.graphics.Paint;
 import android.graphics.Rect;
+import android.graphics.RectF;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.ViewGroup;
@@ -40,6 +42,8 @@ public class HbbTvOverlayView extends FrameLayout {
     // Logical Plane Model. Creation is deferred via post() — see addHbbTvView().
     private SurfaceView mSubtitleSurface = null;
     private volatile SurfaceHolder mSubtitleHolder = null;
+    private final Paint mSubtitlePaint = new Paint(Paint.FILTER_BITMAP_FLAG
+            | Paint.ANTI_ALIAS_FLAG | Paint.DITHER_FLAG);
 
     private HbbTvOverlayView(Context context) {
         super(context);
@@ -131,7 +135,7 @@ public class HbbTvOverlayView extends FrameLayout {
                                 c.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
                                 c.drawBitmap(bitmap,
                                         new Rect(0, 0, bitmap.getWidth(), bitmap.getHeight()),
-                                        dst, null);
+                                        new RectF(dst), mSubtitlePaint);
                             }
                         } catch (Exception e) {
                             Log.e(TAG, "drawSubtitleBitmap: " + e);
