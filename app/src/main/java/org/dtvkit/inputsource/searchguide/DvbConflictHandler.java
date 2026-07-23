@@ -74,19 +74,43 @@ public class DvbConflictHandler {
 
     public void startIpScan(int scanType) {
         Callback callback = mCallback;
+        startIpScan(scanType, result -> {
+            if (callback != null) {
+                callback.onCallback(result == IpScanResult.USE_CLM_RESULT);
+            }
+        });
+    }
+
+    public boolean checkNeedIpScan(Activity activity, int scanType, IpScanResultCallback callback) {
+        if (!checkNeedIpScan(activity)) {
+            return false;
+        }
+        startIpScan(scanType, callback);
+        return true;
+    }
+
+    public void stopIpScan(boolean needRevert) {
+        if (mClmManager != null) {
+            mClmManager.stopIpScan(needRevert);
+        }
+    }
+
+    private void startIpScan(int scanType, IpScanResultCallback callback) {
         Log.i(TAG,"handle ip scan");
         mClmManager.addFinishCallback(new ClmManager.ClmFinishCallback() {
             @Override
             public void onClmFinishSuccess() {
                 if (callback != null) {
-                    callback.onCallback(true);
+                    callback.onFinished(IpScanResult.USE_CLM_RESULT);
                 }
             }
             @Override
             public void onClmFinishFailed(boolean needRevert) {
                 Log.i(TAG,"onClmFinishFailed needRevert : " + needRevert);
                 if (callback != null) {
-                    callback.onCallback(!needRevert);
+                    callback.onFinished(needRevert
+                            ? IpScanResult.USE_BROADCAST_RESULT
+                            : IpScanResult.USE_CLM_RESULT);
                 }
             }
         });
@@ -421,5 +445,14 @@ public class DvbConflictHandler {
 
     public interface Callback {
         void onCallback(boolean finish);
+    }
+
+    public enum IpScanResult {
+        USE_CLM_RESULT,
+        USE_BROADCAST_RESULT
+    }
+
+    public interface IpScanResultCallback {
+        void onFinished(IpScanResult result);
     }
 }

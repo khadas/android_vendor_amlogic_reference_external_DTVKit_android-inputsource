@@ -4,6 +4,7 @@ import android.app.Activity;
 
 import android.content.Context;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.util.Pair;
 
@@ -33,16 +34,17 @@ public class ClmManager {
     private Activity mActivity;
     private Context mContext;
 
-    private final DtvkitGlueClient.SignalHandler mClmEventHandler = this::eventHandler;
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    private final DtvkitGlueClient.SignalHandler mClmEventHandler =
+            (signal, data) -> executeOnMainThread(() -> eventHandler(signal, data));
     private ClmDialogUpdateCallback mDialogCallback = null;
     private ClmFinishCallback mFinishCallback = null;
-    private Handler mMainHandler = null;
+    private boolean mCompleted = false;
     //private ClmDialogFragment mClmDialog = null;
 
     public ClmManager(Activity activity){
         mActivity = activity;
         if (null != activity) {
-            mMainHandler = new Handler(mActivity.getMainLooper());
             mContext = (Context) activity;
         }
     }
@@ -58,6 +60,7 @@ public class ClmManager {
     }
 
     public void clmHandleStart(int scanType) {
+        mCompleted = false;
         DtvkitGlueClient.getInstance().registerSignalHandler(mClmEventHandler);
         //background scan not need dialog
         if (BACKGROUND_SCAN != scanType) {
@@ -66,7 +69,7 @@ public class ClmManager {
             clmDialog.setClmManager(this);
         }
         if (false == startIpScan(scanType)) {
-            exitIpScan(true);
+            completeFailure(true);
         }
 /*
         //test for UI
@@ -141,11 +144,11 @@ public class ClmManager {
     }
 
     public void stopIpScan() {
-        DtvkitGlueClient.getInstance().unregisterSignalHandler(mClmEventHandler);
-        mDialogCallback = null;
-        if (null != mFinishCallback) {
-            mFinishCallback.onClmFinishFailed(true);
-        }
+        stopIpScan(true);
+    }
+
+    public void stopIpScan(boolean needRevert) {
+        completeFailure(needRevert);
     }
 
     public void eventHandler(String signal, JSONObject data) {
@@ -245,56 +248,47 @@ public class ClmManager {
     }
 
     private void handleFinishSuccessMessage (JSONObject data) {
-        if (null != data) {
-            if (null != mDialogCallback) {
-                executeOnMainThread(()->{
-                    mDialogCallback.clmHandleFinish();
-                    mDialogCallback = null;
-                });
-            } else {
-                Log.e(TAG, "not register mDialogCallback");
-            }
-
-            if (null != mFinishCallback) {
-                mFinishCallback.onClmFinishSuccess();
-                mFinishCallback = null;
-            } else {
-                Log.e(TAG, "not register mFinishCallback");
-            }
-            DtvkitGlueClient.getInstance().unregisterSignalHandler(mClmEventHandler);
-        } else {
-            Log.e(TAG, "handlePostCodeMessage error not have message");
-        }
+        complete(true, false);
     }
 
     private void handleFinishFailedMessage (JSONObject data) {
-        if (null != data) {
-            if (null != mDialogCallback) {
-                executeOnMainThread(()->{
-                    mDialogCallback.clmHandleFinish();
-                    mDialogCallback = null;
-                });
-            } else {
-                Log.e(TAG, "not register callback");
+        boolean needRevert = null != data
+                && data.optBoolean("revertToBroadcastLcn", false);
+        completeFailure(needRevert);
+    }
+
+    private void completeFailure(boolean needRevert) {
+        complete(false, needRevert);
+    }
+
+    private void complete(boolean success, boolean needRevert) {
+        executeOnMainThread(() -> {
+            if (mCompleted) {
+                Log.w(TAG, "ignore duplicate CLM completion");
+                return;
+            }
+            mCompleted = true;
+            DtvkitGlueClient.getInstance().unregisterSignalHandler(mClmEventHandler);
+
+            ClmDialogUpdateCallback dialogCallback = mDialogCallback;
+            mDialogCallback = null;
+            if (null != dialogCallback) {
+                dialogCallback.clmHandleFinish();
             }
 
-            if (null != mFinishCallback) {
-                mFinishCallback.onClmFinishFailed(data.optBoolean("revertToBroadcastLcn", false));
-                mFinishCallback = null;
-            } else {
+            ClmFinishCallback finishCallback = mFinishCallback;
+            mFinishCallback = null;
+            if (null == finishCallback) {
                 Log.e(TAG, "not register mFinishCallback");
+            } else if (success) {
+                finishCallback.onClmFinishSuccess();
+            } else {
+                finishCallback.onClmFinishFailed(needRevert);
             }
-            DtvkitGlueClient.getInstance().unregisterSignalHandler(mClmEventHandler);
-        } else {
-            Log.e(TAG, "handlePostCodeMessage error not have message");
-        }
+        });
     }
 
     private void executeOnMainThread(Runnable action) {
-        if (null == mMainHandler) {
-            Log.e(TAG, "not create Main Handler");
-            return;
-        }
         if (mMainHandler.getLooper().isCurrentThread()) {
             action.run();
         } else {

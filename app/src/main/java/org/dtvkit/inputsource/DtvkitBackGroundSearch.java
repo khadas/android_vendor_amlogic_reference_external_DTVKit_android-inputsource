@@ -46,11 +46,14 @@ import java.util.concurrent.TimeUnit;
 
 public class DtvkitBackGroundSearch implements BrSearchEntity {
     private static final String TAG = "DtvkitBackGroundSearch";
+    private static final long CLM_FINISH_TIMEOUT_MS = TimeUnit.MINUTES.toMillis(3);
 
     private final DataManager mDataManager;
     private final ParameterManager mParameterManager;
     private boolean mStartSync = false;
     private boolean mStartSearch = false;
+    private boolean mSearchCompletionStarted = false;
+    private boolean mDvbFinishIssued = false;
     private JSONArray mServiceList = null;
     private int mFoundServiceNumber = 0;
 
@@ -81,6 +84,7 @@ public class DtvkitBackGroundSearch implements BrSearchEntity {
     private final DvbConflictHandler mDvbConflictHandler;
 
     private final DtvkitGlueClient.SignalHandler mHandler = (signal, data) -> mMainHandler.post(() -> responseOnSignal(signal, data));
+    private final Runnable mClmFinishTimeout = this::handleClmFinishTimeout;
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
         @Override
@@ -226,8 +230,11 @@ public class DtvkitBackGroundSearch implements BrSearchEntity {
     }
 
     public void startBackGroundAutoSearch() {
+        mMainHandler.removeCallbacks(mClmFinishTimeout);
         startMonitoringSearch();
         mFoundServiceNumber = 0;
+        mSearchCompletionStarted = false;
+        mDvbFinishIssued = false;
         try {
             JSONArray args = new JSONArray();
             args.put(true); // Commit
@@ -260,8 +267,15 @@ public class DtvkitBackGroundSearch implements BrSearchEntity {
     }
 
     public void stopSearch(boolean commitNewService) {
+        mMainHandler.removeCallbacks(mClmFinishTimeout);
+        mSearchCompletionStarted = true;
+        mDvbFinishIssued = true;
         mStartSearch = false;
         stopMonitoringSearch();
+        finishSearch(commitNewService);
+    }
+
+    private boolean finishSearch(boolean commitNewService) {
         try {
             JSONArray args = new JSONArray();
             args.put(commitNewService);
@@ -269,10 +283,13 @@ public class DtvkitBackGroundSearch implements BrSearchEntity {
             String finishCommand = getFinishSearchCommand();
             if (!TextUtils.isEmpty(finishCommand)) {
                 DtvkitGlueClient.getInstance().request(getFinishSearchCommand(), args);
+                return true;
             }
+            Log.e(TAG, "finishSearch command is empty");
         } catch (Exception e) {
-            Log.e(TAG, "stopSearch failed to finish search Exception " + e.getMessage());
+            Log.e(TAG, "finishSearch failed Exception " + e.getMessage());
         }
+        return false;
     }
 
     private void refreshServiceList() {
@@ -505,32 +522,73 @@ public class DtvkitBackGroundSearch implements BrSearchEntity {
         }
     }
 
-    private void prepareSearchFinished( ) {
+    private void prepareSearchFinished() {
+        if (mSearchCompletionStarted) {
+            Log.w(TAG, "ignore duplicate search completion signal");
+            return;
+        }
+        mSearchCompletionStarted = true;
+        mStartSearch = false;
+        stopMonitoringSearch();
         if (mParameterManager.getBooleanParameters("dtv_automatic_update_msg", false)) {
             mUserMsg = "Channel List has been updated";
         }
         Log.d(TAG, "prepare Search Finished " + mUserMsg);
-        stopSearch(true);
+
+        if (ParameterManager.SIGNAL_COFDM == mCurrentDvbSource) {
+            boolean checkNeedIp = mDvbConflictHandler.checkNeedIpScan(null,
+                    ClmManager.BACKGROUND_SCAN, this::completeBackgroundSearch);
+            if (checkNeedIp) {
+                mMainHandler.postDelayed(mClmFinishTimeout, CLM_FINISH_TIMEOUT_MS);
+                return;
+            }
+        }
+        completeBackgroundSearch(DvbConflictHandler.IpScanResult.USE_BROADCAST_RESULT);
+    }
+
+    private void handleClmFinishTimeout() {
+        if (mDvbFinishIssued) {
+            return;
+        }
+        Log.e(TAG, "CLM finish timeout, keep current CLM result and finish background search");
+        mDvbConflictHandler.stopIpScan(false);
+    }
+
+    private void completeBackgroundSearch(DvbConflictHandler.IpScanResult result) {
+        mMainHandler.removeCallbacks(mClmFinishTimeout);
+        if (mDvbFinishIssued) {
+            Log.w(TAG, "ignore duplicate background search completion");
+            return;
+        }
+        mDvbFinishIssued = true;
+        if (!finishSearch(true)) {
+            Log.e(TAG, "completeBackgroundSearch failed to finish DVB search");
+            onSearchStopped(mContext);
+            onSearchTerminate();
+            return;
+        }
+
+        if (ParameterManager.SIGNAL_COFDM == mCurrentDvbSource
+                && DvbConflictHandler.IpScanResult.USE_CLM_RESULT == result) {
+            onSearchFinished();
+            return;
+        }
+
         if (ParameterManager.SIGNAL_QAM == mCurrentDvbSource
                 || ParameterManager.SIGNAL_COFDM == mCurrentDvbSource) {
             boolean setTarget = mDvbConflictHandler.needSetTargetRegion();
-            boolean checkNeedIp = ParameterManager.SIGNAL_COFDM  == mCurrentDvbSource
-                    && mDvbConflictHandler.checkNeedIpScan(null, ClmManager.BACKGROUND_SCAN);
             if (setTarget) {
                 setTargetRegion();
                 onSearchTerminate();
-                // DON'T call finishSearch here
             } else {
-                if (!checkNeedIp) {
-                    JSONArray array = mParameterManager.getConflictLcn();
-                    if (mParameterManager.needConfirmLcnInformation(array)) {
-                        setResolveLcnConflict();
-                        refreshServiceList();
-                        onSearchTerminate();
-                    } else {
-                        refreshServiceList();
-                        onSearchFinished();
-                    }
+                JSONArray array = mParameterManager.getConflictLcn();
+                if (mParameterManager.needConfirmLcnInformation(array)) {
+                    setResolveLcnConflict();
+                    refreshServiceList();
+                    onSearchTerminate();
+                } else {
+                    refreshServiceList();
+                    onSearchFinished();
                 }
             }
         } else {
