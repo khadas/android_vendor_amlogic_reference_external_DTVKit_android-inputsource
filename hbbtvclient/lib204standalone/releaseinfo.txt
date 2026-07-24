@@ -1,4 +1,4 @@
-Version: build-2026.07.17-jenkins-android-Special_Projects-HbbTV_Standalone_Chromium_PatchBuild-128-If02f67e193ad16d4a7a13de3de5ccd0938a438d3
+Version: build-2026.07.24-jenkins-android-Special_Projects-HbbTV_Standalone_Chromium_PatchBuild-134-I29a410989859af9a4326d238057fb974d369c966
 
 ref-o/platform/chromium/src
 commit 4d0a6d0a7f9f95b617fcd87e2a0ce57e657e5a79
@@ -85,26 +85,25 @@ Date:   Thu Jun 25 09:46:47 2026 +0800
     Change-Id: I7a7b1daefe43fd5a92f514d573f313a2dbe3ff30
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/CERT hbbtv-orb 204
-commit 58d87245f2c21bcb188e92621b1f3eda36ca0b65
-Author: suxiang.hao <suxiang.hao@amlogic.com>
-Date:   Tue Jul 7 16:12:24 2026 +0800
+commit 679b29dd9b08e2a69aec65f91e4548294af64185
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Thu Jul 9 06:00:49 2026 +0000
 
-    HBBTV: IP CHANNEL no subtitle display [1/1]
+    hbbtv--orb: clear localstorage [1/1]
     
-    PD#SWPL-275209
-    PD#SWPL-275168
+    PD#TV-200305
     
     Problem:
-    IP CHANNEL no subtitle display
+    BBC app gets logged out automatically when Freely is Uninstalled
     
     Solution:
-    fix it
+    save BBC app storage when Freely is Uninstalled
     
     Verify:
-    T6W
+    T6D
     
-    Change-Id: Iceed4cea8a538926651b2120cdf366e1749941fd
-    Signed-off-by: suxiang.hao <suxiang.hao@amlogic.com>
+    Change-Id: Ib923cf8bca053046d406b93a7e1d8534bf32bcdb
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
 DTVKit/CERT hbbtv-wrapper 204
 commit 4ff2918d83803ab1037ccb7e8d6ba1812c9ec8f5
 Author: ning xu <ning.xu@amlogic.com>
@@ -146,68 +145,22 @@ Date:   Fri Mar 13 13:52:08 2026 +0800
     Change-Id: I0e65c14263c0d16664dc2c9da477fcbcb2c7889d
     Signed-off-by: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
 DTVKit/OpApp
-commit 0bd6cf3f01cffec4756529516e5a2b3244f79f73
-Author: Junjie Huang <junjie.huang1@amlogic.com>
-Date:   Thu Jul 16 23:59:15 2026 +0800
+commit aecc4f3e6eb4251aae0ec9900dd7d8dab70a959f
+Author: kui.ma <kui.ma@amlogic.com>
+Date:   Wed Jul 8 11:55:20 2026 +0000
 
-    opapp: call super.onMeasure() so standalone WebView gets a Surface [1/1]
+    hbbtv--opapp: clear localstorage [1/1]
     
-    PD#SWPL-278271
-    PD#SWPL-275209
-    PD#SWPL-275168
+    PD#TV-200305
     
     Problem:
-    On Android 16 TIAF standalone (SA), Freely IP Channel subtitles never appear
-    on screen. The renderer is provably fine: CDP on videoWindow.html shows
-    textTracks=1 (kind=captions, mode=showing, lang=en) with live cues and the
-    TTML cue DOM present, and caption segments are fetched continuously. Yet
-    nothing this page paints reaches the display. Injecting a fixed-position,
-    top-most red block into the page via CDP also never appears on screen, which
-    rules out subtitle positioning/geometry and proves the whole page layer is
-    missing.
-    
-    OpAppVideoView.onMeasure() overrides View.onMeasure() and calls only
-    setMeasuredDimension(), never super.onMeasure(). The standalone WebView
-    (com.droidlogic.webkit.WebView) relies on its own onMeasure()/onLayout() to
-    measure and lay out its internal WebViewCoreImpl, which in turn hosts the
-    HardwareWebView SurfaceView that owns the EGL surface. Skipping super means
-    WebView.onMeasure() never runs, mCoreViewProvider.measure() is never called,
-    and both stay 0x0 forever. Per the SurfaceView contract a zero-sized view
-    never gets a Surface, so mHaveSurface stays false and every
-    drawWebViewFunctor() is dropped. Diagnostic logging confirms the inner views
-    stay at 0x0 while only OpAppVideoView itself is 1920x1080.
-    
-    The same missing Surface causes two other IP-channel symptoms on TIAF SA in
-    the same regression window:
-    - Small-window / full-screen transition failures: the WebView surface is
-    never properly sized or attached, so resize requests have no effect.
-    - IP channel last frame stuck after switching back to broadcast: because the
-    standalone WebView overlay never got a working Surface in the first place,
-    the teardown path that should clear the IP video overlay is ineffective,
-    leaving the last decoded frame on screen even after the IP <video> element
-    is stopped.
-    
-    This variant was copied from the non-standalone model/OpAppVideoView.java,
-    where the same omission is harmless: android.webkit.WebView has no such inner
-    SurfaceView and paints into the window's HWUI surface. OpAppView.java in this
-    same modelstandalone/ directory does call super.onMeasure(), which is why the
-    OpApp UI renders correctly and only this one view was broken.
+    BBC app gets logged out automatically when Freely is Uninstalled
     
     Solution:
-    Call super.onMeasure(widthMeasureSpec, heightMeasureSpec) before
-    setMeasuredDimension(), so the standalone WebView measures its internal
-    WebViewCoreImpl/HardwareWebView and the SurfaceView obtains a Surface.
+    save BBC app storage when Freely is Uninstalled
     
     Verify:
-    TIAF SA on dahlia, Freely IP Channel BBC Two (LCN 2). Before: no Surface,
-    drawWebViewFunctor SKIPPED continuously, no subtitles on screen, and
-    small-window / full-screen transitions plus last-frame overlay teardown were
-    unreliable. After: subtitles render correctly on the physical screen, the
-    video window returns to full screen, and switching away from the IP channel
-    clears the last frame reliably.
+    T6D
     
-    Requires Gerrit 712937 and 712086 on top, which fix native text-track
-    creation; without them no track exists to render.
-    
-    Change-Id: Ic1285f24d78007dac5858ce1488e61590e7ec81b
-    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
+    Change-Id: Ib57411f8bbf6085d103851565c925ca3a3f9eb6a
+    Signed-off-by: kui.ma <kui.ma@amlogic.com>
