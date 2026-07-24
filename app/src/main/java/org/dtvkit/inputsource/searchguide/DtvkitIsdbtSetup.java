@@ -490,6 +490,8 @@ public class DtvkitIsdbtSetup extends com.droidlogic.dtvkit.inputsource.searchgu
             sendFinishSearch();
             return;
         }
+        mStartSearch = true;
+        Log.i(TAG, "startSearch searching");
         UI.setSearchStatus("Searching");
         UI.setSearchProgressIndeterminate(false);
         if (mIsHybridSearch) {
@@ -526,6 +528,7 @@ public class DtvkitIsdbtSetup extends com.droidlogic.dtvkit.inputsource.searchgu
                 failReason = "Failed to start search: request error!";
             }
         } else {
+            mStartSearch = false;
             failReason = "parameter not complete!";
         }
         UI.setEnabled(failReason != null);
