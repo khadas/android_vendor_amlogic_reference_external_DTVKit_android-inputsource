@@ -76,7 +76,7 @@ public class CasHelper {
     }
 
     public synchronized void init(@NonNull Context context) {
-        init(context, null);
+        init(context, mBackgroundTuneCallback);
     }
 
     public synchronized void init(@NonNull Context context, BackgroundTuneCallback callback) {
@@ -113,6 +113,10 @@ public class CasHelper {
         }
     }
 
+    public synchronized void setBackgroundTuneCallback(BackgroundTuneCallback callback) {
+        mBackgroundTuneCallback = callback;
+    }
+
     public void destroy(@NonNull Context context) {
         if (mCasUtils != null) {
             try {
@@ -127,7 +131,7 @@ public class CasHelper {
         }
     }
 
-    public String casSessionRequest(long session, String request) {
+    public synchronized String casSessionRequest(long session, String request) {
         String result = null;
 
         if (TextUtils.isEmpty(request)) {

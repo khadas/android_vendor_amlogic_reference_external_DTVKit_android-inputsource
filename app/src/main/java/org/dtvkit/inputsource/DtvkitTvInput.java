@@ -1081,7 +1081,7 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
                 DtvkitTvInput.this.stopBackgroundTune();
             }
         };
-        CasHelper.getInstance().init(this, backgroundTuneCallback);
+        CasHelper.getInstance().setBackgroundTuneCallback(backgroundTuneCallback);
     }
 
     //input work handler define
@@ -1505,7 +1505,9 @@ public class DtvkitTvInput extends TvInputService implements SystemControlEvent.
             mDtvKitScheduleManager.release();
             mDtvKitScheduleManager = null;
         }
-        CasHelper.getInstance().destroy(this);
+
+        CasHelper.getInstance().setBackgroundTuneCallback(null);
+
         if (mChannelObserver != null) {
             getContentResolver().unregisterContentObserver(mChannelObserver);
         }

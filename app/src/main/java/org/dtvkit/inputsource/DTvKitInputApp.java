@@ -18,6 +18,7 @@ import com.amlogic.wrapper.OpAppManagerWrapper;
 import com.droidlogic.app.SystemControlManager;
 import com.droidlogic.app.tv.DroidLogicTvUtils;
 import org.droidlogic.dtvkit.DtvkitHelper;
+import org.dtvkit.inputsource.cas.CasHelper;
 import org.dtvkit.inputsource.utils.UserHandleDataSync;
 
 import droidlogic.dtvkit.tuner.TunerAdapter;
@@ -57,6 +58,10 @@ public class DTvKitInputApp extends Application {
             Log.i(TAG, "loading dtvkitGlueClient start");
             int dtvSystem = DtvkitHelper.getDtvSystem();
             Log.i(TAG, "loading dtvkitGlueClient end " + dtvSystem);
+
+            CasHelper.getInstance().init(DTvKitInputApp.this);
+            Log.i(TAG, "CasHelper initialized");
+
             Trace.endSection();
         });
         dtvThread.start();
