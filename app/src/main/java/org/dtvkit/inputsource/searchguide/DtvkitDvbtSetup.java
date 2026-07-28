@@ -63,6 +63,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.droidlogic.dtvkit.inputsource.util.FeatureUtil;
 import droidlogic.dtvkit.tuner.TunerAdapter;
@@ -108,6 +109,8 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     private long clickLastTime = 0;
     private JSONArray mChannelFreqTable = null;
     private boolean mUpdateSearchFlag = false;
+    private final AtomicBoolean mSearchCompletionStarted = new AtomicBoolean(false);
+    private volatile boolean mUserCancelledSearch = false;
     private TunerAdapter mTunerAdapter = null;
     // operatorList for dvb-c only
     private JSONArray mOperatorList;
@@ -145,10 +148,15 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             Toast.makeText(DtvkitDvbtSetup.this, R.string.sync_tv_provider, Toast.LENGTH_SHORT).show();
             return true;
         }
+        if (keyCode == KeyEvent.KEYCODE_BACK
+                && (mUserCancelledSearch || mSearchCompletionStarted.get())) {
+            Log.d(TAG, "ignore key while finishing search");
+            return true;
+        }
         if (keyCode == KeyEvent.KEYCODE_BACK) {
             if (mStartSearch) {
                 //onSearchFinished();
-                sendFinishSearch(false);
+                sendCancelSearch();
                 mStartSync = true;
                 return true;
             } else {
@@ -284,7 +292,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         if (mStartSearch) {
             //onSearchFinished();
             sendFinishSearch(true);
-        } else if (!mFinish) {
+        } else if (!mFinish && !mSearchCompletionStarted.get()) {
             stopMonitoringSearch();
             //stopSearch();
             sendStopSearch();
@@ -296,7 +304,9 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         super.onDestroy();
         Log.d(TAG, "onDestroy");
         releaseHandler();
-        if (mStartSearch) {
+        if (mStartSearch && mSearchCompletionStarted.compareAndSet(false, true)) {
+            // Do not start CLM from a destroyed Activity.
+            mUserCancelledSearch = false;
             onSearchFinished(true);
         }
         stopMonitoringSearch();
@@ -718,6 +728,8 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                 UI.saveNetworkIdAndFrequency();
                 Log.d(TAG, "command = " + command + ", args = " + args.toString());
                 DtvkitGlueClient.getInstance().request(command, args);
+                mSearchCompletionStarted.set(false);
+                mUserCancelledSearch = false;
                 mStartSearch = true;
                 onSearchStarted(getApplicationContext());
                 mParameterManager.saveChannelIdForSource(-1);
@@ -745,16 +757,31 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     private boolean stopSearch() {
         updateSearchButton(true);
         try {
+            return finishSearch();
+        } finally {
+            mStartSearch = false;
+        }
+    }
+
+    private boolean finishSearch() {
+        try {
             JSONArray args = new JSONArray();
             args.put(true); // Commit
+            if (mIsDvbt) {
+                args.put(false); // Foreground search
+            }
             DtvkitGlueClient.getInstance().request(mIsDvbt ? "Dvbt.finishSearch" : "Dvbc.finishSearch", args);
         } catch (Exception e) {
             setSearchStatus("Failed to finish search", e.getMessage());
             return false;
-        } finally {
-            mStartSearch = false;
         }
         return true;
+    }
+
+    private void sendCancelSearch() {
+        mUserCancelledSearch = true;
+        findViewById(R.id.btn_terrestrial_start_search).setEnabled(false);
+        sendFinishSearch(false);
     }
 
     private void sendFinishSearch(boolean skipConfirmNetwork) {
@@ -767,12 +794,23 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
     }
 
     private void prepareSearchFinished(boolean skipConfirmNetwork) {
+        if (!mSearchCompletionStarted.compareAndSet(false, true)) {
+            Log.w(TAG, "ignore duplicate search completion");
+            return;
+        }
+        if (mThreadHandler != null) {
+            mThreadHandler.removeMessages(MSG_FINISH_SEARCH);
+        }
+        stopMonitoringSearch();
+        runOnUiThread(() -> findViewById(R.id.btn_terrestrial_start_search).setEnabled(false));
+
         boolean autoSearch = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE) == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
 
-        if (!autoSearch) {
+        if (!autoSearch || !mIsDvbt) {
             onSearchFinished(skipConfirmNetwork);
             return;
         }
+
         DvbConflictHandler conflictHandler = new DvbConflictHandler(DtvkitDvbtSetup.this, mParameterManager, false);
         boolean needSetTargetRegion = conflictHandler.needSetTargetRegion();
         conflictHandler.setCallback(finish -> {
@@ -785,9 +823,24 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
             }
         });
 
-        boolean checkNeedIpScan = conflictHandler.checkNeedIpScan(DtvkitDvbtSetup.this,
-                mUpdateSearchFlag ? ClmManager.INTERACTIVE_RETUNE_SCAN : ClmManager.FTI_SCAN);
-        if (checkNeedIpScan) {
+        boolean needIpScan = conflictHandler.checkNeedIpScan(DtvkitDvbtSetup.this);
+        boolean earlyFinishSearch = mUserCancelledSearch && needIpScan;
+        if (earlyFinishSearch) {
+            if (!finishSearch()) {
+                mSearchCompletionStarted.set(false);
+                mUserCancelledSearch = false;
+                mStartSync = false;
+                startMonitoringSearch();
+                runOnUiThread(() -> findViewById(R.id.btn_terrestrial_start_search).setEnabled(true));
+                return;
+            }
+            mStartSearch = false;
+        }
+
+        int scanType = mKeepChannel < 0
+                ? ClmManager.INTERACTIVE_RETUNE_SCAN : ClmManager.FTI_SCAN;
+        if (needIpScan) {
+            conflictHandler.startIpScan(scanType);
             setSearchStatus("Handle IP Scan", "");
         } else if (needSetTargetRegion && !skipConfirmNetwork) {
             Log.i(TAG,"not handle ip scan");
@@ -808,11 +861,11 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
         setSearchProgressIndeterminate(true);
         stopMonitoringSearch();
 
+        boolean autoSearch = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE) == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
         if (!stopSearch()) {
             return;
         }
         final int toMode;
-        boolean autoSearch = mDataManager.getIntParameters(DataManager.KEY_PUBLIC_SEARCH_MODE) == DataManager.VALUE_PUBLIC_SEARCH_MODE_AUTO;
         JSONArray array = mParameterManager.getConflictLcn();
         if (!autoSearch) {
             toMode = -1;
@@ -1464,7 +1517,7 @@ public class DtvkitDvbtSetup extends com.droidlogic.dtvkit.inputsource.searchgui
                     clickLastTime = currentTime;
                     if (!mInAutomaticMode) {
                         if (mStartSearch) {
-                            sendFinishSearch(false);
+                            sendCancelSearch();
                         } else {
                             btn_terrestrial_search.setText(R.string.strStopSearch);
                             onStartSearchClick();

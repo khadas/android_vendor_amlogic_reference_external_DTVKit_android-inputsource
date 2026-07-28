@@ -48,9 +48,13 @@ public class ClmManager {
     }
 
     public boolean checkNeedIpScan() {
+        if (!checkFvpUkCountry()) {
+            Log.d(TAG, "checkNeedIpScan skipped for non-FVP UK configuration");
+            return false;
+        }
         boolean result = DtvkitFvp.getInstance().checkFvpNeedIpScan();
         Log.d(TAG, "checkNeedIpScan : " + result);
-        return result && checkFvpUkCountry();
+        return result;
     }
 
     public void clmHandleStart(int scanType) {

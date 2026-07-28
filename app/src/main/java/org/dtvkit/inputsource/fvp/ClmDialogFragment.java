@@ -183,7 +183,11 @@ public class ClmDialogFragment extends DialogFragment {
 
             @Override
             public void clmHandleFinish() {
-                dismiss();
+                if (isAdded() && getFragmentManager() != null) {
+                    dismissAllowingStateLoss();
+                } else {
+                    Log.w(TAG, "skip dismiss for detached CLM dialog");
+                }
             }
         });
     }

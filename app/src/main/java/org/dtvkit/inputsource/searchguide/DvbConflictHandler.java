@@ -58,31 +58,39 @@ public class DvbConflictHandler {
     }
 
     public boolean checkNeedIpScan(Activity activity, int scanType) {
+        if (!checkNeedIpScan(activity)) {
+            return false;
+        }
+        startIpScan(scanType);
+        return true;
+    }
+
+    public boolean checkNeedIpScan(Activity activity) {
         if (mClmManager == null) {
             mClmManager = new ClmManager(activity);
         }
-        boolean needCheck = mClmManager.checkNeedIpScan();
-        if (needCheck) {
-            Log.i(TAG,"handle ip scan");
-            mClmManager.addFinishCallback(new ClmManager.ClmFinishCallback() {
-                @Override
-                public void onClmFinishSuccess() {
-                    if (mCallback != null) {
-                        mCallback.onCallback(true);
-                    }
+        return mClmManager.checkNeedIpScan();
+    }
+
+    public void startIpScan(int scanType) {
+        Callback callback = mCallback;
+        Log.i(TAG,"handle ip scan");
+        mClmManager.addFinishCallback(new ClmManager.ClmFinishCallback() {
+            @Override
+            public void onClmFinishSuccess() {
+                if (callback != null) {
+                    callback.onCallback(true);
                 }
-                @Override
-                public void onClmFinishFailed(boolean needRevert) {
-                    Log.i(TAG,"onClmFinishFailed needRevert : " + needRevert);
-                    if (mCallback != null) {
-                        // need callback handle logic later.
-                        mCallback.onCallback(!needRevert);
-                    }
+            }
+            @Override
+            public void onClmFinishFailed(boolean needRevert) {
+                Log.i(TAG,"onClmFinishFailed needRevert : " + needRevert);
+                if (callback != null) {
+                    callback.onCallback(!needRevert);
                 }
-            });
-            runOnUiThread(() -> mClmManager.clmHandleStart(scanType));
-        }
-        return needCheck;
+            }
+        });
+        runOnUiThread(() -> mClmManager.clmHandleStart(scanType));
     }
 
     /* this feature only support dvb-t now */
