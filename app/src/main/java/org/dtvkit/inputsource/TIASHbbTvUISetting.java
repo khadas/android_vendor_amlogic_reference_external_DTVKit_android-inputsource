@@ -89,7 +89,7 @@ public class TIASHbbTvUISetting implements HbbTvUISetting {
 
     @Override
     public boolean getHbbTvTrackingStatus() {
-        return getHbbTvSpecificData("Hbbtv.Hbbtv.HBBGetTrackingStatus");
+        return getHbbTvSpecificData("Hbbtv.HBBGetTrackingStatus");
     }
 
     @Override
