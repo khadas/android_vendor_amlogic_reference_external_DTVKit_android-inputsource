@@ -32,6 +32,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.PersistableBundle;
 import android.os.SystemProperties;
+import android.content.pm.PackageManager;
 import android.support.v4.content.LocalBroadcastManager;
 import android.text.TextUtils;
 import android.util.Log;
@@ -384,6 +385,9 @@ public class EpgSyncTask {
             }
             Log.i(TAG, "Send SYNC_FINISHED broadcast");
             LocalBroadcastManager.getInstance(mMainService.getApplicationContext()).sendBroadcast(intent);
+            if (isTvInteractivePackageInstalled()) {
+                mMainService.sendBroadcast(intent);
+            }
             String signallType = mBundle.getString(BUNDLE_KEY_SYNC_SEARCHED_SIGNAL_TYPE);
             if (reason == 0 && !"ATV".equals(signallType)) {
                 getEventList();
@@ -392,6 +396,18 @@ public class EpgSyncTask {
 
         private boolean isCancelled() {
             return Thread.currentThread().isInterrupted();
+        }
+
+        private boolean isTvInteractivePackageInstalled() {
+            boolean installed = false;
+            try {
+                mMainService.getPackageManager().getPackageInfo("com.amlogic.interactive", 0);
+                installed = true;
+            } catch (PackageManager.NameNotFoundException e) {
+                installed = false;
+            }
+            Log.d(TAG,"isTvInteractivePackageInstalled installed = " + installed);
+            return installed;
         }
 
         public int doInBackground() {
