@@ -1,69 +1,25 @@
-Version: build-2026.07.24-jenkins-android-Special_Projects-HbbTV_Standalone_Chromium_PatchBuild-134-I29a410989859af9a4326d238057fb974d369c966
+Version: build-2026.07.28-jenkins-android-Special_Projects-HbbTV_Standalone_Chromium_PatchBuild-136-Ia797bb67bee6f4d57e7537d508a3ff9b6489a7e5
 
 ref-o/platform/chromium/src
-commit 4d0a6d0a7f9f95b617fcd87e2a0ce57e657e5a79
-Author: Junjie Huang <junjie.huang1@amlogic.com>
-Date:   Wed Jul 15 18:41:27 2026 +0800
+commit b8b42ee4aa56a58e8354a8f6aede38bc30471c24
+Author: Zhao Yi <zhao.yi@amlogic.com>
+Date:   Fri Jul 24 16:12:35 2026 +0800
 
-    media: seed overlay initial position to fix IP channel black screen [1/1]
+    Media: add private codec config [1/1]
     
-    PD#SWPL-279216
+    PD#SWPL-280833
     
     Problem:
-    c3140313f4 (revert precision layout sync overlay patches, PD#SWPL-276145)
-    removed patches 0134+0140 in full to fix the Amazon Anthem Freely
-    small-window-to-fullscreen glitch and the SWPL-276145 flicker. Those
-    patches also carried the only fix for the original TV-180424 1x1
-    overlay problem, so removing them together brought it back: IP channel
-    video now creates its overlay at 0x0 and plays a black screen
-    (SWPL-279216).
-    
-    Root-caused (two independent investigation passes, one cross-checked
-    against an on-device repro log, ip_channel_blankscreen_v3.log -- 9/9
-    overlay sessions captured report a single, uncorrected
-    "surfaceChanged: width=0, height=0", and "layoutSurface" -- the Viz
-    correction path -- appears zero times in 688k log lines) to:
-    AndroidVideoSurfaceChooserImpl::SwitchToOverlay() reads
-    SurfaceChooserState::initial_position exactly once, at overlay
-    creation, and never again once client_overlay_state_ == kUsingOverlay.
-    Since is_overlay_required_ is unconditionally true in this build, the
-    overlay is created before any compositor frame exists, so without a
-    seeded value it starts at the default gfx::Rect() (0x0) and stays
-    there -- decode/render proceed normally underneath it the whole time,
-    confirmed by a continuous video_renderer_algorithm.cc Render loop in
-    the same log with no correlation to the stuck overlay state.
+    chromium sets vendor.hbbtv-playback.enable
     
     Solution:
-    Restore only SurfaceChooserHelper::SetInitialPosition(), called from
-    MediaCodecVideoDecoder::Initialize() with decoder_config_.visible_rect()
-    -- exactly the piece of 0134 that seeds this value safely and
-    unconditionally, before any overlay is created. Deliberately do NOT
-    restore the rest of 0134/0140 (RendererImpl::waiting_for_overlay_layout_
-    and the whole Precision Layout Sync Mojo/Java signal chain): that
-    mechanism blocks StartPlayback()/MediaClock until the overlay's
-    Viz-driven scheduleLayout() fires, but scheduleLayout() itself requires
-    a composited frame, which requires MediaClock to already be ticking --
-    a circular dependency whose 3000ms timeout fallback (forcing playback
-    at a fullscreen-sized overlay) is what caused the original Amazon/
-    SWPL-276145 symptoms. This is a minimal, non-blocking fix that should
-    not reintroduce SWPL-276145.
-    
-    Note: decoder_config_.visible_rect() is the decode-native cropped
-    resolution, not the video element's on-screen CSS-mapped rect, so this
-    fixes the black screen but does not guarantee pixel-perfect
-    positioning if the promotion-hint correction path (Viz
-    ScheduleOverlays/NotifyOverlayPromotions -> CreatePromotionHintCB)
-    never reaches this standalone WebView's video quad -- flagged as a
-    separate follow-up, not blocking for SWPL-279216.
+    Chromium sets vendor.hbbtv-playback.enable
     
     Verify:
-    Local build (m webview_droidlogic, hbbtv_arm) successful. Deployed to
-    dahlia/TIAF (libstandalonewebview_droidlogic.so + rebuilt
-    org.orbtv.orblibrary.jar), IP channel playback confirmed working
-    on-device.
+    hbbtv online video
     
-    Change-Id: Ib3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6
-    Signed-off-by: Junjie Huang <junjie.huang1@amlogic.com>
+    Signed-off-by: Zhao Yi <zhao.yi@amlogic.com>
+    Change-Id: Id8647f35dbbe97419d41e55e23b9f80dd1542908
 DTVKit/CERT hbbtv-client 204
 commit df5ac9991f991ed69b7f5789e857d60059981f78
 Author: gaoxiang.zheng <gaoxiang.zheng@amlogic.com>
