@@ -33,7 +33,7 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
     private Runnable mPtsRunnable = null;
 
     // Toggle block: Switch between native Android Tuner filter and DTVKit Middleware API
-    private static final boolean USE_DTVKIT_FOR_TEMI = false;
+    private static final boolean USE_DTVKIT_FOR_TEMI = true;
     private Runnable mTemiRunnable = null;
     private int mDtvkitTemiFilterId = INVALID_ID;
 
@@ -194,7 +194,7 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
             return;
         }
 
-        mTemiRunnable = new Runnable() {
+        /*mTemiRunnable = new Runnable() {
             @Override
             public void run() {
                 try {
@@ -220,7 +220,7 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
 
         if (mExtractorHandler != null) {
             mExtractorHandler.post(mTemiRunnable);
-        }
+        }*/
     }
 
     private void requestTemiFilterViaTuner() {
@@ -287,6 +287,9 @@ public class TimeLineRequestExecutor extends BroadcastRequestExecutor {
         int has_timestamp = (data[0] >> 6) & 0x03;
         Log.d(TAG,"parseTemiEvent  has_timestamp = " + has_timestamp);
         int pos = 3;
+        /*The unitsPerTick of the timeline shall be 1 and the
+        unitsPerSecond of the timeline shall be equal to the
+        value of the timescale field.*/
         int unitsPerSecond = 0;
         long ticks = 0;
         long wallClock = 0;
